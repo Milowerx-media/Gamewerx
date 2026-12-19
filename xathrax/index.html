@@ -1509,7 +1509,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;}};
+window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;}};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
@@ -1587,7 +1587,21 @@ const OPENING=[
   ['beach','Dr. V','They hate light, so travel by day. They come up out of the ground to grab you, but they can\'t stay up long.'],
   ['base','Dr. V','At night there will be a lot more of them. Find somewhere safe to bunk down before dark.'],
   ['beach','Paco','Got it, Doc. Paco out.']];
-function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>({shot,who,text,cap,dur:dur||Math.max(2.6,text.length*.062)}));
+// Camera coverage for the opening. Each place's shots run wide to close, and the next shot of the
+// same place always moves at least 45 degrees around the subject, so there are no jump cuts.
+// [angle around the subject in degrees (0 = straight in front), distance m, camera height, look height, lens fov]
+const COVER={
+  base:[[35,5,2.6,1.25,60],[-35,3.2,1.8,1.5,55],[30,2.4,1.72,1.6,50],[-40,1.9,1.7,1.66,45],[15,1.6,1.7,1.7,42],[-35,1.5,1.7,1.7,40],[25,1.45,1.7,1.7,40],[-30,1.4,1.7,1.7,40]],
+  beach:[[-40,6.5,2.2,1.05,50],[35,4,1.8,1.2,50],[-30,2.6,1.6,1.3,45],'otsR',[40,2,1.55,1.35,42],[90,2.2,1.5,1.35,42],'otsL',[-25,1.4,1.5,1.4,40],[30,1.4,1.5,1.4,40]],
+  attack:['side','ots']};
+function orbit(sx,sz,fx,fz,a,d,cy,ly,fov){const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r);
+  camera.position.set(sx+d*(fx*c-fz*sn),cy,sz+d*(fz*c+fx*sn));camera.lookAt(sx,ly,sz);setFov(fov);}
+function setFov(f){if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}}
+// over the shoulder: camera behind the subject and to one side (side 1 = right shoulder, -1 = left), looking at a point
+function ots(px,pz,tx,tz,side,back,off,cy,ty,fov,shift){const dx=tx-px,dz=tz-pz,l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,rx=-uz*side,rz=ux*side;
+  camera.position.set(px-ux*back+rx*off,cy,pz-uz*back+rz*off);camera.lookAt(tx-rx*shift,ty,tz-rz*shift);setFov(fov);}
+function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>{const list=COVER[shot]||[null];const n=used[shot]=(used[shot]||0);used[shot]++;
+    const cam=n<list.length?list[n]:list[list.length-2+((n-list.length)%2)];return {shot,who,text,cap,cam,dur:dur||Math.max(2.6,text.length*.062)};});
   document.body.classList.add('cineon');$('cine').style.display='block';
   P.pos.set(-10,.1,SUBZ-1);subPose(-3,0);
   // the doomed merchant on PCH and the Xathrax that takes him
@@ -1612,13 +1626,16 @@ function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   else{if(P.pos.z>712){P.pos.z-=dt*1.1;P.pos.y=0;spd=.45;}}
   if(st.shot==='attack'||CUT.attackT>0)attackEvent(dt);
   // cameras
-  CUT.lamp.intensity=st.shot==='base'?3.2:0;const fov=st.shot==='attack'?15:60;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-  if(st.shot==='sea'){camera.position.set(-4,1.7,745);camera.lookAt(-10,.8,SUBZ);}
-  else if(st.shot==='climb'){const z=Math.min(P.pos.z,757);camera.position.set(-6.2,2,z-6.5);camera.lookAt(-10,.9,z+.5);}
-  else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*.15;camera.position.set(BASE.x+.6+w,BASE.y+1.75,BASE.z+1.3);camera.lookAt(BASE.x,BASE.y+1.72,BASE.z-1.4);
+  CUT.lamp.intensity=st.shot==='base'?3.2:0;const cm=st.cam;
+  if(st.shot==='sea'){camera.position.set(14,4,728);camera.lookAt(-10,.4,758);setFov(50);}   // extreme wide from up the beach
+  else if(st.shot==='climb'){const z=Math.min(P.pos.z,759);camera.position.set(-14.5,1.8,z-5);camera.lookAt(-10,.9,z);setFov(55);} // front left, tracking
+  else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*2;orbit(BASE.x,BASE.z-1.4,0,1,cm[0]+w,cm[1],BASE.y+cm[2],BASE.y+cm[3],cm[4]);
     CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
-  else if(st.shot==='attack'){const tx=27,tz=698,dx=tx-P.pos.x,dz=tz-P.pos.z,dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl;camera.position.set(P.pos.x-ux*2.6-uz*1.4,3.4,P.pos.z-uz*2.6+ux*1.4);camera.lookAt(tx,1.2,tz);face=Math.atan2(dx,dz);spd=0;}
-  else{camera.position.set(P.pos.x+2.4,1.9,P.pos.z-3.4);camera.lookAt(P.pos.x,P.pos.y+1.35,P.pos.z);}
+  else if(st.shot==='attack'){const tx=27,tz=698;face=Math.atan2(tx-P.pos.x,tz-P.pos.z);spd=0;
+    if(cm==='side'){const mx=(P.pos.x+tx)/2,mz=(P.pos.z+tz)/2,dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);camera.position.set(mx-dz/l*34,4,mz+dx/l*34);camera.lookAt(mx,1,mz);setFov(55);}
+    else ots(P.pos.x,P.pos.z,tx,tz,1,4.6,1.45,1.6,1.2,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
+  else if(cm==='otsR'||cm==='otsL')ots(P.pos.x,P.pos.z,P.pos.x-2,P.pos.z-30,cm==='otsR'?1:-1,2.2,.95,1.8,1.3,45,-2.5); // looking up the beach toward the canyon
+  else orbit(P.pos.x,P.pos.z,0,-1,cm[0],cm[1],P.pos.y+cm[2],P.pos.y+cm[3],cm[4]);
   pup.obj.position.copy(P.pos);pup.obj.visible=P.pos.y>-1;pup.update(dt,{speed:spd,facing:face,attack:0,throwT:0,shotT:0,climb:false,air:false,camPos:camera.position,pos:P.pos});
   pBlob.position.set(P.pos.x,.04,P.pos.z);
   if(CUT.t>=st.dur){CUT.i++;CUT.t=0;if(CUT.i>=CUT.steps.length)endCut();else showCutLine();}}
