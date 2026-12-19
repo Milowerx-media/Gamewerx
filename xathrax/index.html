@@ -1239,7 +1239,10 @@ function spawn(type,home){
     speed:type==='x'?3.8:type==='r'?5.6:BT.speed,r:type==='x'?.55:type==='r'?.5:BT.r,name:type==='x'?'Xathrax':type==='r'?'Raider':BT.name,aggro:type==='x'?22:type==='r'?24:BT.aggro,seen:false};
   e.blob=blob(type==='x'?.9:.8);scene.add(mdl.g,e.blob);ENEMIES.push(e);if(e.under){mdl.g.visible=false;e.blob.visible=false;}return e;
 }
-(MARK.Spawn_Animal||[]).forEach((p,i)=>{spawn('c',p);spawn(['c','d','b','a'][i%4],p.clone().add(new THREE.Vector3(i%2?-6:6,0,i%3?5:-5)));});
+(MARK.Spawn_Animal||[]).forEach((p,i)=>{spawn('c',p);if(i%2===0)spawn('c',p.clone().add(new THREE.Vector3(3,0,2)));});
+// the new monsters each have their own territory, well away from the coyotes, raiders and Xathrax (x, z)
+const MON_SPOTS={d:[[-25,520],[30,190],[-30,-120]],b:[[25,390],[-35,95],[55,-105]],a:[[-25,300],[25,660],[-20,-170]]};
+for(const t in MON_SPOTS)for(const [x,z] of MON_SPOTS[t])spawn(t,new THREE.Vector3(x,0,z));
 (MARK.Spawn_Xathrax||[]).forEach(p=>spawn('x',p));
 (MARK.Spawn_Raider||[]).forEach(p=>spawn('r',p));
 const respawnQ=[];
