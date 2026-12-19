@@ -1009,23 +1009,89 @@ function makeCoyote(){
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head};
 }
 function makeXathrax(){
-  const g=new THREE.Group(),hide=toon(0x2d1d36),ridge=toon(0x4b2f5a),bone=toon(0x9a8fa6),glow=eyeMat(0x7cff3a);
-  const hips=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),hide);hips.position.y=1.15;hips.scale.set(1,.7,.8);g.add(hips);
-  const torso=new THREE.Group();torso.position.y=1.2;g.add(torso);
-  const ch=new THREE.Mesh(new THREE.CylinderGeometry(.48,.3,1.1,8),hide);ch.position.y=.55;torso.add(ch);
-  const head=new THREE.Group();head.position.set(0,1.25,.12);torso.add(head);
-  const sk=new THREE.Mesh(new THREE.ConeGeometry(.26,.9,7),ridge);sk.rotation.x=1.95;sk.position.z=.15;head.add(sk);
-  const jaw=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),hide);jaw.scale.set(1,.8,1.2);head.add(jaw);
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.06,6,4),glow);e.position.set(s*.13,.06,.24);e.scale.set(1.4,.7,1);head.add(e);
-    const horn=new THREE.Mesh(new THREE.ConeGeometry(.06,.5,5),bone);horn.position.set(s*.18,.22,-.1);horn.rotation.set(-.9,0,-s*.5);head.add(horn);}
-  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.08,.5-i*.04,5),bone);sp.position.set(0,1.0-i*.17,-.32);sp.rotation.x=-1.0;torso.add(sp);}
-  const arms=[];for(const s of[-1,1]){const A=new THREE.Group();A.position.set(s*.52,.95,0);torso.add(A);
-    const up=new THREE.Mesh(new THREE.CylinderGeometry(.11,.08,1.0,6),hide);up.position.y=-.5;A.add(up);
-    const fa=new THREE.Group();fa.position.y=-1.0;A.add(fa);const lo=new THREE.Mesh(new THREE.CylinderGeometry(.08,.06,.9,6),ridge);lo.position.y=-.45;fa.add(lo);
-    for(let c=0;c<3;c++){const cl=new THREE.Mesh(new THREE.ConeGeometry(.035,.35,4),bone);cl.position.set((c-1)*.06,-.98,.05);cl.rotation.x=Math.PI+.4;fa.add(cl);}
+  // Built from the Xathrax design sheet: a hulking, hunched lizard beast covered in overlapping bronze armour plates,
+  // a huge plated shell over the neck and back, crocodile head with an open fanged mouth and a pink tongue,
+  // thick clawed arms and digitigrade legs, and a long spiked tail. Pieces are merged per body part to stay light.
+  const g=new THREE.Group();
+  const hide=toon(0x3a3528),plate=toon(0x6a5638),plateL=toon(0x8c7350),belly=toon(0x6e6440),flesh=toon(0x5a3438),claw=toon(0xd8ccb0),
+    mouthIn=toon(0x3a0e14),gum=toon(0xa04a5a),tongueM=toon(0xc8697c),eye=eyeMat(0xe0a020);
+  const OUTX=new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide});
+  const B=new Map();const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
+  // P: add a piece to a body part; pieces with the same part and material are merged into one mesh
+  const P=(par,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1,o=true)=>{
+    const put=(m,k)=>{const key=par.uuid+'|'+m.uuid;if(!B.has(key))B.set(key,{par,m,list:[]});
+      _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz)),_s.set(sx*k,sy*k,sz*k));const gg=geo.clone();gg.applyMatrix4(_m);B.get(key).list.push(gg.index?gg.toNonIndexed():gg);};
+    put(mat,1);if(o)put(OUTX,1.07);};
+  const taper=(pts,r0,segs=20,rad=7)=>{const cv=new THREE.CatmullRomCurve3(pts);const gg=new THREE.TubeGeometry(cv,segs,1,rad,false);
+    const p=gg.attributes.position,c=new THREE.Vector3(),v=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){const t=Math.floor(i/(rad+1))/segs;cv.getPointAt(t,c);v.fromBufferAttribute(p,i).sub(c).multiplyScalar(r0*Math.pow(1-t,.8)+.01).add(c);p.setXYZ(i,v.x,v.y,v.z);}
+    gg.computeVertexNormals();return {geo:gg,cv};};
+  const SPH=new THREE.SphereGeometry(1,12,9),CYL=new THREE.CylinderGeometry(1,1,1,10),CONE=new THREE.ConeGeometry(1,1,6),
+    PL=new THREE.ConeGeometry(1,1,4).translate(0,.5,0),HORN=new THREE.ConeGeometry(1,1,6).translate(0,.5,0);
+  // a pointed armour plate: base at the origin, pointing along +y, flat in z
+  const plateAt=(par,x,y,z,rx,ry,rz,w,len,mat=plate,fin=false)=>P(par,PL,mat,x,y,z,rx,ry,rz,fin?w*.38:w,len,fin?w:w*.38);
+  // ---- legs: thick plated thighs, knees forward, heel up, three-clawed feet ----
+  const legs=[];
+  for(const s of[-1,1]){const L=new THREE.Group();L.position.set(s*.34,1.12,0);g.add(L);
+    P(L,SPH,hide,0,-.25,.06,-.35,0,0,.29,.42,.31);                                  // thigh
+    for(let i=0;i<4;i++)plateAt(L,s*.08,-.05-i*.13,.2-i*.02,-1.9,0,s*.2,.13,.22);      // scales down the front of the thigh
+    P(L,SPH,hide,0,-.58,.2,0,0,0,.17,.17,.17);                                       // knee
+    P(L,CYL,flesh,0,-.78,.05,.75,0,0,.12,.42,.12);                                   // shin, slanting back
+    P(L,CYL,hide,0,-.98,-.12,-.2,0,0,.095,.26,.095);                                 // raised heel
+    P(L,SPH,hide,0,-1.06,.08,0,0,0,.2,.08,.3);                                     // foot
+    for(const c of[-1,0,1])P(L,HORN,claw,c*.1,-1.09,.32,1.75,0,c*-.2,.04,.22,.04,false);
+    P(L,HORN,claw,s*.1,-1.06,-.06,-1.6,0,0,.028,.12,.028,false);                     // dew claw
+    legs.push(L);}
+  P(g,SPH,hide,0,1.15,-.05,0,0,0,.5,.36,.42);                                         // hips
+  // ---- tail: long, tapering, plated on top with spikes ----
+  {const {geo,cv}=taper([new THREE.Vector3(0,1.05,-.3),new THREE.Vector3(0,.78,-.95),new THREE.Vector3(0,.5,-1.6),new THREE.Vector3(0,.4,-2.2),new THREE.Vector3(0,.55,-2.75)],.2,22);
+    P(g,geo,flesh,0,0,0);const pt=new THREE.Vector3(),tg=new THREE.Vector3();
+    for(let i=1;i<12;i++){const t=i/12;cv.getPointAt(t,pt);cv.getTangentAt(t,tg);const r=.24*Math.pow(1-t,.8)+.01,a=Math.atan2(-tg.z,tg.y);
+      plateAt(g,0,pt.y+r*.6,pt.z,a-.9,0,0,.16*(1-t)+.06,.42*(1-t)+.12,i%2?plate:plateL,true);
+      for(const s of[-1,1])plateAt(g,s*r*.8,pt.y+r*.3,pt.z,a-1.2,0,s*.9,.08*(1-t)+.04,.2*(1-t)+.06);}}
+  // ---- torso, leaning forward (the game tilts this group) ----
+  const torso=new THREE.Group();torso.position.set(0,1.18,-.05);g.add(torso);
+  P(torso,SPH,belly,0,.55,.1,0,0,0,.5,.65,.42);                                       // chest and belly
+  for(let i=0;i<7;i++)P(torso,SPH,i%2?belly:toon(0x5e5636),0,.05+i*.15,.43-Math.abs(i-3)*.025,0,0,0,.3-Math.abs(i-3)*.03,.07,.08,false); // belly ridges
+  P(torso,SPH,plate,-.24,.88,.3,0,0,.3,.2,.14,.12,true);P(torso,SPH,plate,.24,.88,.3,0,0,-.3,.2,.14,.12,true);   // pecs
+  for(const s of[-1,1]){P(torso,SPH,hide,s*.58,.98,0,0,0,0,.27,.27,.3);              // shoulders
+    for(let i=0;i<5;i++){const a=i/4*Math.PI;plateAt(torso,s*(.58+Math.cos(a)*.12),.98+Math.sin(a)*.18,-.05,-.6,0,-s*(1.4-a*.5),.11,.2);}}
+  // the shell: rows of overlapping plates from the head crest down the neck and back to the hips
+  for(let r=0;r<10;r++){const k=r/9,y=1.75-k*1.6,z=-.05-k*.4-Math.sin(k*Math.PI)*.4,wide=.3+Math.sin(k*Math.PI)*.42,n=3+Math.round(Math.sin(k*Math.PI)*4);
+    for(let i=0;i<n;i++){const u=n===1?0:i/(n-1)*2-1,x=u*wide;
+      plateAt(torso,x,y-Math.abs(u)*.14,z+Math.abs(u)*.15*(1-k),-1.75-k*.5,0,-u*.9,.2+.07*Math.sin(k*Math.PI),.45+.15*Math.sin(k*Math.PI),(r+i)%2?plate:plateL);}}
+  P(torso,SPH,hide,0,1.15,-.3,0,0,0,.42,.5,.38);   // hump under the shell
+  // ---- arms: thick, plated forearms with spikes, long curved claws ----
+  const arms=[];
+  for(const s of[-1,1]){const A=new THREE.Group();A.position.set(s*.66,.92,.02);A.rotation.z=s*.12;torso.add(A);
+    P(A,CYL,flesh,0,-.3,0,0,0,0,.15,.6,.15);
+    P(A,SPH,hide,0,-.22,.02,0,0,0,.18,.3,.18);                                        // bicep
+    const fa=new THREE.Group();fa.position.y=-.6;A.add(fa);
+    P(fa,CYL,hide,0,-.27,0,0,0,0,.16,.55,.16);
+    for(let i=0;i<4;i++)plateAt(fa,0,-.08-i*.13,.13,-2.0,0,0,.12,.2);                // bracer plates
+    for(let i=0;i<3;i++)plateAt(fa,s*.12,-.05-i*.15,-.05,-.4,0,-s*1.1,.05,.24-i*.03,plateL); // spikes on the outside
+    P(fa,SPH,hide,0,-.6,.03,0,0,0,.15,.12,.14);                                       // hand
+    for(let c=0;c<4;c++){const cx=(c-1.5)*.07;P(fa,HORN,claw,cx,-.66,.07,2.8,0,(c-1.5)*.08,.035,.32,.035,false);}
     arms.push({A,fa});}
-  const legs=[];for(const s of[-1,1]){const L=new THREE.Group();L.position.set(s*.2,1.1,0);const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.07,1.1,6),hide);m.position.y=-.55;L.add(m);g.add(L);legs.push(L);}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,arms,torso,head};
+  // ---- head: low and forward, origin at the mouth so the tongue comes out of it ----
+  const head=new THREE.Group();head.position.set(0,1.32,.55);head.scale.setScalar(1.35);torso.add(head);
+  P(head,SPH,hide,0,.17,-.05,-.15,0,0,.26,.18,.38);                                  // skull and snout
+  P(head,SPH,hide,0,.12,.28,-.1,0,0,.16,.1,.2);                                      // snout tip
+  P(head,SPH,hide,0,-.16,.0,.75,0,0,.22,.08,.32);                                    // lower jaw, dropped open
+  P(head,SPH,mouthIn,0,.02,.05,.2,0,0,.19,.14,.28,false);                            // inside of the mouth
+  P(head,SPH,gum,0,-.1,.05,.75,0,0,.17,.03,.24,false);
+  for(let i=0;i<7;i++){const a=(i/6-.5)*2.2,x=Math.sin(a)*.17,z=.05+Math.cos(a)*.27;
+    P(head,HORN,claw,x,.07,z,Math.PI,0,0,.024,.1-Math.abs(i-3)*.01,.024,false);         // upper fangs
+    P(head,HORN,claw,x*.92,-.12,z-.1+.04*(1-Math.abs(a)),.75,0,0,.02,.08,.02,false);}   // lower fangs
+  for(const s of[-1,1])P(head,SPH,eye,s*.17,.25,.12,0,0,0,.03,.02,.03,false);
+  // spiky crest around the back of the head
+  for(let i=0;i<9;i++){const a=(i/8-.5)*2.6;plateAt(head,Math.sin(a)*.24,.25+Math.cos(a)*.08,-.25,-1.2-Math.cos(a)*.3,0,-a*.9,.13,.32,i%2?plate:plateL);}
+  for(let i=0;i<4;i++)plateAt(head,0,.33,.22-i*.13,-1.0,0,0,.08,.16-i*.01);          // ridge down the snout
+  // the tongue hanging out (hidden while it is shooting out at Paco)
+  const tng=new THREE.Group();head.add(tng);
+  {const {geo}=taper([new THREE.Vector3(0,-.02,.1),new THREE.Vector3(0,-.08,.35),new THREE.Vector3(.05,-.3,.45),new THREE.Vector3(.02,-.5,.42)],.07,14);P(tng,geo,tongueM,0,0,0);}
+  for(const {par,m,list} of B.values()){const geo=mergeGeometries(list,false);const mesh=new THREE.Mesh(geo,m);mesh.castShadow=m!==OUTX;par.add(mesh);}
+  return {g,legs,arms,torso,head,tongue:tng};
 }
 function makePerson(cloak,scarf,hat){
   const g=new THREE.Group();
@@ -1243,19 +1309,25 @@ function knifeHit(){sfx('swing');
     else{hurtEnemy(e,15);e.stun=Math.max(e.stun,.35);e.pos.x+=dx/d*.8;e.pos.z+=dz/d*.8;}}
 }
 // Xathrax tongue: a probe that latches on and drains Paco until it is broken
-const tongueMat=new THREE.MeshToonMaterial({color:0xd04a7a,gradientMap:ramp});
-function tongueStart(e){e.tongue={t:0,latched:false,mesh:new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,1,6),tongueMat),tip:new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),tongueMat)};
+const tongueMat=new THREE.MeshToonMaterial({color:0xc8697c,gradientMap:ramp});
+const drillMat=new THREE.MeshToonMaterial({color:0xc8ccd4,gradientMap:ramp});
+function drillTip(){ // the spiked, drill-like tip on the end of the tongue
+  const t=new THREE.Group(),core=new THREE.Mesh(new THREE.ConeGeometry(.1,.32,8).rotateX(Math.PI/2),drillMat);core.position.z=.08;t.add(core);
+  for(let i=0;i<10;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.025,.09,4),drillMat),a=i*2.4,k=(i%4)/4;sp.position.set(Math.cos(a)*.08*(1-k),Math.sin(a)*.08*(1-k),-.02+k*.18);
+    sp.lookAt(sp.position.x*3,sp.position.y*3,sp.position.z);sp.rotateX(Math.PI/2);t.add(sp);}
+  return t;}
+function tongueStart(e){e.tongue={t:0,latched:false,mesh:new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,1,6),tongueMat),tip:drillTip()};if(e.mdl.tongue)e.mdl.tongue.visible=false;
   scene.add(e.tongue.mesh,e.tongue.tip);sfx('shriek');}
 function breakTongue(e,how){const T=e.tongue;if(!T)return;scene.remove(T.mesh,T.tip);
   if(T.latched){burst(T.tip.position.clone(),0xd04a7a,12,3,.6,.07,2);sfx('hit');log(how==='crowbar'?'You smashed the tongue off!':how==='shot'?'You shot it loose!':'It let go!');rumble(.4,.8,200);}
-  e.tongue=null;e.tcd=6;e.stun=Math.max(e.stun,1);e.upT=Math.max(e.upT||0,99);}
+  e.tongue=null;if(e.mdl.tongue)e.mdl.tongue.visible=true;e.tcd=6;e.stun=Math.max(e.stun,1);e.upT=Math.max(e.upT||0,99);}
 const headPos=new THREE.Vector3();
 function updateTongue(e,dt){const T=e.tongue;if(!T)return;T.t+=dt;
   e.mdl.head.getWorldPosition(headPos);const tgt=P.pos.clone().setY(P.pos.y+1.2);
   const reach=Math.min(1,T.t/.3),dist=headPos.distanceTo(tgt);
   if(!T.latched&&T.t>=.3){if(dist<9.5&&!inSettle(P.pos)){T.latched=true;log('A tongue has you! Hit it with the crowbar or shoot it!');rumble(1,1,400);}else{breakTongue(e,'miss');return;}}
   const end=headPos.clone().lerp(tgt,reach);const mid=headPos.clone().add(end).multiplyScalar(.5);const L=headPos.distanceTo(end);
-  T.mesh.position.copy(mid);T.mesh.scale.set(1+Math.sin(T.t*30)*.15,Math.max(.01,L),1);T.mesh.lookAt(end);T.mesh.rotateX(Math.PI/2);T.tip.position.copy(end);
+  T.mesh.position.copy(mid);T.mesh.scale.set(1+Math.sin(T.t*30)*.15,Math.max(.01,L),1);T.mesh.lookAt(end);T.mesh.rotateX(Math.PI/2);T.tip.position.copy(end);T.tip.lookAt(end.clone().multiplyScalar(2).sub(headPos));
   if(T.latched){S.hp-=dt*7;S.inf+=dt*3;pup.flashT=.1;if(Math.random()<dt*3)rumble(.3,.5,120);
     if(Math.random()<dt*2)hud();if(S.hp<=0||S.inf>=100){breakTongue(e,'');gameOver(S.inf>=100?'turned':'down');}
     if(T.t>5){breakTongue(e,'');log('It let go... for now.');}}
