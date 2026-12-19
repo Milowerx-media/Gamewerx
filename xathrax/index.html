@@ -55,9 +55,12 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<button id="fsBtn" title="Full screen">&#x26F6; Full screen</button>
-<style>#fsBtn{display:none;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:20px;border:2px solid rgba(255,255,255,.5);background:rgba(20,14,10,.55);color:#fff;font:700 14px sans-serif}
-body.touch.notfs #fsBtn{display:block}body.cineon #fsBtn{display:none!important}</style>
+<button id="fsBtn" title="Full screen" aria-label="Full screen"><svg class="fo" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><svg class="fi" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
+<style>#fsBtn{position:fixed;right:10px;top:10px;z-index:40;width:44px;height:44px;padding:8px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);cursor:pointer;touch-action:manipulation}
+#fsBtn svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#fsBtn .fi{display:none}
+body.isfs #fsBtn .fo{display:none}body.isfs #fsBtn .fi{display:block}body.isfs #fsBtn{opacity:.55}
+body.cineon #fsBtn{display:none!important}
+body #obj{right:62px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
@@ -1641,11 +1644,13 @@ function goFull(){const d=document.documentElement;try{const r=(d.requestFullscr
     if(r){const p=r.call(d,{navigationUI:'hide'});const lock=()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{});}catch(_){}};if(p&&p.then)p.then(lock).catch(()=>log('This browser view blocked full screen. Open the game in Chrome, or use Add to Home screen.'));else lock();}
     else log('Full screen is not available here. In Chrome, use the menu and Add to Home screen.');}catch(_){}}
 const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
-const fsSync=()=>document.body.classList.toggle('notfs',!isFull());
+const fsSync=()=>{const f=isFull();document.body.classList.toggle('notfs',!f);document.body.classList.toggle('isfs',f);const b=$('fsBtn');if(b){b.title=f?'Exit full screen':'Full screen';b.setAttribute('aria-label',b.title);}};
+function exitFull(){try{const x=document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen||document.msExitFullscreen;if(x)x.call(document)?.catch?.(()=>{});}catch(_){}}
+function toggleFull(){if(document.fullscreenElement||document.webkitFullscreenElement)exitFull();else goFull();}
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);fsSync();
 // browsers only allow full screen right after a tap ends (touchend or click), not on pointerdown
-{const fb=$('fsBtn');let t0=0;fb.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();t0=performance.now();goFull();},{passive:false});
-  fb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-t0>600)goFull();});fb.addEventListener('pointerdown',e=>e.stopPropagation());
+{const fb=$('fsBtn');let t0=0;fb.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();t0=performance.now();toggleFull();},{passive:false});
+  fb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-t0>600)toggleFull();});fb.addEventListener('mousedown',e=>e.stopPropagation());fb.addEventListener('pointerdown',e=>e.stopPropagation());
   // the first touch anywhere also goes full screen, once
   let auto=false;const first=()=>{if(auto||!isTouch||isFull())return;auto=true;goFull();};
   document.addEventListener('touchend',first,{capture:true,passive:true});document.addEventListener('click',first,true);}
