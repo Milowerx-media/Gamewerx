@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1b120d"><meta name="mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Attack of the Xathrax: Valley prototype</title>
 <meta name="claude:search" content="A playable 3D browser game prototype. A cutout paper puppet character starts on a beach by the ocean, fills vials with sea water, and travels up a green canyon road into a ruined valley town. Over-the-shoulder shooting with mouse or gamepad, sea water bombs against Xathrax monsters, ladders, scarce salvage, and trading with caravans through a wrist watch screen. Third-person survival shooter in the spirit of Fallout.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,11 +41,25 @@ window.addEventListener('gamepadconnected',e=>{__padInfo.events++;__padInfo.seen
 #bar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin:12px auto 0;max-width:320px}
 #bar i{display:block;height:100%;width:0;background:var(--hair);transition:width .2s}
 #note{font-size:14px!important;margin-top:14px!important;opacity:.8}
+#touchnote{display:none;font-size:15px}
+body.touch #title{place-items:start center;padding:12px 16px}
+body.touch #title h1{font-size:clamp(34px,7vw,60px)}
+body.touch #title h2{font-size:16px;margin:4px 0 8px}
+body.touch #title p{font-size:15px}
+body.touch #keys,body.touch #usbBtn,body.touch #padstat,body.touch #note,body.touch #padnote{display:none!important}
+body.touch #touchnote{display:block}
+body.touch #title .card{display:flex;flex-direction:column;align-items:center}
+body.touch #start{order:-1;margin:6px 0 10px}
+body.touch #title h1,body.touch #title h2{order:-3}
+body.touch #title #bar{order:-2;width:60%}
+#rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
+@media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
+<div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
 <h2>Topanga Beach to the Valley · prototype</h2>
-<p>Leave the bunker with a crowbar and a soaker full of fresh water and head up Topanga Canyon. Forage plants and learn recipes to heal yourself. The Xathrax dig up from below, so keep moving. Food and ammo are scarce.</p>
+<p id="blurb">Paco takes the sub to Topanga Beach with a pistol, a crowbar and a soaker of fresh water. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
 <b>Move / climb</b><span>W A S D</span><i>Left stick</i>
@@ -63,6 +77,7 @@ window.addEventListener('gamepadconnected',e=>{__padInfo.events++;__padInfo.seen
 </div>
 <div id="bar"><i></i></div>
 <button id="start" disabled>Loading…</button>
+<p id="touchnote">Plays on this phone with the touch controls, or pair an Xbox controller by Bluetooth and the touch buttons hide on their own.</p>
 <p id="padnote" style="font-size:15px">Controller: plug in or pair an Xbox controller and press any button. A or Start begins the game.</p>
 <button id="usbBtn" style="display:none;margin:6px auto;padding:10px 18px;min-height:44px;border-radius:6px;border:1px solid rgba(246,234,216,.3);background:rgba(255,255,255,.08);font-size:17px">Connect Xbox One controller by USB</button>
 <p id="padstat" style="font-size:15px;color:#ffb347;font-family:ui-monospace,monospace">Controller status: none detected yet. Click this page, then press a button on the controller.</p>
@@ -148,11 +163,21 @@ body.cineon #hud,body.cineon #touch{display:none!important}
 #btns button{width:62px;height:62px;border-radius:50%;border:2px solid var(--line);background:rgba(28,20,15,.6);font-size:15px;font-weight:800}
 #btns .k{background:rgba(255,106,26,.8);color:#1b0e06}
 #btns .f{background:rgba(70,182,230,.8);color:#06202c}
-body.touch #log{bottom:180px}
-body.touch #prompt{bottom:200px}
+body.touch #log{bottom:auto;top:12px;left:50%;transform:translateX(-50%);width:min(380px,42vw);font-size:13px;align-items:center}
+body.touch #log>*{text-align:center}
+body.touch #prompt{bottom:auto;top:auto;bottom:210px}
+body.touch #stats{padding:6px 8px;width:190px;font-size:13px}
+body.touch .meter{grid-template-columns:52px 1fr;font-size:12px;margin:1px 0}
+body.touch #res{font-size:13px;gap:6px;margin-top:3px}
+body.touch #obj{font-size:13px;padding:5px 8px;max-width:30vw}body.touch #obj small{font-size:11px}
+body.touch #radar{top:auto!important;bottom:auto!important;left:auto!important;right:12px;top:78px!important;width:96px!important;height:96px!important}
+body.touch #bark{left:auto!important;right:116px;top:90px!important}
+#wclose{display:none;position:absolute;right:-6px;top:-6px;width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:#5a2a14;color:#fff;font:800 22px sans-serif;z-index:2}
+body.touch #wclose{display:block}
+@media (max-height:440px){body.touch #watch .strap{padding:8px 12px}body.touch #watch .bezel{padding:6px}body.touch #wfoot{display:none}}
 </style>
 <div id="touch"><div id="stick"><div id="nub"></div></div>
-<div id="btns"><button id="bWatch">Watch</button><button id="bUse">Use</button><button id="bJump">Jump</button><button id="bSwap">Swap</button><button id="bKnife">Bar</button><button id="bBomb" class="f">Bomb</button><button id="bShoot" class="k" style="grid-column:3">Attack</button></div></div>
+<div id="btns"><button id="bWatch">Watch</button><button id="bUse">Use</button><button id="bJump">Jump</button><button id="bSwap">Swap</button><button id="bKnife">Bar</button><button id="bBomb" class="f">Bomb</button><button id="bHeal">Heal</button><button id="bShoot" class="k" style="grid-column:3">Attack</button></div></div>
 
 <style>
 #watch{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(10,6,4,.6);padding:12px}
@@ -173,7 +198,7 @@ body.touch #prompt{bottom:200px}
 #wmap{width:100%;aspect-ratio:1.2;display:block;border:1px solid rgba(255,179,71,.35);touch-action:none}
 #wfoot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#e8d7b8;font-size:14px;flex-wrap:wrap}
 </style>
-<div id="watch"><div class="strap"><div class="bezel"><div id="screen">
+<div id="watch"><div class="strap"><button id="wclose">X</button><div class="bezel"><div id="screen">
 <div id="wtabs"></div><div id="wbody"></div>
 </div></div><div id="wfoot"><span>LB / RB or Q / arrows to change screen</span><span>Tab, Y or B to close</span></div></div></div>
 
@@ -1180,7 +1205,8 @@ if(isTouch){$('touch').style.display='block';
   st.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e);});
   const end=()=>{stick.id=null;stick.x=stick.y=0;nub.style.transform='';};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
   const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(inWorld())f();});
-  tap('bKnife',knife);tap('bBomb',bomb);tap('bUse',use);tap('bJump',jump);tap('bSwap',swapWeapon);
+  tap('bKnife',knife);tap('bBomb',bomb);tap('bUse',use);tap('bJump',jump);tap('bSwap',swapWeapon);tap('bHeal',quickHeal);
+  $('wclose').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeWatch();});
   $('bShoot').addEventListener('pointerdown',e=>{e.preventDefault();MB.l=true;});$('bShoot').addEventListener('pointerup',()=>MB.l=false);$('bShoot').addEventListener('pointercancel',()=>MB.l=false);
   $('bWatch').addEventListener('pointerdown',e=>{e.preventDefault();wOpen?closeWatch():openWatch();});
 }
@@ -1382,7 +1408,7 @@ addEventListener('keydown',e=>{if(CUT.on&&(e.key==='Escape'||e.key===' '||e.key=
 
 // ---------- start ----------
 $('start').disabled=false;$('start').textContent='Start';
-$('start').onclick=()=>{started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+$('start').onclick=()=>{if(isTouch){try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.then?.(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});}catch(_){}}started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   startCut();};
 hud();
 
