@@ -15,6 +15,16 @@ canvas{display:block;width:100vw;height:100vh}
 button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// Runs first, before the game loads, so the browser sees the controller right away (same setup as Genie Hunters).
+try{navigator.gamepadInputEmulation='gamepad';}catch(e){}
+window.__padInfo={events:0,polls:0,seen:''};
+window.addEventListener('gamepadconnected',e=>{__padInfo.events++;__padInfo.seen=e.gamepad.id;});
+(function poll(){__padInfo.polls++;try{const p=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);if(p.length)__padInfo.seen=p.map(g=>g.id).join(' + ');}catch(e){__padInfo.err=String(e);}
+  const el=document.getElementById('padstat');
+  if(el&&!window.__gameRunning){el.textContent='Controller check (game still loading): '+(__padInfo.err?'blocked: '+__padInfo.err:__padInfo.seen?'found '+__padInfo.seen:'nothing yet, press a button')+' · connect events '+__padInfo.events;}
+  requestAnimationFrame(poll);})();
+</script>
 </head>
 <body>
 <style>
@@ -1197,13 +1207,14 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);const t=performance.now()/1000;
   waterMat.uniforms.t.value=t;
   const pad=pollPad();
+  window.__gameRunning=true;
   if(!started&&Math.floor(t*4)!==Math.floor((t-dt)*4)){const g=GP.pad;let txt;
     if(GP.blocked)txt='Controller status: blocked by this browser view.';
     else if(!navigator.getGamepads)txt='Controller status: this browser has no controller support.';
     else if(!g)txt='Controller status: none detected yet. Click this page, then press a button on the controller.';
     else{const pressed=g.buttons.map((b,i)=>b.pressed||b.value>.5?i:-1).filter(i=>i>=0);
       txt=`Controller status: found "${g.id}" · layout ${g.mapping||'non-standard'} · buttons pressed now: ${pressed.join(', ')||'none'} · left stick ${(g.axes[0]||0).toFixed(1)}, ${(g.axes[1]||0).toFixed(1)}`;}
-    $('padstat').textContent=txt;}
+    $('padstat').textContent=txt+' · connect events '+(window.__padInfo?.events||0);}
   if(GP.blocked&&!GP.warned){GP.warned=true;$('padnote').textContent='This view blocks game controllers. Open the game in its own browser tab or as an installed app to use an Xbox controller. Keyboard and mouse work here.';if(started)log('Controllers are blocked in this view. Open the game in its own tab to use one.');}
   if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*820,GP.ax[3]*dt*520,.0042);
   let ix=0,iy=0,run=false;
