@@ -782,6 +782,36 @@ class Puppet{
 // ---------- player ----------
 const P={pos:SPAWN.clone(),vy:0,ground:true,climb:null,facing:Math.PI,atk:0,thr:0,shot:0,cd:0,inv:0,coy:0};
 // ---------- Paco, 3D stand-in (replaced by paco.glb when that file is next to the game) ----------
+// ---------- mouth shapes (the standard Preston Blair set) and lip sync ----------
+// To use your own drawings, put PNGs named mouth_AI.png, mouth_E.png ... mouth_rest.png next to index.html.
+const VISEMES=['rest','MBP','etc','AI','E','O','U','WQ','FV','L'];
+const MOUTH_TEX={};
+{const W=128,H=96,cx=64,cy=48,LINE='#15110f',IN='#5a1a1c',TEETH='#fffaf0',TONGUE='#e07a80';
+  const draw=(v,c)=>{c.lineCap='round';c.lineJoin='round';c.lineWidth=5;c.strokeStyle=LINE;
+    const hole=(w,h,teethTop,teethBot,tongue,tip)=>{c.save();c.beginPath();c.ellipse(cx,cy,w/2,h/2,0,0,Math.PI*2);c.fillStyle=IN;c.fill();c.clip();
+      if(tongue){c.fillStyle=TONGUE;c.beginPath();c.ellipse(cx,cy+h*.42,w*.32,h*.3,0,0,Math.PI*2);c.fill();}
+      if(tip){c.fillStyle=TONGUE;c.beginPath();c.ellipse(cx,cy-h*.12,w*.16,h*.36,0,0,Math.PI*2);c.fill();}
+      c.fillStyle=TEETH;if(teethTop)c.fillRect(cx-w/2,cy-h/2,w,h*teethTop);if(teethBot)c.fillRect(cx-w/2,cy+h/2-h*teethBot,w,h*teethBot);c.restore();
+      c.beginPath();c.ellipse(cx,cy,w/2,h/2,0,0,Math.PI*2);c.stroke();};
+    if(v==='rest'){c.beginPath();c.moveTo(cx-22,cy);c.quadraticCurveTo(cx,cy+5,cx+22,cy);c.stroke();}
+    else if(v==='MBP'){c.lineWidth=7;c.beginPath();c.moveTo(cx-24,cy);c.quadraticCurveTo(cx,cy+2,cx+24,cy);c.stroke();}
+    else if(v==='etc')hole(44,16,.4,0,false,false);
+    else if(v==='AI')hole(50,36,.22,0,true,false);
+    else if(v==='E')hole(56,20,.38,.3,false,false);
+    else if(v==='O')hole(34,36,.12,0,true,false);
+    else if(v==='U')hole(22,24,0,0,false,false);
+    else if(v==='WQ')hole(16,22,0,0,false,false);
+    else if(v==='FV'){c.beginPath();c.moveTo(cx-22,cy+4);c.quadraticCurveTo(cx,cy+10,cx+22,cy+4);c.stroke();c.fillStyle=TEETH;c.fillRect(cx-14,cy-6,28,9);c.strokeRect(cx-14,cy-6,28,9);}
+    else if(v==='L')hole(44,28,.22,0,false,true);};
+  for(const v of VISEMES){const cv=document.createElement('canvas');cv.width=W;cv.height=H;draw(v,cv.getContext('2d'));
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;MOUTH_TEX[v]=t;
+    new THREE.TextureLoader().load('mouth_'+v+'.png',tx=>{tx.colorSpace=THREE.SRGBColorSpace;MOUTH_TEX[v]=tx;},undefined,()=>{});}}
+const mouthMat=()=>new THREE.MeshBasicMaterial({map:MOUTH_TEX.rest,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+function charViseme(t,i){const ch=(t[i]||' ').toLowerCase(),nx=(t[i+1]||'').toLowerCase();
+  if(/[a-z]/.test(ch)===false)return 'rest';
+  if(ch==='t'&&nx==='h')return 'L';
+  if('mbp'.includes(ch))return 'MBP';if('fv'.includes(ch))return 'FV';if('wq'.includes(ch))return 'WQ';if(ch==='l')return 'L';
+  if(ch==='o')return 'O';if(ch==='u')return 'U';if(ch==='e')return 'E';if('ai'.includes(ch))return 'AI';if(ch==='y')return 'E';return 'etc';}
 class Paco3D{
   constructor(){
     this.obj=new THREE.Group();this.flashT=0;this.phase=0;this.mats=[];this.custom=null;
@@ -822,9 +852,9 @@ class Paco3D{
     add(head,new THREE.CylinderGeometry(.055,.065,.22,10),skin,0,-.07,0);
     add(head,new THREE.SphereGeometry(.27,16,12).scale(1.05,.95,1),skin,0,.2,0);
     for(const sx of[-1,1]){add(head,new THREE.SphereGeometry(.07,8,6).scale(.5,1,.8),skin,sx*.28,.2,0);
-      const e=add(head,new THREE.SphereGeometry(.065,10,8),white,sx*.1,.22,.23,false);add(e,new THREE.SphereGeometry(.035,8,6),black,0,0,.04,false);
-      add(head,new THREE.BoxGeometry(.13,.04,.03),black,sx*.11,.32,.24,false);}
-    add(head,new THREE.BoxGeometry(.06,.012,.01),black,0,.08,.26,false);add(head,new THREE.SphereGeometry(.03,6,4),skin,0,.16,.27,false);
+      const e=add(head,new THREE.SphereGeometry(.065,10,8),white,sx*.1,.22,.23,false);(this.eyes=this.eyes||[]).push(e);add(e,new THREE.SphereGeometry(.035,8,6),black,0,0,.04,false);
+      (this.brows=this.brows||[]).push(add(head,new THREE.BoxGeometry(.13,.04,.03),black,sx*.11,.32,.24,false));}
+    {const m=new THREE.Mesh(new THREE.PlaneGeometry(.13,.0975),mouthMat());m.position.set(0,.085,.247);m.rotation.x=-.42;head.add(m);this.mouth=m;}this.vis='rest';this.blinkT=2+Math.random()*3;add(head,new THREE.SphereGeometry(.03,6,4),skin,0,.16,.27,false);
     add(head,new THREE.BoxGeometry(.03,.03,.03),gold,-.29,.12,0,false);
     // hair: a big spiky orange mop
     add(head,new THREE.SphereGeometry(.29,14,10,0,Math.PI*2,0,Math.PI*.55),hair,0,.24,-.02);
@@ -856,9 +886,16 @@ class Paco3D{
       for(const p in this.custom.parts){const n=this.custom.parts[p];if(n)n.userData.r0=n.rotation.clone();}
       log('Loaded your Paco model.');}catch(e){}
   }
+  setViseme(v){if(v===this.vis)return;this.vis=v;if(this.mouth)this.mouth.material.map=MOUTH_TEX[v];
+    const open={AI:1,O:.9,E:.5,L:.6,etc:.3,U:.3,WQ:.2}[v]||0;if(this.brows)this.brows.forEach(b=>b.position.y=.32+open*.012);
+    const C=this.custom;if(C){C.m.traverse(o=>{if(o.morphTargetDictionary)for(const k in o.morphTargetDictionary){const n=k.toLowerCase().replace(/^(viseme_|mouth_)/,'');
+      const i=o.morphTargetDictionary[k];if(VISEMES.some(w=>w.toLowerCase()===n))o.morphTargetInfluences[i]=n===v.toLowerCase()?1:0;}});}}
+  faceTick(dt){if(!this.eyes)return;this.blinkT-=dt;let k=1;if(this.blinkT<0){k=Math.min(1,Math.abs(this.blinkT+.07)/.07*.9+.1);if(this.blinkT<-.14)this.blinkT=2+Math.random()*3.5;}
+    this.eyes.forEach(e=>e.scale.y=k);}
   play(name){const C=this.custom;if(!C?.mixer)return false;const clip=C.clips.find(c=>c.name.toLowerCase().includes(name));if(!clip)return false;
     if(C.cur===clip)return true;const a=C.acts[clip.name]||(C.acts[clip.name]=C.mixer.clipAction(clip));a.reset().fadeIn(.15).play();if(C.cur)C.acts[C.cur.name]?.fadeOut(.15);C.cur=clip;return true;}
   update(dt,{speed,facing,attack,throwT,shotT,climb,air}){
+    this.faceTick(dt);
     let df=facing-this.obj.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));this.obj.rotation.y+=df*Math.min(1,dt*14);
     this.phase+=dt*(5+speed*6)*(speed>0.05||climb?1:0);const s=Math.min(1,speed),sw=Math.sin(this.phase);
     let lL=sw*.7*s,lR=-sw*.7*s,aL=-sw*.6*s,aR=sw*.6*s,fR=-.25,fL=-.25,aRz=0;
@@ -1541,8 +1578,8 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
   const bun=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),toon(0x1a1210));bun.position.set(0,.12,-.2);vh.add(bun);
   for(const sx of[-1,1]){const gl=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14),toon(0x222222));gl.position.set(sx*.09,.03,.21);vh.add(gl);
     const ey=new THREE.Mesh(new THREE.SphereGeometry(.025,6,4),new THREE.MeshBasicMaterial({color:0x111111}));ey.position.set(sx*.09,.03,.21);vh.add(ey);}
-  const mic=new THREE.Mesh(new THREE.TorusGeometry(.26,.015,6,16,Math.PI),toon(0x333333));mic.rotation.z=Math.PI;mic.position.y=.05;vh.add(mic);
-  CUT.drV={g:v,head:vh};
+  CUT.drV={g:v,head:vh};const mic=new THREE.Mesh(new THREE.TorusGeometry(.26,.015,6,16,Math.PI),toon(0x333333));mic.rotation.z=Math.PI;mic.position.y=.05;vh.add(mic);
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(.11,.0825),mouthMat());m.position.set(0,-.085,.208);m.rotation.x=-.38;vh.add(m);CUT.drV.mouth=m;}
 }
 const SUBZ=762;
 const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),trim=toon(0xc8a040),dk=toon(0x2a3230),inside=toon(0x3a4440,{side:THREE.BackSide});
@@ -1591,10 +1628,13 @@ const OPENING=[
 // Camera coverage for the opening. Each place's shots run wide to close, and the next shot of the
 // same place always moves at least 45 degrees around the subject, so there are no jump cuts.
 // [angle around the subject in degrees (0 = straight in front), distance m, camera height, look height, lens fov]
+// Screen direction: in the radio talk Paco always looks screen right and Dr. V screen left, so they face each other
+// across cuts. Cameras stay in front of each of them (never behind) and swing at least 45 degrees between their shots.
 const COVER={
-  base:[[35,5,2.6,1.25,60],[-35,3.2,1.8,1.5,55],[30,2.4,1.72,1.6,50],[-40,1.9,1.7,1.66,45],[15,1.6,1.7,1.7,42],[-35,1.5,1.7,1.7,40],[25,1.45,1.7,1.7,40],[-30,1.4,1.7,1.7,40]],
-  beach:[[-40,6.5,2.2,1.05,50],[35,4,1.8,1.2,50],[-30,2.6,1.6,1.3,45],'otsR',[40,2,1.55,1.35,42],[90,2.2,1.5,1.35,42],'otsL',[-25,1.4,1.5,1.4,40],[30,1.4,1.5,1.4,40]],
-  attack:['side','ots']};
+  base:[[-25,5,2.6,1.25,60],[-70,3.2,1.8,1.5,55],[-20,2.4,1.72,1.6,50],[-65,1.9,1.7,1.66,45],[-20,1.6,1.7,1.7,42],[-65,1.5,1.7,1.7,40],[-20,1.45,1.7,1.7,40],[-65,1.4,1.7,1.7,40]],
+  beach:[[20,6.5,2.2,1.1,50],[65,4,1.9,1.35,50],[20,2.8,1.75,1.5,45],[70,2.2,1.72,1.58,42],[25,1.8,1.72,1.62,42],[70,1.5,1.72,1.66,40],[20,1.4,1.72,1.68,40],[65,1.4,1.72,1.68,40]],
+  attack:['side','ots','react']};   // the attack sets up a new line: a wide from the side, then over Paco's shoulder, then his reaction
+const CUT_EVERY=4;   // seconds, roughly, between cuts
 // Shot numbers show in the top left of the cutscene while SHOW_SHOT_NUMBERS is true.
 const SHOW_SHOT_NUMBERS=true;
 // Changes to single shots, by shot number. Any mix of:
@@ -1618,12 +1658,12 @@ function editCam(cm,ed,headY){if(!ed||cm==null)return cm;
   else if(ed.height==='worm')cy=.12;else if(ed.height==='bird'){cy=headY+d+1.5;d=Math.max(.15,d*.08);}
   if(ed.lens)fov=ed.lens;return [a,d,cy,ly,fov];}
 function sizeName(d){return d>=10?'extreme wide':d>=5.5?'wide':d>=3.5?'full':d>=2.4?'medium':d>=1.7?'medium close-up':d>=1.1?'close-up':'extreme close-up';}
-function describeCam(st){const c=st.cam,e=st.ed||{};let t;
+function describeCam(st,sub){const c=sub.cam,e=sub.ed||{};let t;
   if(st.shot==='sea')t='extreme wide, sub surfacing';else if(st.shot==='climb')t='full, front 3/4, tracking';
-  else if(c==='side')t=(e.flop?'extreme wide, reverse side':'extreme wide, side')+', shows the distance';else if(c==='ots')t='over the shoulder, Paco 3/4 foreground, long lens';
+  else if(c==='side')t=(e.flop?'extreme wide, reverse side':'extreme wide, side')+', shows the distance';else if(c==='ots')t='over the shoulder, Paco 3/4 foreground, long lens';else if(c==='react')t='close-up, Paco reacts, 3/4 right';
   else if(c==='otsR'||c==='otsL')t='over the '+(c==='otsR'?'right':'left')+' shoulder, looking ahead';
   else{const a=((c[0]%360)+540)%360-180,aa=Math.abs(a);t=sizeName(c[1])+', '+(aa<12?'front':aa<60?'3/4':aa<120?'profile':'from behind')+(aa>=12?' '+(a>0?'right':'left'):'')+' '+Math.round(a)+'°';
-    const hy=st.shot==='base'?1.75:1.35;t+=c[2]>hy+1?', high angle':c[2]<hy*.5?', low angle':'';}
+    const hy=st.shot==='base'?1.75:1.66;t+=c[2]>hy+1?', high angle':c[2]<hy*.5?', low angle':'';}
   if(e.dutch)t+=', dutch '+e.dutch+'°';return t;}
 function orbit(sx,sz,fx,fz,a,d,cy,ly,fov){const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r);
   camera.position.set(sx+d*(fx*c-fz*sn),cy,sz+d*(fz*c+fx*sn));camera.lookAt(sx,ly,sz);setFov(fov);}
@@ -1631,16 +1671,38 @@ function setFov(f){if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix
 // over the shoulder: camera behind the subject and to one side (side 1 = right shoulder, -1 = left), looking at a point
 function ots(px,pz,tx,tz,side,back,off,cy,ty,fov,shift){const dx=tx-px,dz=tz-pz,l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,rx=-uz*side,rz=ux*side;
   camera.position.set(px-ux*back+rx*off,cy,pz-uz*back+rz*off);camera.lookAt(tx-rx*shift,ty,tz-rz*shift);setFov(fov);}
-function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>{const list=COVER[shot]||[null];const n=used[shot]=(used[shot]||0);used[shot]++;
-    const cam=n<list.length?list[n]:list[list.length-2+((n-list.length)%2)];const num=used.__n=(used.__n||0)+1,ed=SHOT_EDITS[num];return {shot,who,text,cap,num,ed,cam:editCam(cam,ed,shot==='base'?1.75:1.35),dur:dur||Math.max(2.6,text.length*.062)};});
+function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};let num=0;CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>{dur=dur||Math.max(2.6,text.length*.065+.4);
+    const n=COVER[shot]?Math.max(1,Math.round(dur/CUT_EVERY)):1,subs=[];
+    for(let k=0;k<n;k++){const list=COVER[shot]||[null],u=used[shot]=(used[shot]||0);used[shot]++;
+      const cam=u<list.length?list[u]:list[list.length-2+((u-list.length)%2)];num++;const ed=SHOT_EDITS[num];
+      subs.push({num,ed,cam:editCam(cam,ed,shot==='base'?1.75:1.66),t0:k*dur/n});}
+    return {shot,who,text,cap,dur,subs};});
+  try{if(VO.ok){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}
   document.body.classList.add('cineon');$('cine').style.display='block';
   P.pos.set(-10,.1,SUBZ-1);subPose(-3,0);
   // the doomed merchant on PCH and the Xathrax that takes him
   const m=makePerson(0x6a4a3a,0x2a6a8a,0x3a2a1a),mule=makeMule(),x=makeXathrax();
   m.position.set(55,0,698);mule.g.position.set(57.5,0,698);x.g.position.set(24.5,-3,697.5);x.g.visible=false;scene.add(m,mule.g,x.g);
   CUT.actors={m,mule,x,tongue:null,dead:false};showCutLine();}
-function showCutLine(){const st=CUT.steps[CUT.i];$('subs').innerHTML=st.text?`<b>${esc(st.who)}</b>${esc(st.text)}`:'';$('caption').textContent=st.cap||'';$('shotno').textContent=SHOW_SHOT_NUMBERS?'SHOT '+st.num+'  '+describeCam(st):'';}
-function endCut(){if(!CUT.on)return;CUT.on=false;camera.fov=60;camera.updateProjectionMatrix();document.body.classList.remove('cineon');$('cine').style.display='none';CUT.lamp.intensity=0;
+function showCutLine(){const st=CUT.steps[CUT.i];$('subs').innerHTML=st.text?`<b>${esc(st.who)}</b>${esc(st.text)}`:'';$('caption').textContent=st.cap||'';
+  CUT.sub=-1;CUT.pad=0;sayLine(st);}
+// ---------- voices (the browser's built-in speech) ----------
+const VO={ok:'speechSynthesis' in window,paco:null,v:null};
+function pickVoices(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  VO.v=vs.find(v=>/female|samantha|zira|victoria|karen|moira|tessa|fiona|serena|susan/i.test(v.name))||vs[0]||null;
+  VO.paco=vs.find(v=>v!==VO.v&&/\bmale|daniel|alex|fred|david|aaron|mark|guy/i.test(v.name))||vs.find(v=>v!==VO.v)||VO.v;}catch(_){}}
+if(VO.ok){pickVoices();speechSynthesis.addEventListener?.('voiceschanged',pickVoices);}
+const LIP={who:'',text:'',char:0,t0:0,cps:15,started:false,ended:true};
+function sayLine(st){try{if(VO.ok)speechSynthesis.cancel();}catch(_){}
+  Object.assign(LIP,{who:st.who,text:st.text||'',char:0,t0:performance.now(),cps:(st.text||'').length/Math.max(1,st.dur-.4),started:false,ended:!st.text});
+  if(!st.text||!VO.ok)return;
+  const u=new SpeechSynthesisUtterance(st.text),isP=st.who==='Paco';u.voice=isP?VO.paco:VO.v;u.pitch=isP?1.45:1;u.rate=isP?1.08:1;
+  u.onstart=()=>{LIP.started=true;LIP.t0=performance.now();LIP.char=0;LIP.cps=14.5*u.rate;};
+  u.onboundary=e=>{if(e.name&&e.name!=='word')return;LIP.char=e.charIndex;LIP.t0=performance.now();};
+  u.onend=u.onerror=()=>{LIP.ended=true;};try{speechSynthesis.speak(u);}catch(_){}}
+function lipViseme(){if(!LIP.text||(LIP.started&&LIP.ended))return 'rest';
+  const i=Math.floor(LIP.char+(performance.now()-LIP.t0)/1000*LIP.cps);return i>=LIP.text.length?'rest':charViseme(LIP.text,i);}
+function endCut(){if(!CUT.on)return;CUT.on=false;try{if(VO.ok)speechSynthesis.cancel();}catch(_){}pup.setViseme('rest');camera.fov=60;camera.updateProjectionMatrix();document.body.classList.remove('cineon');$('cine').style.display='none';CUT.lamp.intensity=0;
   const A=CUT.actors;scene.remove(A.x.g);if(A.tongue)scene.remove(A.tongue);
   A.m.position.set(27,.3,698.5);A.m.rotation.set(0,0,Math.PI/2);A.mule.g.position.set(33,0,697);
   dropPile(new THREE.Vector3(28.5,0,700.5),{jerky:2,cloth:1,vial:2},8);
@@ -1657,20 +1719,25 @@ function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   else{if(P.pos.z>712){P.pos.z-=dt*1.1;P.pos.y=0;spd=.45;}}
   if(st.shot==='attack'||CUT.attackT>0)attackEvent(dt);
   // cameras
-  CUT.lamp.intensity=st.shot==='base'?3.2:0;const cm=st.cam;
+  let si=0;for(let k=0;k<st.subs.length;k++)if(st.subs[k].t0<=CUT.t)si=k;const sub=st.subs[si],cm=sub.cam,ed=sub.ed;
+  if(si!==CUT.sub){CUT.sub=si;$('shotno').textContent=SHOW_SHOT_NUMBERS?'SHOT '+sub.num+'  '+describeCam(st,sub):'';}
+  CUT.lamp.intensity=st.shot==='base'?3.2:0;
   if(st.shot==='sea'){camera.position.set(14,4,728);camera.lookAt(-10,.4,758);setFov(50);}   // extreme wide from up the beach
-  else if(st.shot==='climb'){const z=Math.min(P.pos.z,759);camera.position.set(-14.5,1.8,z-5);camera.lookAt(-10,.9,z);setFov(55);} // front left, tracking
+  else if(st.shot==='climb'){const z=Math.min(P.pos.z,759);camera.position.set(-5.5,1.8,z-5);camera.lookAt(-10,.9,z);setFov(55);} // front right, tracking
   else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*2;orbit(BASE.x,BASE.z-1.4,0,1,cm[0]+w,cm[1],BASE.y+cm[2],BASE.y+cm[3],cm[4]);
     CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
   else if(st.shot==='attack'){const tx=27,tz=698;face=Math.atan2(tx-P.pos.x,tz-P.pos.z);spd=0;
-    if(cm==='side'){const mx=(P.pos.x+tx)/2,mz=(P.pos.z+tz)/2,dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);const fs=st.ed&&st.ed.flop?-1:1;camera.position.set(mx-dz/l*34*fs,4,mz+dx/l*34*fs);camera.lookAt(mx,1,mz);setFov(55);}
-    else ots(P.pos.x,P.pos.z,tx,tz,st.ed&&st.ed.flop?-1:1,4.6,1.45,1.6,1.2,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
-  else if(cm==='otsR'||cm==='otsL')ots(P.pos.x,P.pos.z,P.pos.x-2,P.pos.z-30,cm==='otsR'?1:-1,2.2,.95,1.8,1.3,45,-2.5); // looking up the beach toward the canyon
+    if(cm==='side'){const mx=(P.pos.x+tx)/2,mz=(P.pos.z+tz)/2,dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);const fs=ed&&ed.flop?-1:1;camera.position.set(mx-dz/l*34*fs,4,mz+dx/l*34*fs);camera.lookAt(mx,1,mz);setFov(55);}
+    else if(cm==='react'){const dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);orbit(P.pos.x,P.pos.z,dx/l,dz/l,ed&&ed.flop?-30:30,1.6,1.72,1.66,40);}
+    else ots(P.pos.x,P.pos.z,tx,tz,ed&&ed.flop?-1:1,4.6,1.45,1.6,1.2,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
+  else if(cm==='otsR'||cm==='otsL')ots(P.pos.x,P.pos.z,P.pos.x-2,P.pos.z-30,cm==='otsR'?1:-1,2.2,.95,1.8,1.3,45,-2.5); // only if a shot edit asks for it
   else orbit(P.pos.x,P.pos.z,0,-1,cm[0],cm[1],P.pos.y+cm[2],P.pos.y+cm[3],cm[4]);
-  if(st.ed&&st.ed.dutch)camera.rotateZ(st.ed.dutch*Math.PI/180);
+  if(ed&&ed.dutch)camera.rotateZ(ed.dutch*Math.PI/180);
+  const vz=lipViseme();pup.setViseme(LIP.who==='Paco'?vz:'rest');const dm=CUT.drV.mouth;if(dm){const t2=MOUTH_TEX[LIP.who==='Dr. V'?vz:'rest'];if(dm.material.map!==t2)dm.material.map=t2;}
   pup.obj.position.copy(P.pos);pup.obj.visible=P.pos.y>-1;pup.update(dt,{speed:spd,facing:face,attack:0,throwT:0,shotT:0,climb:false,air:false,camPos:camera.position,pos:P.pos});
   pBlob.position.set(P.pos.x,.04,P.pos.z);
-  if(CUT.t>=st.dur){CUT.i++;CUT.t=0;if(CUT.i>=CUT.steps.length)endCut();else showCutLine();}}
+  let done=CUT.t>=st.dur;if(LIP.started){done=CUT.t>st.dur*2.2+2;if(LIP.ended&&(CUT.pad+=dt)>.35)done=true;}
+  if(done){CUT.i++;CUT.t=0;if(CUT.i>=CUT.steps.length)endCut();else showCutLine();}}
 function attackEvent(dt){const A=CUT.actors;CUT.attackT+=dt;const T=CUT.attackT;
   if(!A.dead){const mx=Math.max(27,55-T*7);A.m.position.x=mx;A.m.rotation.y=-Math.PI/2;A.mule.g.position.x=mx+2.4;A.mule.g.rotation.y=-Math.PI/2;
     A.m.position.y=Math.abs(Math.sin(T*6))*.05;A.mule.legs.forEach((L,j)=>L.rotation.x=(j%3===0?1:-1)*Math.sin(T*6)*.5);}
