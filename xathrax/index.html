@@ -158,10 +158,11 @@ body.touch #radar{bottom:auto;top:150px;width:120px;height:120px}body.touch #bar
 #subs{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);width:min(820px,92vw);text-align:center;font-size:clamp(18px,2.4vw,24px);font-weight:600;text-shadow:0 2px 6px #000,0 0 2px #000;line-height:1.3}
 #subs b{display:block;color:var(--hair);font-size:.8em;letter-spacing:.02em}
 #skip{position:absolute;right:16px;top:calc(11vh + 10px);font-size:14px;color:var(--dim);text-shadow:0 1px 3px #000}
+#shotno{position:absolute;left:12px;top:8px;font:800 15px/1.2 monospace;color:#ffd27a;text-shadow:0 1px 3px #000;z-index:2}
 #caption{position:absolute;left:24px;top:calc(11vh + 14px);font-size:20px;font-weight:800;text-shadow:0 2px 6px #000;opacity:.95}
 body.cineon #hud,body.cineon #touch{display:none!important}
 </style>
-<div id="cine"><div class="bar t"></div><div class="bar b"></div><div id="caption"></div><div id="subs"></div><div id="skip">A, Start, Esc or tap to skip</div></div>
+<div id="cine"><div class="bar t"></div><div class="bar b"></div><div id="shotno"></div><div id="caption"></div><div id="subs"></div><div id="skip">A, Start, Esc or tap to skip</div></div>
 
 <style>
 #touch{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
@@ -1509,7 +1510,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;}};
+window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;}};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
@@ -1594,6 +1595,36 @@ const COVER={
   base:[[35,5,2.6,1.25,60],[-35,3.2,1.8,1.5,55],[30,2.4,1.72,1.6,50],[-40,1.9,1.7,1.66,45],[15,1.6,1.7,1.7,42],[-35,1.5,1.7,1.7,40],[25,1.45,1.7,1.7,40],[-30,1.4,1.7,1.7,40]],
   beach:[[-40,6.5,2.2,1.05,50],[35,4,1.8,1.2,50],[-30,2.6,1.6,1.3,45],'otsR',[40,2,1.55,1.35,42],[90,2.2,1.5,1.35,42],'otsL',[-25,1.4,1.5,1.4,40],[30,1.4,1.5,1.4,40]],
   attack:['side','ots']};
+// Shot numbers show in the top left of the cutscene while SHOW_SHOT_NUMBERS is true.
+const SHOW_SHOT_NUMBERS=true;
+// Changes to single shots, by shot number. Any mix of:
+//   size:   'xws' extreme wide | 'ws' wide | 'fs' full | 'ms' medium | 'mcu' medium close-up | 'cu' close-up | 'ecu' extreme close-up
+//   height: 'eye' eye level | 'low' low angle | 'high' high angle | 'bird' bird's eye (straight down) | 'worm' worm's eye (from the ground)
+//   angle:  degrees around the subject, 0 = straight in front, 90 = profile, 180 = from behind
+//   flop:   true mirrors the shot to the other side of the subject
+//   dutch:  degrees of camera tilt, e.g. 15
+//   ots:    'R' or 'L' over that shoulder
+//   lens:   field of view in degrees (smaller = longer lens, flatter, more compressed)
+// Example: 7:{size:'cu',height:'low',dutch:12}
+const SHOT_EDITS={};
+const SIZES={xws:[14,50],ws:[7,50],fs:[4.2,48],ms:[2.8,45],mcu:[2,42],cu:[1.4,40],ecu:[.9,36]};
+function editCam(cm,ed,headY){if(!ed||cm==null)return cm;
+  if(ed.ots)return 'ots'+ed.ots;
+  if(typeof cm==='string'){if(ed.flop){if(cm==='otsR')return 'otsL';if(cm==='otsL')return 'otsR';}return cm;}
+  let [a,d,cy,ly,fov]=cm;
+  if(ed.angle!=null)a=ed.angle;if(ed.flop)a=-a;
+  if(ed.size&&SIZES[ed.size]){[d,fov]=SIZES[ed.size];ly=ed.size==='xws'||ed.size==='ws'?headY*.6:ed.size==='fs'?headY*.7:headY;cy=ly+.1;}
+  if(ed.height==='eye')cy=headY;else if(ed.height==='low')cy=Math.max(.3,headY*.35);else if(ed.height==='high')cy=headY+Math.max(1.2,d*.6);
+  else if(ed.height==='worm')cy=.12;else if(ed.height==='bird'){cy=headY+d+1.5;d=Math.max(.15,d*.08);}
+  if(ed.lens)fov=ed.lens;return [a,d,cy,ly,fov];}
+function sizeName(d){return d>=10?'extreme wide':d>=5.5?'wide':d>=3.5?'full':d>=2.4?'medium':d>=1.7?'medium close-up':d>=1.1?'close-up':'extreme close-up';}
+function describeCam(st){const c=st.cam,e=st.ed||{};let t;
+  if(st.shot==='sea')t='extreme wide, sub surfacing';else if(st.shot==='climb')t='full, front 3/4, tracking';
+  else if(c==='side')t=(e.flop?'extreme wide, reverse side':'extreme wide, side')+', shows the distance';else if(c==='ots')t='over the shoulder, Paco 3/4 foreground, long lens';
+  else if(c==='otsR'||c==='otsL')t='over the '+(c==='otsR'?'right':'left')+' shoulder, looking ahead';
+  else{const a=((c[0]%360)+540)%360-180,aa=Math.abs(a);t=sizeName(c[1])+', '+(aa<12?'front':aa<60?'3/4':aa<120?'profile':'from behind')+(aa>=12?' '+(a>0?'right':'left'):'')+' '+Math.round(a)+'°';
+    const hy=st.shot==='base'?1.75:1.35;t+=c[2]>hy+1?', high angle':c[2]<hy*.5?', low angle':'';}
+  if(e.dutch)t+=', dutch '+e.dutch+'°';return t;}
 function orbit(sx,sz,fx,fz,a,d,cy,ly,fov){const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r);
   camera.position.set(sx+d*(fx*c-fz*sn),cy,sz+d*(fz*c+fx*sn));camera.lookAt(sx,ly,sz);setFov(fov);}
 function setFov(f){if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}}
@@ -1601,14 +1632,14 @@ function setFov(f){if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix
 function ots(px,pz,tx,tz,side,back,off,cy,ty,fov,shift){const dx=tx-px,dz=tz-pz,l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,rx=-uz*side,rz=ux*side;
   camera.position.set(px-ux*back+rx*off,cy,pz-uz*back+rz*off);camera.lookAt(tx-rx*shift,ty,tz-rz*shift);setFov(fov);}
 function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>{const list=COVER[shot]||[null];const n=used[shot]=(used[shot]||0);used[shot]++;
-    const cam=n<list.length?list[n]:list[list.length-2+((n-list.length)%2)];return {shot,who,text,cap,cam,dur:dur||Math.max(2.6,text.length*.062)};});
+    const cam=n<list.length?list[n]:list[list.length-2+((n-list.length)%2)];const num=used.__n=(used.__n||0)+1,ed=SHOT_EDITS[num];return {shot,who,text,cap,num,ed,cam:editCam(cam,ed,shot==='base'?1.75:1.35),dur:dur||Math.max(2.6,text.length*.062)};});
   document.body.classList.add('cineon');$('cine').style.display='block';
   P.pos.set(-10,.1,SUBZ-1);subPose(-3,0);
   // the doomed merchant on PCH and the Xathrax that takes him
   const m=makePerson(0x6a4a3a,0x2a6a8a,0x3a2a1a),mule=makeMule(),x=makeXathrax();
   m.position.set(55,0,698);mule.g.position.set(57.5,0,698);x.g.position.set(24.5,-3,697.5);x.g.visible=false;scene.add(m,mule.g,x.g);
   CUT.actors={m,mule,x,tongue:null,dead:false};showCutLine();}
-function showCutLine(){const st=CUT.steps[CUT.i];$('subs').innerHTML=st.text?`<b>${esc(st.who)}</b>${esc(st.text)}`:'';$('caption').textContent=st.cap||'';}
+function showCutLine(){const st=CUT.steps[CUT.i];$('subs').innerHTML=st.text?`<b>${esc(st.who)}</b>${esc(st.text)}`:'';$('caption').textContent=st.cap||'';$('shotno').textContent=SHOW_SHOT_NUMBERS?'SHOT '+st.num+'  '+describeCam(st):'';}
 function endCut(){if(!CUT.on)return;CUT.on=false;camera.fov=60;camera.updateProjectionMatrix();document.body.classList.remove('cineon');$('cine').style.display='none';CUT.lamp.intensity=0;
   const A=CUT.actors;scene.remove(A.x.g);if(A.tongue)scene.remove(A.tongue);
   A.m.position.set(27,.3,698.5);A.m.rotation.set(0,0,Math.PI/2);A.mule.g.position.set(33,0,697);
@@ -1632,10 +1663,11 @@ function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*2;orbit(BASE.x,BASE.z-1.4,0,1,cm[0]+w,cm[1],BASE.y+cm[2],BASE.y+cm[3],cm[4]);
     CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
   else if(st.shot==='attack'){const tx=27,tz=698;face=Math.atan2(tx-P.pos.x,tz-P.pos.z);spd=0;
-    if(cm==='side'){const mx=(P.pos.x+tx)/2,mz=(P.pos.z+tz)/2,dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);camera.position.set(mx-dz/l*34,4,mz+dx/l*34);camera.lookAt(mx,1,mz);setFov(55);}
-    else ots(P.pos.x,P.pos.z,tx,tz,1,4.6,1.45,1.6,1.2,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
+    if(cm==='side'){const mx=(P.pos.x+tx)/2,mz=(P.pos.z+tz)/2,dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);const fs=st.ed&&st.ed.flop?-1:1;camera.position.set(mx-dz/l*34*fs,4,mz+dx/l*34*fs);camera.lookAt(mx,1,mz);setFov(55);}
+    else ots(P.pos.x,P.pos.z,tx,tz,st.ed&&st.ed.flop?-1:1,4.6,1.45,1.6,1.2,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
   else if(cm==='otsR'||cm==='otsL')ots(P.pos.x,P.pos.z,P.pos.x-2,P.pos.z-30,cm==='otsR'?1:-1,2.2,.95,1.8,1.3,45,-2.5); // looking up the beach toward the canyon
   else orbit(P.pos.x,P.pos.z,0,-1,cm[0],cm[1],P.pos.y+cm[2],P.pos.y+cm[3],cm[4]);
+  if(st.ed&&st.ed.dutch)camera.rotateZ(st.ed.dutch*Math.PI/180);
   pup.obj.position.copy(P.pos);pup.obj.visible=P.pos.y>-1;pup.update(dt,{speed:spd,facing:face,attack:0,throwT:0,shotT:0,climb:false,air:false,camPos:camera.position,pos:P.pos});
   pBlob.position.set(P.pos.x,.04,P.pos.z);
   if(CUT.t>=st.dur){CUT.i++;CUT.t=0;if(CUT.i>=CUT.steps.length)endCut();else showCutLine();}}
