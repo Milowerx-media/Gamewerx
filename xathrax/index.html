@@ -53,7 +53,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div id="bar"><i></i></div>
 <button id="start" disabled>Loading…</button>
-<p id="padnote" style="font-size:15px">Controller: plug in or pair an Xbox controller and press any button. A starts the game.</p>
+<p id="padnote" style="font-size:15px">Controller: plug in or pair an Xbox controller and press any button. A or Start begins the game.</p>
+<p id="padstat" style="font-size:15px;color:#ffb347;font-family:ui-monospace,monospace">Controller status: none detected yet. Click this page, then press a button on the controller.</p>
 <p id="note">Monsters, traders and caravans are stand-in shapes until the real designs are added. Paco's gun is not drawn yet.</p>
 </div></div>
 
@@ -1181,6 +1182,13 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);const t=performance.now()/1000;
   waterMat.uniforms.t.value=t;
   const pad=pollPad();
+  if(!started&&Math.floor(t*4)!==Math.floor((t-dt)*4)){const g=GP.pad;let txt;
+    if(GP.blocked)txt='Controller status: blocked by this browser view.';
+    else if(!navigator.getGamepads)txt='Controller status: this browser has no controller support.';
+    else if(!g)txt='Controller status: none detected yet. Click this page, then press a button on the controller.';
+    else{const pressed=g.buttons.map((b,i)=>b.pressed||b.value>.5?i:-1).filter(i=>i>=0);
+      txt=`Controller status: found "${g.id}" · layout ${g.mapping||'non-standard'} · buttons pressed now: ${pressed.join(', ')||'none'} · left stick ${(g.axes[0]||0).toFixed(1)}, ${(g.axes[1]||0).toFixed(1)}`;}
+    $('padstat').textContent=txt;}
   if(GP.blocked&&!GP.warned){GP.warned=true;$('padnote').textContent='This view blocks game controllers. Open the game in its own browser tab or as an installed app to use an Xbox controller. Keyboard and mouse work here.';if(started)log('Controllers are blocked in this view. Open the game in its own tab to use one.');}
   if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*820,GP.ax[3]*dt*520,.0042);
   let ix=0,iy=0,run=false;
