@@ -390,7 +390,7 @@ function treesNear(x,z,f){const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=
     const leaf=new THREE.InstancedMesh(K.leaf,toon(0xffffff),list.length);leaf.castShadow=true;leaf.receiveShadow=true;
     const trunk=K.trunk?new THREE.InstancedMesh(K.trunk,toon(K.bark),list.length):null;if(trunk){trunk.castShadow=true;}
     list.forEach((t,i)=>{dummy.position.set(t.x,0,t.z);dummy.rotation.set(0,(t.x*13.7+t.z*7.1)%6.28,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();
-      leaf.setMatrixAt(i,dummy.matrix);if(trunk)trunk.setMatrixAt(i,dummy.matrix);col.setHex(K.cols[Math.abs(Math.floor(t.x*3+t.z*7))%K.cols.length]);leaf.setColorAt(i,col);});
+      leaf.setMatrixAt(i,dummy.matrix);if(trunk)trunk.setMatrixAt(i,dummy.matrix);t.inst={leaf,trunk,i,m:dummy.matrix.clone()};col.setHex(K.cols[Math.abs(Math.floor(t.x*3+t.z*7))%K.cols.length]);leaf.setColorAt(i,col);});
     scene.add(leaf);if(trunk)scene.add(trunk);});
 }
 // forage plants
@@ -415,8 +415,20 @@ const PLANT_MESH={};
 function setPlant(p,show){const [a,b]=PLANT_MESH[p.k];const dm=new THREE.Object3D();dm.position.set(p.x,0,p.z);dm.rotation.y=(p.x*7.3)%6.28;dm.scale.setScalar(show?1:.35);dm.updateMatrix();
   a.setMatrixAt(p.idx,dm.matrix);dm.scale.setScalar(show?1:0.0001);dm.updateMatrix();b.setMatrixAt(p.idx,dm.matrix);a.instanceMatrix.needsUpdate=b.instanceMatrix.needsUpdate=true;}
 const plantSpark=new THREE.Mesh(new THREE.OctahedronGeometry(.1),new THREE.MeshBasicMaterial({color:0xb8ff9a}));plantSpark.visible=false;
+// trees between the camera and Paco are hidden so they never block the view
+const ZEROM=new THREE.Matrix4().makeScale(0,0,0);let camHidden=new Set();
+function treeVis(t,show){if(!t.inst||!!t.hidden===!show)return;t.hidden=!show;const I=t.inst,m=show?I.m:ZEROM;
+  I.leaf.setMatrixAt(I.i,m);I.leaf.instanceMatrix.needsUpdate=true;if(I.trunk){I.trunk.setMatrixAt(I.i,m);I.trunk.instanceMatrix.needsUpdate=true;}}
+function clearCameraTrees(){
+  const cx=camera.position.x,cz=camera.position.z,px=P.pos.x,pz=P.pos.z;const sx=px-cx,sz=pz-cz,L=Math.hypot(sx,sz)||1,ux=sx/L,uz=sz/L;
+  const now=new Set();const n=Math.ceil(L/5)+1;
+  for(let k=0;k<=n;k++){treesNear(cx+ux*k*5,cz+uz*k*5,t=>{if(now.has(t))return;
+    const tx=t.x-cx,tz=t.z-cz,along=tx*ux+tz*uz,side=Math.abs(tx*uz-tz*ux);
+    if((along>-2&&along<L+2&&side<t.cr+1.2)||Math.hypot(tx,tz)<t.cr+1.5)now.add(t);});}
+  for(const t of camHidden)if(!now.has(t))treeVis(t,true);
+  for(const t of now)treeVis(t,false);camHidden=now;}
 function treeRay(o,d,max){let best=max;const seen=new Set();const n=Math.ceil(max/6);
-  for(let k=0;k<=n;k++){const px=o.x+d.x*k*6,pz=o.z+d.z*k*6;treesNear(px,pz,t=>{if(seen.has(t))return;seen.add(t);
+  for(let k=0;k<=n;k++){const px=o.x+d.x*k*6,pz=o.z+d.z*k*6;treesNear(px,pz,t=>{if(seen.has(t)||t.hidden)return;seen.add(t);
     const cx=t.x-o.x,cy=t.cy-o.y,cz=t.z-o.z,tc=cx*d.x+cy*d.y+cz*d.z;if(tc>0){const d2=cx*cx+cy*cy+cz*cz-tc*tc,r=t.cr*.8;if(d2<r*r){const h=tc-Math.sqrt(r*r-d2);if(h<best)best=h;}}
     if(t.r){const hx=d.x,hz=d.z,a=hx*hx+hz*hz;if(a>1e-6){const fx=o.x-t.x,fz=o.z-t.z,b=2*(fx*hx+fz*hz),c=fx*fx+fz*fz-t.r*t.r,disc=b*b-4*a*c;
       if(disc>0){const h=(-b-Math.sqrt(disc))/(2*a),y=o.y+d.y*h;if(h>0&&y<t.cy&&h<best)best=h;}}}});}
@@ -434,7 +446,7 @@ function pushOut(p,r,y=0,h=1.6){
       else{p.x=cx+dx/d*r;p.z=cz+dz/d*r;}}
   }
   treesNear(p.x,p.z,t=>{if(!t.r)return;const dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz),m=t.r+r;if(d<m&&d>0){p.x=t.x+dx/d*m;p.z=t.z+dz/d*m;}});
-  for(const hl of HILLS){const dx=p.x-hl.x,dz=p.z-hl.z,d=Math.hypot(dx,dz),m=hl.r+r;if(d<m&&d>0){p.x=hl.x+dx/d*m;p.z=hl.z+dz/d*m;}}
+  for(const hl of HILLS){const dx=p.x-hl.x,dz=p.z-hl.z,d=Math.hypot(dx,dz),m=hl.r*1.12+r;if(d<m&&d>0){p.x=hl.x+dx/d*m;p.z=hl.z+dz/d*m;}}
   p.x=Math.max(BND[0],Math.min(BND[2],p.x));p.z=Math.max(BND[1],Math.min(Math.min(BND[3],SHORE+7),p.z));
 }
 function groundAt(x,z,y,r=.22){let g=0;for(const c of COLS){if(c.y1>y+STEP||c.y1<=g)continue;if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)g=c.y1;}return g;}
@@ -512,7 +524,107 @@ class Puppet{
 
 // ---------- player ----------
 const P={pos:SPAWN.clone(),vy:0,ground:true,climb:null,facing:Math.PI,atk:0,thr:0,shot:0,cd:0,inv:0,coy:0};
-const pup=new Puppet();scene.add(pup.obj);const pBlob=blob(.6);scene.add(pBlob);
+// ---------- Paco, 3D stand-in (replaced by paco.glb when that file is next to the game) ----------
+class Paco3D{
+  constructor(){
+    this.obj=new THREE.Group();this.flashT=0;this.phase=0;this.mats=[];this.custom=null;
+    const M=c=>{const m=toon(c);this.mats.push(m);return m;};
+    const OUT=new THREE.MeshBasicMaterial({color:0x1a1210,side:THREE.BackSide});
+    const add=(par,geo,mat,x=0,y=0,z=0,o=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);
+      if(o){const ol=new THREE.Mesh(geo,OUT);ol.scale.setScalar(1.08);m.add(ol);}return m;};
+    const G=()=>new THREE.Group();
+    const skin=M(0xf2c49a),hair=M(0xff6a1a),hairD=M(0xd4500e),olive=M(0x8a9a3a),oliveD=M(0x5f6b24),navy=M(0x1f2b4c),red=M(0xb04a50),
+      boot=M(0x8a6a58),bootD=M(0x5a3a30),glove=M(0xb8cce0),cuff=M(0xf2f0ea),blue=M(0x3a6ab0),lens=M(0x8ab8f0),black=M(0x15110f),white=M(0xffffff),gold=M(0xe0a030);
+    const root=this.root=G();this.obj.add(root);
+    // legs
+    this.legs=[];
+    for(const sx of[-1,1]){const L=G();L.position.set(sx*.11,.8,0);root.add(L);
+      add(L,new THREE.CylinderGeometry(.075,.065,.56,8),olive,0,-.28,0);
+      add(L,new THREE.BoxGeometry(.1,.09,.05),blue,0,-.42,.07,false);
+      const B=G();B.position.set(0,-.58,0);L.add(B);
+      add(B,new THREE.CylinderGeometry(.09,.085,.22,8),boot,0,-.02,0);add(B,new THREE.BoxGeometry(.17,.1,.32),boot,0,-.15,.07);add(B,new THREE.BoxGeometry(.18,.03,.33),bootD,0,-.21,.07,false);
+      this.legs.push(L);}
+    if(true){const K=G();K.position.set(.14,.62,.07);root.add(K);add(K,new THREE.BoxGeometry(.05,.24,.04),black,0,0,0,false);}
+    // body
+    const body=this.body=G();body.position.y=.8;root.add(body);
+    add(body,new THREE.CylinderGeometry(.19,.17,.16,10),oliveD,0,.04,0);add(body,new THREE.CylinderGeometry(.06,.06,.03,10).rotateX(Math.PI/2),gold,0,.05,.17,false);
+    add(body,new THREE.CylinderGeometry(.2,.19,.42,10),red,0,.32,0);
+    const vest=add(body,new THREE.CylinderGeometry(.215,.2,.38,10,1,true,Math.PI*.15,Math.PI*1.7),navy,0,.32,0);vest.material.side=THREE.DoubleSide;
+    add(body,new THREE.CylinderGeometry(.1,.13,.08,10),red,0,.55,0);
+    // arms
+    this.arms=[];this.hands=[];
+    for(const sx of[-1,1]){const A=G();A.position.set(sx*.27,.5,0);body.add(A);
+      add(A,new THREE.SphereGeometry(.12,10,6,0,Math.PI*2,0,Math.PI/2).scale(1.1,.7,1),olive,0,.02,0);
+      add(A,new THREE.CylinderGeometry(.065,.06,.2,8),red,0,-.1,0);
+      const F=G();F.position.y=-.2;A.add(F);add(F,new THREE.CylinderGeometry(.05,.045,.2,8),skin,0,-.1,0);
+      const H=G();H.position.y=-.22;F.add(H);add(H,new THREE.CylinderGeometry(.085,.08,.1,10),cuff,0,0,0);add(H,new THREE.BoxGeometry(.15,.13,.11),glove,0,-.1,.01);
+      add(H,new THREE.BoxGeometry(.05,.08,.05),glove,sx*-.09,-.08,.04,false);
+      this.arms.push({A,F,H});}
+    // head
+    const head=this.head=G();head.position.y=1.37;root.add(head);
+    add(head,new THREE.CylinderGeometry(.05,.06,.12,8),skin,0,-.04,0,false);
+    add(head,new THREE.SphereGeometry(.27,16,12).scale(1.05,.95,1),skin,0,.2,0);
+    for(const sx of[-1,1]){add(head,new THREE.SphereGeometry(.07,8,6).scale(.5,1,.8),skin,sx*.28,.2,0);
+      const e=add(head,new THREE.SphereGeometry(.065,10,8),white,sx*.1,.22,.23,false);add(e,new THREE.SphereGeometry(.035,8,6),black,0,0,.04,false);
+      add(head,new THREE.BoxGeometry(.13,.04,.03),black,sx*.11,.32,.24,false);}
+    add(head,new THREE.BoxGeometry(.06,.012,.01),black,0,.08,.26,false);add(head,new THREE.SphereGeometry(.03,6,4),skin,0,.16,.27,false);
+    add(head,new THREE.BoxGeometry(.03,.03,.03),gold,-.29,.12,0,false);
+    // hair: a big spiky orange mop
+    add(head,new THREE.SphereGeometry(.29,14,10,0,Math.PI*2,0,Math.PI*.55),hair,0,.24,-.02);
+    add(head,new THREE.SphereGeometry(.3,14,10,Math.PI,Math.PI,0,Math.PI*.78),hair,0,.2,-.03);
+    const spikes=[[0,.62,-.05,0,0],[.18,.56,-.06,0,-.5],[-.18,.56,-.06,0,.5],[.3,.44,-.05,0,-1],[-.3,.44,-.05,0,1],[.1,.55,.12,.4,-.2],[-.1,.55,.12,.4,.2],[0,.5,-.24,-.6,0],[.2,.45,-.2,-.5,-.5],[-.2,.45,-.2,-.5,.5],[.34,.3,-.1,0,-1.4],[-.34,.3,-.1,0,1.4]];
+    for(const [x,y,z,rx,rz] of spikes){const c=add(head,new THREE.ConeGeometry(.1,.42,6),Math.random()<.5?hair:hairD,x,y,z);c.rotation.set(rx,0,rz);}
+    for(const sx of[-1,1]){const c=add(head,new THREE.TorusGeometry(.07,.025,6,10,Math.PI*1.4),hair,sx*.24,.1,.12,false);c.rotation.y=sx*.6;}
+    // goggles on the forehead
+    add(head,new THREE.TorusGeometry(.285,.022,6,24).rotateX(Math.PI/2).rotateX(-.25),oliveD,0,.36,0,false);
+    for(const sx of[-1,1]){const g=add(head,new THREE.CylinderGeometry(.085,.075,.1,12).rotateX(Math.PI/2-.35),olive,sx*.1,.42,.21);add(g,new THREE.CircleGeometry(.065,12),lens,0,.05,.02,false).rotation.x=-Math.PI/2+.35;}
+    // weapons in the right hand
+    const RH=this.arms[1].H;this.weap={};
+    const cb=G();add(cb,new THREE.CylinderGeometry(.022,.022,.7,6),M(0x5a5f68),0,-.25,0);const hook=add(cb,new THREE.TorusGeometry(.06,.022,6,8,Math.PI),M(0x5a5f68),.06,-.6,0,false);hook.rotation.z=Math.PI;
+      add(cb,new THREE.CylinderGeometry(.03,.03,.14,6),red,0,.02,0,false);cb.rotation.x=1.2;cb.position.set(0,-.12,.05);RH.add(cb);this.weap.crowbar=cb;
+    const sk=G();add(sk,new THREE.BoxGeometry(.12,.12,.5),M(0xff8a1a),0,0,.12);add(sk,new THREE.CylinderGeometry(.09,.09,.2,10).rotateZ(Math.PI/2),M(0x3aa8e8),0,.12,.05);add(sk,new THREE.CylinderGeometry(.03,.03,.12,6).rotateX(Math.PI/2),M(0xffd23c),0,0,.42,false);
+      sk.position.set(0,-.14,.1);RH.add(sk);this.weap.soaker=sk;
+    const pi=G();add(pi,new THREE.BoxGeometry(.06,.08,.26),M(0x3a3c40),0,0,.1);add(pi,new THREE.BoxGeometry(.05,.14,.06),M(0x6a4a30),0,-.08,0,false);pi.position.set(0,-.14,.06);RH.add(pi);this.weap.pistol=pi;
+  }
+  async tryCustom(){ // a modeled Paco: paco.glb in the same folder as this page
+    try{const r=await fetch('paco.glb',{method:'HEAD'});if(!r.ok)return;
+      const g=await new GLTFLoader().loadAsync('paco.glb');const m=g.scene;
+      const box=new THREE.Box3().setFromObject(m),h=box.max.y-box.min.y||1;m.scale.setScalar(1.7/h);m.position.y=-box.min.y*1.7/h;
+      m.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
+      this.root.visible=false;this.obj.add(m);this.custom={m,mixer:g.animations.length?new THREE.AnimationMixer(m):null,clips:g.animations,cur:null,acts:{}};
+      const find=re=>{let f=null;m.traverse(o=>{if(!f&&re.test(o.name))f=o;});return f;};
+      const hand=find(/(right.?hand|hand.?r(ight)?$|hand_r|mixamorigrighthand)/i);
+      if(hand)for(const k in this.weap){const w=this.weap[k];w.parent.remove(w);w.scale.setScalar(1/m.scale.x);hand.add(w);}
+      this.custom.parts={legL:find(/(left.?(up)?leg|leg.?l$|thigh.?l)/i),legR:find(/(right.?(up)?leg|leg.?r$|thigh.?r)/i),armL:find(/(left.?(arm|shoulder)|arm.?l$|upperarm.?l)/i),armR:find(/(right.?(arm|shoulder)|arm.?r$|upperarm.?r)/i),head:find(/head/i)};
+      for(const p in this.custom.parts){const n=this.custom.parts[p];if(n)n.userData.r0=n.rotation.clone();}
+      log('Loaded your Paco model.');}catch(e){}
+  }
+  play(name){const C=this.custom;if(!C?.mixer)return false;const clip=C.clips.find(c=>c.name.toLowerCase().includes(name));if(!clip)return false;
+    if(C.cur===clip)return true;const a=C.acts[clip.name]||(C.acts[clip.name]=C.mixer.clipAction(clip));a.reset().fadeIn(.15).play();if(C.cur)C.acts[C.cur.name]?.fadeOut(.15);C.cur=clip;return true;}
+  update(dt,{speed,facing,attack,throwT,shotT,climb,air}){
+    let df=facing-this.obj.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));this.obj.rotation.y+=df*Math.min(1,dt*14);
+    this.phase+=dt*(5+speed*6)*(speed>0.05||climb?1:0);const s=Math.min(1,speed),sw=Math.sin(this.phase);
+    let lL=sw*.7*s,lR=-sw*.7*s,aL=-sw*.6*s,aR=sw*.6*s,fR=-.25,fL=-.25,aRz=0;
+    if(air){lL=-.7;lR=.3;aL=-.8;aR=-.8;}
+    if(climb){lL=-Math.max(0,sw)*.9;lR=-Math.max(0,-sw)*.9;aL=-2.8+Math.max(0,sw)*.5;aR=-2.8+Math.max(0,-sw)*.5;}
+    if(shotT>0||(S.weapon==='soaker'&&MB.l)){aR=-1.5;fR=0;}
+    if(attack>0){const k=1-attack/.35;aR=k<.4?-2.6*(k/.4):-2.6+3.4*((k-.4)/.6);fR=-.4;aRz=.3;}
+    if(throwT>0){const k=1-throwT/.45;aL=k<.5?-2.4*(k/.5):-2.4+2.6*((k-.5)/.5);}
+    const C=this.custom;
+    if(C){C.mixer?.update(dt);
+      const anim=climb?'climb':air?'jump':attack>0?'attack':throwT>0?'throw':speed>1.3?'run':speed>.05?'walk':'idle';
+      if(!this.play(anim)&&!this.play(speed>.05?'walk':'idle')){const P2=C.parts,r=(n,x)=>{if(n){n.rotation.x=n.userData.r0.x+x;}};
+        r(P2.legL,lL);r(P2.legR,lR);r(P2.armL,aL);r(P2.armR,aR);}
+    }else{
+      this.legs[0].rotation.x=lL;this.legs[1].rotation.x=lR;
+      this.arms[0].A.rotation.x=aL;this.arms[1].A.rotation.x=aR;this.arms[1].A.rotation.z=aRz;this.arms[0].F.rotation.x=fL;this.arms[1].F.rotation.x=fR;
+      this.body.position.y=.8+Math.abs(Math.cos(this.phase))*.04*s;this.body.rotation.x=s*.08;this.head.position.y=1.37+Math.abs(Math.cos(this.phase))*.04*s+Math.sin(performance.now()/600)*.006;
+    }
+    for(const w in this.weap)this.weap[w].visible=(w===S.weapon);
+    if(this.flashT>0)this.flashT-=dt;const hot=this.flashT>0;for(const m of this.mats)m.emissive.setHex(hot?0x991a10:0x000000);
+  }
+}
+const pup=new Paco3D();scene.add(pup.obj);pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
 let camYaw=0,camPitch=.2,camDist=5.2;
 
 // ---------- characters ----------
@@ -1111,9 +1223,12 @@ function frame(){
   {const cx=camera.position.x-tgt.x,cy=camera.position.y-tgt.y,cz=camera.position.z-tgt.z;
     outer:for(let k=1;k<=16;k++){const q=k/16,px=tgt.x+cx*q,py=tgt.y+cy*q,pz=tgt.z+cz*q;
       if(py<.25){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break;}
-      for(const c of COLS){if(px>c.x0-.2&&px<c.x1+.2&&pz>c.z0-.2&&pz<c.z1+.2&&py<c.y1+.2&&py>c.y0-.2){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}}}
+      for(const c of COLS){if(px>c.x0-.2&&px<c.x1+.2&&pz>c.z0-.2&&pz<c.z1+.2&&py<c.y1+.2&&py>c.y0-.2){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}
+      for(const h of HILLS){const dd=Math.hypot(px-h.x,pz-h.z);if(dd<h.r*1.25+.5&&py<h.r*.7*(1-dd/(h.r*1.35))+1.5){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}}}
+  {const dc=camera.position.distanceTo(tgt);if(dc<2.4){camera.position.y+=(2.4-dc)*.9;}}
+  clearCameraTrees();
   camera.lookAt(tgt.x-Math.sin(camYaw)*10,tgt.y-Math.sin(camPitch)*9,tgt.z-Math.cos(camYaw)*10);
-  pup.obj.position.copy(P.pos);
+  pup.obj.position.copy(P.pos);if(pup.legs)pup.obj.visible=camera.position.distanceTo(tmp)>.9;
   pup.update(dt,{speed:spd,facing:P.facing,attack:P.atk,throwT:P.thr,shotT:P.shot,climb:!!P.climb,air:!P.ground&&!P.climb,camPos:camera.position,pos:P.pos});
   pBlob.position.set(P.pos.x,groundAt(P.pos.x,P.pos.z,P.pos.y)+.04,P.pos.z);pBlob.visible=!P.climb&&P.pos.z<SHORE;
   if(spd>.1&&P.ground&&Math.random()<dt*(run?14:6))burst(P.pos.clone().setY(P.pos.y+.1),P.pos.z>SHORE?0xd8f0f4:0xcaa77c,1,1,.6,.08,.6,1.2);
