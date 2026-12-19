@@ -64,6 +64,7 @@ window.addEventListener('gamepadconnected',e=>{__padInfo.events++;__padInfo.seen
 <div id="bar"><i></i></div>
 <button id="start" disabled>Loading…</button>
 <p id="padnote" style="font-size:15px">Controller: plug in or pair an Xbox controller and press any button. A or Start begins the game.</p>
+<button id="usbBtn" style="display:none;margin:6px auto;padding:10px 18px;min-height:44px;border-radius:6px;border:1px solid rgba(246,234,216,.3);background:rgba(255,255,255,.08);font-size:17px">Connect Xbox One controller by USB</button>
 <p id="padstat" style="font-size:15px;color:#ffb347;font-family:ui-monospace,monospace">Controller status: none detected yet. Click this page, then press a button on the controller.</p>
 <p id="note">Monsters, traders and caravans are stand-in shapes until the real designs are added. Paco's gun is not drawn yet.</p>
 </div></div>
@@ -1143,7 +1144,8 @@ function rumble(strong,weak,ms){try{GP.pad?.vibrationActuator?.playEffect?.('dua
 try{navigator.gamepadInputEmulation='gamepad';}catch(e){}
 // Some Macs list one Xbox controller more than once (USB plus Bluetooth, or a driver's extra entry), and only one of the copies
 // carries the input. So every listed pad is read and merged: a button counts if any copy presses it, each stick axis takes the strongest copy.
-function readPad(){let pads=[];try{pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];}catch(e){GP.blocked=true;return null;}
+function readPad(){let pads=[];try{pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];}catch(e){GP.blocked=true;}
+  if(USBPAD.live)pads.push(USBPAD);
   if(!pads.length)return null;
   const n=Math.max(...pads.map(p=>p.buttons.length),17),buttons=[];
   for(let i=0;i<n;i++){let pr=false,v=0;for(const p of pads){const b=p.buttons[i];if(b){pr=pr||b.pressed;v=Math.max(v,b.value||0);}}buttons.push({pressed:pr,value:v});}
@@ -1155,6 +1157,34 @@ function quickHeal(){if(S.hp>=100){log('Health is full.');return;}
   const need=100-S.hp;const k=opts.find(o=>ITEMS[o].heal>=need)||opts[opts.length-1];
   if(!k){log('Nothing to heal with. Craft remedies on the Craft screen.');sfx('click');return;}
   takeItem(k);const i=ITEMS[k];S.hp=Math.min(100,S.hp+i.heal);if(i.food)S.food=Math.min(100,S.food+i.food);if(i.purge)S.inf=Math.max(0,S.inf-i.purge);sfx('pick');log('Used '+i.n+'.');hud();}
+// ---- Xbox One controller over USB, read directly with WebUSB (Chrome) because macOS has no USB driver for it ----
+const USBPAD={live:false,id:'Xbox One controller (USB)',mapping:'standard',connected:true,buttons:[...Array(17)].map(()=>({pressed:false,value:0})),axes:[0,0,0,0],dev:null,seq:1,msg:''};
+function usbParse(d){
+  if(d[0]===0x20&&d.length>=18){const b4=d[4],b5=d[5],i16=o=>{const v=d[o]|(d[o+1]<<8);return v>32767?v-65536:v;};
+    const lt=(d[6]|(d[7]<<8))/1023,rt=(d[8]|(d[9]<<8))/1023;
+    const on=[b4&0x10,b4&0x20,b4&0x40,b4&0x80,b5&0x10,b5&0x20,lt>.3,rt>.3,b4&0x08,b4&0x04,b5&0x40,b5&0x80,b5&1,b5&2,b5&4,b5&8];
+    on.forEach((v,i)=>{USBPAD.buttons[i]={pressed:!!v,value:i===6?lt:i===7?rt:(v?1:0)};});
+    USBPAD.axes=[i16(10)/32768,-i16(12)/32768,i16(14)/32768,-i16(16)/32768];}
+  else if(d[0]===0x07&&d.length>4){USBPAD.buttons[16]={pressed:!!(d[4]&1),value:d[4]&1};}
+}
+async function usbOpen(dev){
+  try{await dev.open();if(dev.configuration===null)await dev.selectConfiguration(1);
+    let iface=null,inEp=null,outEp=null;
+    for(const i of dev.configuration.interfaces){const a=i.alternates[0];if(a.interfaceClass===0xff&&a.interfaceSubclass===0x47&&a.interfaceProtocol===0xd0){iface=i.interfaceNumber;
+      for(const e of a.endpoints){if(e.direction==='in')inEp=e.endpointNumber;else outEp=e.endpointNumber;}break;}}
+    if(iface===null){const i=dev.configuration.interfaces[0];iface=i.interfaceNumber;for(const e of i.alternates[0].endpoints){if(e.direction==='in')inEp=e.endpointNumber;else outEp=e.endpointNumber;}}
+    await dev.claimInterface(iface);
+    await dev.transferOut(outEp,new Uint8Array([0x05,0x20,0x00,0x01,0x00]));          // wake the controller and start sending input
+    USBPAD.dev=dev;USBPAD.live=true;USBPAD.msg='connected';GP.lastPad=performance.now();log('Xbox One controller connected by USB.');sfx('beep');
+    $('usbBtn').textContent='Xbox One controller connected (USB)';
+    while(dev.opened&&USBPAD.live){const r=await dev.transferIn(inEp,64);if(r.data&&r.data.byteLength)usbParse(new Uint8Array(r.data.buffer));}
+  }catch(e){USBPAD.live=false;USBPAD.msg=String(e.message||e);if(!/disconnected|device unavailable/i.test(USBPAD.msg))log('USB controller: '+USBPAD.msg);$('usbBtn').textContent='Connect Xbox One controller by USB';}
+}
+if(navigator.usb){$('usbBtn').style.display='block';
+  $('usbBtn').onclick=async()=>{try{const d=await navigator.usb.requestDevice({filters:[{vendorId:0x045e}]});usbOpen(d);}catch(e){USBPAD.msg=String(e.message||e);}};
+  navigator.usb.getDevices().then(ds=>{const d=ds.find(x=>x.vendorId===0x045e);if(d)usbOpen(d);}).catch(()=>{});
+  navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===0x045e)usbOpen(e.device);});
+  navigator.usb.addEventListener('disconnect',e=>{if(e.device===USBPAD.dev){USBPAD.live=false;log('USB controller unplugged.');}});}
 function pollPad(){
   const g=readPad();GP.pad=g;if(!g){GP.ax=[0,0,0,0];GP.on=false;return null;}
   GP.on=true;
@@ -1211,6 +1241,7 @@ function frame(){
   if(!started&&Math.floor(t*4)!==Math.floor((t-dt)*4)){const g=GP.pad;let txt;
     if(GP.blocked)txt='Controller status: blocked by this browser view.';
     else if(!navigator.getGamepads)txt='Controller status: this browser has no controller support.';
+    else if(!g&&USBPAD.msg)txt='Controller status: USB controller: '+USBPAD.msg;
     else if(!g)txt='Controller status: none detected yet. Click this page, then press a button on the controller.';
     else{const pressed=g.buttons.map((b,i)=>b.pressed||b.value>.5?i:-1).filter(i=>i>=0);
       txt=`Controller status: found "${g.id}" · layout ${g.mapping||'non-standard'} · buttons pressed now: ${pressed.join(', ')||'none'} · left stick ${(g.axes[0]||0).toFixed(1)}, ${(g.axes[1]||0).toFixed(1)}`;}
