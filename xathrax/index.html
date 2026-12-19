@@ -875,7 +875,7 @@ class Paco3D{
   }
 }
 const pup=new Paco3D();scene.add(pup.obj);pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
-let camYaw=0,camPitch=.2,camDist=5.2;
+let camYaw=0,camPitch=.15,camDist=3.2;
 
 // ---------- characters ----------
 function eyeMat(c){return new THREE.MeshBasicMaterial({color:c});}
@@ -1400,7 +1400,7 @@ addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointercancel',()=>drag=null);
 function look(dx,dy,s){camYaw-=dx*s;camPitch=Math.max(-.55,Math.min(.9,camPitch+dy*s));}
-canvas.addEventListener('wheel',e=>{camDist=Math.max(2.8,Math.min(9,camDist+e.deltaY*.005));},{passive:true});
+canvas.addEventListener('wheel',e=>{camDist=Math.max(2,Math.min(9,camDist+e.deltaY*.005));},{passive:true});
 function jump(){if(P.climb){P.climb=null;P.vy=5;return;}if(P.ground||P.coy>0){P.vy=8.2;P.ground=false;P.coy=0;sfx('jump');}}
 const stick={x:0,y:0,id:null};
 if(isTouch){$('touch').style.display='block';
@@ -1707,7 +1707,7 @@ function frame(){
   }
   if(P.hitAt>0){P.hitAt-=dt;if(P.hitAt<=0)knifeHit();}P.atk=Math.max(0,P.atk-dt);P.cd2=Math.max(0,(P.cd2||0)-dt);P.thr=Math.max(0,P.thr-dt);P.inv=Math.max(0,P.inv-dt);P.cd=Math.max(0,P.cd-dt);P.shot=Math.max(0,P.shot-dt);
   // camera
-  const tgt=tmp.set(P.pos.x+rtx*.65,P.pos.y+1.55,P.pos.z+rtz*.65);
+  const tgt=tmp.set(P.pos.x+rtx*.55,P.pos.y+1.5,P.pos.z+rtz*.55);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
   {const cx=camera.position.x-tgt.x,cy=camera.position.y-tgt.y,cz=camera.position.z-tgt.z;
     outer:for(let k=1;k<=16;k++){const q=k/16,px=tgt.x+cx*q,py=tgt.y+cy*q,pz=tgt.z+cz*q;
