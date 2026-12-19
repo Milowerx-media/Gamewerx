@@ -59,13 +59,14 @@ body.touch #title #bar{order:-2;width:60%}
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
 <h2>Topanga Beach to the Valley · prototype</h2>
-<p id="blurb">Paco takes the sub to Topanga Beach with a pistol, a crowbar and a soaker of fresh water. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
+<p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs, a crowbar and a soaker of fresh water. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
 <b>Move / climb</b><span>W A S D</span><i>Left stick</i>
 <b>Aim</b><span>Mouse</span><i>Right stick</i>
 <b>Attack (crowbar, soaker, pistol)</b><span>Left click</span><i>RT</i>
-<b>Bomb</b><span>Right click</span><i>LT</i>
+<b>Throw bomb</b><span>Right click</span><i>LT</i>
+<b>Next bomb type</b><span>G</span><i>D-pad down</i>
 <b>Switch weapon</b><span>Q or 1 / 2 / 3</span><i>RB or D-pad left / right</i>
 <b>Jump</b><span>Space</span><i>A</i>
 <b>Crowbar swing</b><span>F</span><i>B</i>
@@ -130,7 +131,7 @@ body.touch #radar{bottom:auto;top:150px;width:120px;height:120px}body.touch #bar
 <div class="meter"><span>Food</span><div><i id="foodb"></i></div></div>
 <div class="meter"><span>Infection</span><div><i id="infb" style="width:0"></i></div></div>
 <div id="clock" style="font-size:14px;color:var(--dim);margin-top:4px">Day 1 · 7:12 AM</div>
-<div id="res"><span class="a"><span id="wname">Soaker</span> <b id="ammo">0</b></span><span class="f">Bombs <b id="flasks">0</b></span><span>Glass <b id="scrip">0</b></span></div>
+<div id="res"><span class="a"><span id="wname">Soaker</span> <b id="ammo">0</b></span><span class="f"><span id="tname">Bombs</span> <b id="flasks">0</b></span><span>Glass <b id="scrip">0</b></span></div>
 </div>
 <div id="obj" class="panel"><span id="objt"></span><small id="objs"></small></div>
 <div id="target" class="panel"><span id="tname"></span><div><i id="thp"></i></div></div>
@@ -161,6 +162,7 @@ body.cineon #hud,body.cineon #touch{display:none!important}
 #nub{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(246,234,216,.55)}
 #btns{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:repeat(3,62px);gap:10px;pointer-events:auto}
 #btns button{width:62px;height:62px;border-radius:50%;border:2px solid var(--line);background:rgba(28,20,15,.6);font-size:15px;font-weight:800}
+#bNext{font-size:12px!important;line-height:1.05}
 #btns .k{background:rgba(255,106,26,.8);color:#1b0e06}
 #btns .f{background:rgba(70,182,230,.8);color:#06202c}
 body.touch #log{bottom:auto;top:12px;left:50%;transform:translateX(-50%);width:min(380px,42vw);font-size:13px;align-items:center}
@@ -177,7 +179,7 @@ body.touch #wclose{display:block}
 @media (max-height:440px){body.touch #watch .strap{padding:8px 12px}body.touch #watch .bezel{padding:6px}body.touch #wfoot{display:none}}
 </style>
 <div id="touch"><div id="stick"><div id="nub"></div></div>
-<div id="btns"><button id="bWatch">Watch</button><button id="bUse">Use</button><button id="bJump">Jump</button><button id="bSwap">Swap</button><button id="bKnife">Bar</button><button id="bBomb" class="f">Bomb</button><button id="bHeal">Heal</button><button id="bShoot" class="k" style="grid-column:3">Attack</button></div></div>
+<div id="btns"><button id="bWatch">Watch</button><button id="bUse">Use</button><button id="bJump">Jump</button><button id="bSwap">Swap</button><button id="bKnife">Bar</button><button id="bBomb" class="f">Bomb</button><button id="bHeal">Heal</button><button id="bNext">Next bomb</button><button id="bShoot" class="k" style="grid-column:3">Attack</button></div></div>
 
 <style>
 #watch{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(10,6,4,.6);padding:12px}
@@ -254,17 +256,34 @@ const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64
 function blob(r){const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=0.04;return m;}
 const waterMat=new THREE.ShaderMaterial({fog:true,uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0}}]),
   vertexShader:`#include <fog_pars_vertex>
-    varying vec3 wp;uniform float t;void main(){vec3 p=position;vec4 w=modelMatrix*vec4(p,1.);
-    w.y+=sin(w.x*.08+t*1.3)*.25+sin(w.z*.11-t*1.7)*.2;wp=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
-    #include <fog_vertex>
+    varying vec3 wp;uniform float t;
+    float front(float x,float t){return 744.5+sin(t*.55+x*.012)*2.2+sin(t*.31+x*.027+1.7)*.9;}
+    void main(){vec4 w=modelMatrix*vec4(position,1.);
+      float f=front(w.x,t);float off=w.z-f;
+      float near=smoothstep(26.,2.,off);
+      float swell=(sin(w.x*.035+t*.7)*.5+sin(w.z*.05-t*.9+w.x*.01)*.5)*.16*(1.-near*.8);
+      w.y=.004+clamp(off,-6.,5.)*.012+swell*(1.-near);
+      wp=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+      #include <fog_vertex>
     }`,
   fragmentShader:`#include <fog_pars_fragment>
-    varying vec3 wp;uniform float t;void main(){float shore=smoothstep(760.,742.,wp.z);
-    float r=sin(wp.x*.15+t*1.1+sin(wp.z*.07+t))*.5+.5;vec3 deep=vec3(.12,.34,.46),shal=vec3(.25,.6,.66);
-    vec3 c=mix(deep,shal,shore*.8+r*.12);float foam=smoothstep(.85,1.,sin(wp.z*.6-t*2.2)*.5+.5)*shore;c=mix(c,vec3(.95,.93,.85),foam*.8);
-    gl_FragColor=vec4(c,1.);
-    #include <fog_fragment>
+    varying vec3 wp;uniform float t;
+    float front(float x,float t){return 744.5+sin(t*.55+x*.012)*2.2+sin(t*.31+x*.027+1.7)*.9;}
+    void main(){float off=wp.z-front(wp.x,t);
+      float shore=smoothstep(30.,0.,off);
+      float r=sin(wp.x*.09+t*.6+sin(wp.z*.05+t*.4)*1.5)*.5+.5;
+      vec3 deep=vec3(.11,.32,.45),shal=vec3(.3,.64,.68);
+      vec3 c=mix(deep,shal,shore*.85+r*.08);
+      float edge=smoothstep(1.8,.0,off)*smoothstep(-.4,.2,off);
+      float band=smoothstep(.75,1.,sin(off*.9-t*1.4)*.5+.5)*smoothstep(10.,2.,off)*.5;
+      c=mix(c,vec3(.96,.95,.9),clamp(edge*.95+band,0.,1.));
+      gl_FragColor=vec4(c,1.);
+      #include <fog_fragment>
     }`});
+const SEA=new THREE.Mesh((()=>{const g=new THREE.PlaneGeometry(1800,230,360,150);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i)+115;p.setZ(i,736+(z<70?z*.5:35+(z-70)*1.6));}g.computeVertexNormals();return g;})(),waterMat);
+SEA.frustumCulled=false;scene.add(SEA);
+const FARSEA=new THREE.Mesh(new THREE.PlaneGeometry(3000,1400).rotateX(-Math.PI/2),waterMat);FARSEA.position.set(0,.03,1720);scene.add(FARSEA);
 
 // ---------- sound ----------
 let AC=null;
@@ -282,7 +301,7 @@ function sfx(kind){
 
 // ---------- data ----------
 const ITEMS={
-  flask:{n:'Sea water bomb',w:1,v:8},vial:{n:'Empty vial',w:.5,v:3},ammo:{n:'Pistol rounds',w:.05,v:1,pack:6},refill:{n:'Fresh water refill',w:0,v:0,refill:1},
+  flask:{n:'Sea water bomb',w:1,v:8},bomb:{n:'Bomb',w:.6,v:10},sticky:{n:'Sticky bomb',w:.6,v:14},vial:{n:'Empty vial',w:.5,v:3},ammo:{n:'Pistol rounds',w:.05,v:1,pack:6},refill:{n:'Fresh water refill',w:0,v:0,refill:1},
   scrap:{n:'Scrap metal',w:2,v:2},wire:{n:'Copper wire',w:1,v:4},board:{n:'Circuit board',w:1,v:9},
   battery:{n:'Old battery',w:2,v:5},tape:{n:'Duct tape',w:.5,v:3},
   beans:{n:'Canned beans',w:1,v:4,food:30},jerky:{n:'Jerky strips',w:.5,v:3,food:18},meat:{n:'Coyote meat',w:1,v:2,food:14},
@@ -305,7 +324,7 @@ const PLANTINFO={sage:{n:'white sage',get:[1,2]},yarrow:{n:'yarrow',get:[1,2]},e
 const LOOT=[[null,30],['cloth',5],['alcohol',3],['honey',3],['scrap',20],['wire',10],['tape',8],['battery',6],['board',5],['beans',6],['jerky',5],['ammo',8],['vial',6],['medkit',2]];
 const rollLoot=()=>{let r=Math.random()*LOOT.reduce((a,l)=>a+l[1],0);for(const [k,w] of LOOT){if((r-=w)<0)return k;}return null;};
 const MAXLOAD=30;const QUEST=['tube','coil','amp'];
-const START=()=>({hp:100,inf:0,food:80,scrip:30,inv:{ammo:30,medkit:2,beans:2,jerky:2,vial:1,sage:2},dead:false,tank:100,tankType:'fresh',weapon:'pistol',hasPistol:true,dayT:.3,day:1,recipes:Object.keys(RECIPES).filter(r=>RECIPES[r].known),knowsSea:false,seaFilled:false,hasJessie:false,metMaurice:false,rep:0});
+const START=()=>({hp:100,inf:0,food:80,scrip:30,inv:{ammo:60,bomb:3,sticky:1,medkit:2,beans:2,jerky:2,vial:1,sage:2},dead:false,throwSel:'bomb',tank:100,tankType:'fresh',weapon:'pistol',hasPistol:true,dayT:.3,day:1,recipes:Object.keys(RECIPES).filter(r=>RECIPES[r].known),knowsSea:false,seaFilled:false,hasJessie:false,metMaurice:false,rep:0});
 // Dialogue lines (draft text, edit freely)
 const DIALOG={
   maurice:[['Maurice','Easy, kid. Put that squirt gun down. It won\'t do more than make them mad.'],
@@ -344,7 +363,7 @@ function hud(){
   $('hpb').style.width=Math.max(0,S.hp)+'%';$('infb').style.width=Math.min(100,S.inf)+'%';$('foodb').style.width=Math.max(0,S.food)+'%';
   const soak=S.weapon==='soaker';$('wname').textContent=soak?(S.tankType==='sea'?'Soaker (sea)':'Soaker (fresh)'):S.weapon==='pistol'?'Pistol':'Crowbar';
   $('ammo').textContent=soak?Math.round(S.tank)+'%':S.weapon==='pistol'?(S.inv.ammo||0):'';$('ammo').style.color=soak&&S.tankType==='sea'?'var(--sea)':'';
-  $('flasks').textContent=S.inv.flask||0;$('scrip').textContent=S.scrip;
+  {const k=curThrow();$('tname').textContent=k?THROWN[k]:'Bombs';$('flasks').textContent=k?S.inv[k]:0;}$('scrip').textContent=S.scrip;
   const got=QUEST.filter(k=>S.inv[k]).length;
   if(!S.metMaurice){$('objt').textContent='Head up Topanga Canyon';$('objs').textContent='Your soaker holds fresh water from the bunker tap';}
   else if(!S.seaFilled){$('objt').textContent='Fill the soaker with sea water';$('objs').textContent='Back down at Topanga Beach, walk into the surf';}
@@ -408,7 +427,7 @@ for(const [,d] of byMat){
   const geo=mergeGeometries(d.geos,false);if(!geo)continue;
   const glow=/light/i.test(d.name),water=/^water$/i.test(d.name);
   const mat=water?waterMat:glow?new THREE.MeshBasicMaterial({color:d.color.clone().multiplyScalar(3),fog:false}):toon(d.color,{side:THREE.DoubleSide});
-  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=!glow&&!water;mesh.castShadow=!d.far&&!/sand|road|stripe|walk|grass|beach|wet/i.test(d.name);scene.add(mesh);
+  const mesh=new THREE.Mesh(geo,mat);if(water)mesh.visible=false;mesh.receiveShadow=!glow&&!water;mesh.castShadow=!d.far&&!/sand|road|stripe|walk|grass|beach|wet/i.test(d.name);scene.add(mesh);
   if(!/sand|road|walk|grass|beach|wet|water|stripe/i.test(d.name)&&!(d.far&&/chap|mountain/.test(d.name)))scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,32),INKMAT));
   else if(d.far&&/chap|mountain/.test(d.name))scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,50),new THREE.LineBasicMaterial({color:0x24160e,transparent:true,opacity:.35})));
 }
@@ -870,8 +889,19 @@ function spray(dt){
 const weaponList=()=>['crowbar','soaker',...(S.hasPistol?['pistol']:[])];
 function setWeapon(w){if(!weaponList().includes(w))return;S.weapon=w;sfx('click');log({crowbar:'Crowbar ready.',soaker:'Soaker ready.',pistol:'Pistol ready.'}[w]);hud();}
 function swapWeapon(){const L=weaponList();setWeapon(L[(L.indexOf(S.weapon)+1)%L.length]);}
+const THROWN={bomb:'Bombs',sticky:'Sticky',flask:'Sea bombs'},THROW_ORDER=['bomb','sticky','flask'];
+function curThrow(){if(S.inv[S.throwSel])return S.throwSel;return THROW_ORDER.find(k=>S.inv[k])||null;}
+function cycleThrow(){const have=THROW_ORDER.filter(k=>S.inv[k]);if(!have.length){log('No bombs to throw.');return;}
+  const cur=curThrow();S.throwSel=have[(have.indexOf(cur)+1)%have.length];sfx('click');log('Throwing: '+ITEMS[S.throwSel].n.toLowerCase()+'s ('+S.inv[S.throwSel]+').');hud();}
+const bombGeo=new THREE.SphereGeometry(.16,10,8),bombMat=new THREE.MeshBasicMaterial({color:0x2a2a2a}),stickyMat=new THREE.MeshBasicMaterial({color:0x7bd13a});
+const STICK=[];
+function explode(at,r,dmg){rumble(.8,1,300);sfx('hit');sfx('splash');burst(at.clone().setY(at.y+.4),0xff8a2a,34,9,.6,.14,5,-8);burst(at.clone().setY(at.y+.3),0x3a2a20,18,5,1,.18,3,-4);
+  for(const e of ENEMIES){if(e.dead)continue;const d=Math.hypot(e.pos.x-at.x,e.pos.z-at.z);if(d>r)continue;
+    if(e.type==='x'){if(e.under)continue;if(e.tongue)breakTongue(e,'shot');e.stun=1.2;e.flee=Math.max(e.flee||0,2);}else hurtEnemy(e,dmg*(1-d/r*.5));}
+  const pd=Math.hypot(P.pos.x-at.x,P.pos.z-at.z);if(pd<r*.7)hurtPlayer(Math.round(18*(1-pd/(r*.7))),0);}
 function bomb(){
-  if(P.thr>0||P.climb)return;if(!takeItem('flask')){sfx('click');log(S.inv.vial?'No sea water bombs. Fill your vials at the ocean.':'No sea water bombs left.');return;}
+  if(P.thr>0||P.climb)return;const kind=curThrow();if(!kind){sfx('click');log(S.inv.vial&&!S.inv.flask&&S.knowsSea?'No bombs. Fill your vials at the ocean for sea water bombs.':'No bombs left.');return;}
+  takeItem(kind);
   P.thr=.45;sfx('swing');hud();
   const [o,d]=aimRay();const skip=o.distanceTo(P.pos)*.85;
   let t=worldRay(o.clone().addScaledVector(d,skip),d,40)+skip;const [e,et]=enemyRay(o,d);if(e&&et<t)t=et;
@@ -880,7 +910,7 @@ function bomb(){
   if(e&&et<=t+.01)to=e.pos.clone();
   const from=handPos().setY(P.pos.y+1.6);const T=Math.max(.35,Math.min(1,fl/18));
   const v=new THREE.Vector3((to.x-from.x)/T,(to.y-from.y+.5*14*T*T)/T,(to.z-from.z)/T);
-  const m=new THREE.Mesh(flaskGeo,flaskMat);m.position.copy(from);scene.add(m);FL.push({m,v,delay:.18,life:T+.6});
+  const m=kind==='flask'?new THREE.Mesh(flaskGeo,flaskMat):new THREE.Mesh(bombGeo,kind==='sticky'?stickyMat:bombMat);m.position.copy(from);scene.add(m);FL.push({m,v,delay:.18,life:T+.6,kind});
 }
 function splash(at){
   sfx('splash');burst(at.clone().setY(at.y+.3),0x6fd3ff,28,7,.9,.12,4,-12);
@@ -1176,7 +1206,7 @@ addEventListener('keydown',e=>{if(!started)return;const k=e.key.toLowerCase();
     else if(k==='e'||k==='enter'||k===' ')menuPick(talkMenu.i);else if(/^[1-9]$/.test(k))menuPick(+k-1);else if(k==='escape')menuPick(talkMenu.choices.length-1);return;}
   K[k]=true;if(!inWorld())return;if(k==='e'){use();return;}
   if(k===' '){e.preventDefault();jump();}
-  if(k==='f')knife();if(k==='h')quickHeal();if(k==='q')swapWeapon();if(k==='1')setWeapon('crowbar');if(k==='2')setWeapon('soaker');if(k==='3')setWeapon('pistol');});
+  if(k==='f')knife();if(k==='h')quickHeal();if(k==='g')cycleThrow();if(k==='q')swapWeapon();if(k==='1')setWeapon('crowbar');if(k==='2')setWeapon('soaker');if(k==='3')setWeapon('pistol');});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;MB.l=false;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1205,7 +1235,7 @@ if(isTouch){$('touch').style.display='block';
   st.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e);});
   const end=()=>{stick.id=null;stick.x=stick.y=0;nub.style.transform='';};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
   const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(inWorld())f();});
-  tap('bKnife',knife);tap('bBomb',bomb);tap('bUse',use);tap('bJump',jump);tap('bSwap',swapWeapon);tap('bHeal',quickHeal);
+  tap('bKnife',knife);tap('bBomb',bomb);tap('bUse',use);tap('bJump',jump);tap('bSwap',swapWeapon);tap('bHeal',quickHeal);tap('bNext',cycleThrow);
   $('wclose').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeWatch();});
   $('bShoot').addEventListener('pointerdown',e=>{e.preventDefault();MB.l=true;});$('bShoot').addEventListener('pointerup',()=>MB.l=false);$('bShoot').addEventListener('pointercancel',()=>MB.l=false);
   $('bWatch').addEventListener('pointerdown',e=>{e.preventDefault();wOpen?closeWatch():openWatch();});
@@ -1280,7 +1310,7 @@ function pollPad(){
     else if(wOpen){if(pr(1))closeWatch();if(pr(0))watchPress();if(pr(13))watchNav(1);if(pr(12))watchNav(-1);if(pr(4)||pr(14))watchTab(-1);if(pr(5)||pr(15))watchTab(1);
       if(GP.ax[1]>.6&&!GP.sn){watchNav(1);GP.sn=1;}else if(GP.ax[1]<-.6&&!GP.sn){watchNav(-1);GP.sn=1;}else if(Math.abs(GP.ax[1])<.3)GP.sn=0;}
     else{if(pr(0))jump();if(pr(1))knife();if(pr(2))use();if(pr(6))bomb();if(pr(5)||pr(15))swapWeapon();if(pr(14)){const W=weaponList();setWeapon(W[(W.indexOf(S.weapon)-1+W.length)%W.length]);}
-      if(pr(4)||pr(12))quickHeal();if(pr(8))openWatch('map');if(pr(11)){camPitch=.2;}}
+      if(pr(4)||pr(12))quickHeal();if(pr(13))cycleThrow();if(pr(8))openWatch('map');if(pr(11)){camPitch=.2;}}
   }
   GP.prev=b;return {fire:b[7],sprint:b[10]};
 }
@@ -1325,17 +1355,31 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
   const mic=new THREE.Mesh(new THREE.TorusGeometry(.26,.015,6,16,Math.PI),toon(0x333333));mic.rotation.z=Math.PI;mic.position.y=.05;vh.add(mic);
   CUT.drV={g:v,head:vh};
 }
-const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),trim=toon(0xc8a040),dk=toon(0x2a3230);
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,7,8,16),hull);body.rotation.x=Math.PI/2;g.add(body);
-  const tower=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.4),hull);tower.position.set(0,1.6,.5);g.add(tower);
-  const hatch=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.15,14),trim);hatch.position.set(0,2.45,.5);g.add(hatch);
-  const scope=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.2,6),dk);scope.position.set(.3,2.9,1);g.add(scope);
-  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(1.43,1.43,.4,16),trim);stripe.rotation.x=Math.PI/2;stripe.position.z=-2.5;g.add(stripe);
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.position.set(-10,-3,776);g.rotation.y=.15;scene.add(g);return g;})();
+const SUBZ=762;
+const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),trim=toon(0xc8a040),dk=toon(0x2a3230),inside=toon(0x3a4440,{side:THREE.BackSide});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,8,20,1,true),hull);body.rotation.x=Math.PI/2;g.add(body);
+  const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.42,1.42,7.9,20,1,true),inside);inner.rotation.x=Math.PI/2;g.add(inner);
+  const tail=new THREE.Mesh(new THREE.SphereGeometry(1.5,20,12,0,Math.PI*2,0,Math.PI/2),hull);tail.rotation.x=Math.PI/2;tail.position.z=4;g.add(tail);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,8),dk);floor.position.set(0,-.96,0);g.add(floor);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.5,.12,8,24),trim);rim.position.z=-4;g.add(rim);
+  const tower=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.4),hull);tower.position.set(0,1.9,1);g.add(tower);
+  const hatch=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.15,14),trim);hatch.position.set(0,2.75,1);g.add(hatch);
+  const scope=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.2,6),dk);scope.position.set(.3,3.2,1.5);g.add(scope);
+  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.53,.4,20,1,true),trim);stripe.rotation.x=Math.PI/2;stripe.position.z=2.2;g.add(stripe);
+  for(const z of[-2.5,.5,3]){const l=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xffd27a}));l.position.set(0,1.25,z);g.add(l);}
+  const lamp=new THREE.PointLight(0xffc27a,0,9,1.4);lamp.position.set(0,.6,-1);g.add(lamp);
+  // bow door: hinged at the floor, swings forward and down into a ramp
+  const door=new THREE.Group();door.position.set(0,-.9,-4);g.add(door);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.8,.14),hull);plate.position.set(0,1.4,-.07);door.add(plate);
+  const treads=new THREE.Mesh(new THREE.BoxGeometry(2.1,2.4,.05),dk);treads.position.set(0,1.4,.02);door.add(treads);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(2.52,.25,.16),trim);band.position.set(0,2.2,-.07);door.add(band);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.position.set(-10,-3,SUBZ);scene.add(g);
+  g.userData={door,lamp};return g;})();
+function subPose(y,open){SUB.position.y=y;SUB.userData.door.rotation.x=-1.62*open;SUB.userData.lamp.intensity=open>0?2.2:0;}
 // Dialogue for the opening (draft text, edit freely). shot: sea | climb | base | beach | attack
 const OPENING=[
   ['sea','','',4.5,'Topanga Beach · Pacific Coast Highway'],
-  ['climb','','',5],
+  ['climb','','',7],
   ['base','Dr. V','Paco! You bring that sub back here right now!'],
   ['beach','Paco','No. Somebody has to fix the radio tower, Doc. Somebody has to do it.'],
   ['base','Dr. V','Not you. You are too valuable to what is left of us.'],
@@ -1358,7 +1402,7 @@ const OPENING=[
   ['beach','Paco','Got it, Doc. Paco out.']];
 function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>({shot,who,text,cap,dur:dur||Math.max(2.6,text.length*.062)}));
   document.body.classList.add('cineon');$('cine').style.display='block';
-  P.pos.set(-10,1.4,772);SUB.position.y=-3;
+  P.pos.set(-10,.1,SUBZ-1);subPose(-3,0);
   // the doomed merchant on PCH and the Xathrax that takes him
   const m=makePerson(0x6a4a3a,0x2a6a8a,0x3a2a1a),mule=makeMule(),x=makeXathrax();
   m.position.set(55,0,698);mule.g.position.set(57.5,0,698);x.g.position.set(24.5,-3,697.5);x.g.visible=false;scene.add(m,mule.g,x.g);
@@ -1368,26 +1412,27 @@ function endCut(){if(!CUT.on)return;CUT.on=false;camera.fov=60;camera.updateProj
   const A=CUT.actors;scene.remove(A.x.g);if(A.tongue)scene.remove(A.tongue);
   A.m.position.set(27,.3,698.5);A.m.rotation.set(0,0,Math.PI/2);A.mule.g.position.set(33,0,697);
   dropPile(new THREE.Vector3(28.5,0,700.5),{jerky:2,cloth:1,vial:2},8);
-  SUB.position.y=-.6;P.pos.set(-10,0,Math.min(P.pos.z,738));if(P.pos.z>738)P.pos.z=738;P.pos.y=0;P.vy=0;camYaw=0;camPitch=.2;
+  subPose(1,1);P.pos.set(-10,0,Math.min(P.pos.z,738));if(P.pos.z>738)P.pos.z=738;P.pos.y=0;P.vy=0;camYaw=0;camPitch=.2;
   $('cross').style.display='block';if(!isTouch){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch(_){}}
-  hud();placeCheck();log('The sub gave you a pistol, 30 rounds, med kits, food and a bag of beach glass.');setTimeout(()=>log('That merchant\'s pack is still on the highway. Then head north up Topanga Canyon.'),2500);}
+  hud();placeCheck();log('The sub gave you a pistol, 60 rounds, 3 bombs, a sticky bomb, med kits, food and a bag of beach glass.');setTimeout(()=>log('That merchant\'s pack is still on the highway. Then head north up Topanga Canyon.'),2500);}
 const _lk=new THREE.Vector3();
 function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   // Paco's path: climb out of the hatch, wade in, walk up the beach
   let spd=0,face=Math.PI;
-  if(st.shot==='sea'){SUB.position.y=Math.min(-.6,-3+CUT.t*.6);if(Math.random()<dt*20)burst(new THREE.Vector3(-10+(Math.random()-.5)*6,0,776+(Math.random()-.5)*8),0xe8f6ff,1,1,1,.2,1,-2);P.pos.set(-10,-5,772);}
-  else if(st.shot==='climb'){SUB.position.y=-.6;const k=CUT.t/st.dur;if(k<.25){P.pos.set(-10,1.8*(k/.25)+.0,772);}else{P.pos.set(-10,Math.max(0,1.8-(k-.25)*8),772-(k-.25)/.75*30);spd=1;}}
+  if(st.shot==='sea'){const y=Math.min(1,-3+CUT.t*1.05);subPose(y,0);if(y<1&&Math.random()<dt*30)burst(new THREE.Vector3(-10+(Math.random()-.5)*3.4,.1,SUBZ+(Math.random()-.5)*9),0xe8f6ff,1,1.4,1,.2,1.5,-2);P.pos.set(-10,-5,SUBZ);}
+  else if(st.shot==='climb'){const k=CUT.t/st.dur;const o=Math.min(1,k/.3);subPose(1,o*o*(3-2*o));
+    if(k<.34){P.pos.set(-10,.1,SUBZ-1);}else{const z=SUBZ-1-(k-.34)/.66*20;const y=z>758?.1:z>755.3?.1-(758-z)/2.7*.13:0;P.pos.set(-10,y,z);spd=1;}}
   else{if(P.pos.z>712){P.pos.z-=dt*1.1;P.pos.y=0;spd=.45;}}
   if(st.shot==='attack'||CUT.attackT>0)attackEvent(dt);
   // cameras
   CUT.lamp.intensity=st.shot==='base'?3.2:0;const fov=st.shot==='attack'?15:60;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-  if(st.shot==='sea'){camera.position.set(-3,1.6,757);camera.lookAt(-10,.5,776);}
-  else if(st.shot==='climb'){camera.position.set(P.pos.x+4.5,2.2,P.pos.z-3.5);camera.lookAt(P.pos.x,P.pos.y+1.2,P.pos.z);}
+  if(st.shot==='sea'){camera.position.set(-4,1.7,745);camera.lookAt(-10,.8,SUBZ);}
+  else if(st.shot==='climb'){const z=Math.min(P.pos.z,757);camera.position.set(-6.2,2,z-6.5);camera.lookAt(-10,.9,z+.5);}
   else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*.15;camera.position.set(BASE.x+.6+w,BASE.y+1.75,BASE.z+1.3);camera.lookAt(BASE.x,BASE.y+1.72,BASE.z-1.4);
     CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
   else if(st.shot==='attack'){const tx=27,tz=698,dx=tx-P.pos.x,dz=tz-P.pos.z,dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl;camera.position.set(P.pos.x-ux*2.6-uz*1.4,3.4,P.pos.z-uz*2.6+ux*1.4);camera.lookAt(tx,1.2,tz);face=Math.atan2(dx,dz);spd=0;}
   else{camera.position.set(P.pos.x+2.4,1.9,P.pos.z-3.4);camera.lookAt(P.pos.x,P.pos.y+1.35,P.pos.z);}
-  pup.obj.position.copy(P.pos);pup.obj.visible=P.pos.y>-1;pup.update(dt,{speed:spd,facing:face,attack:0,throwT:0,shotT:0,climb:st.shot==='climb'&&CUT.t<st.dur*.25,air:false,camPos:camera.position,pos:P.pos});
+  pup.obj.position.copy(P.pos);pup.obj.visible=P.pos.y>-1;pup.update(dt,{speed:spd,facing:face,attack:0,throwT:0,shotT:0,climb:false,air:false,camPos:camera.position,pos:P.pos});
   pBlob.position.set(P.pos.x,.04,P.pos.z);
   if(CUT.t>=st.dur){CUT.i++;CUT.t=0;if(CUT.i>=CUT.steps.length)endCut();else showCutLine();}}
 function attackEvent(dt){const A=CUT.actors;CUT.attackT+=dt;const T=CUT.attackT;
@@ -1599,7 +1644,14 @@ function frame(){
     f.v.y-=14*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=dt*12;f.life-=dt;
     const g=groundAt(f.m.position.x,f.m.position.z,f.m.position.y+.2);
     const hitE=ENEMIES.some(e=>!e.dead&&Math.hypot(e.pos.x-f.m.position.x,e.pos.z-f.m.position.z)<.7&&f.m.position.y<2.6);
-    if(f.m.position.y<=g+.1||hitE||f.life<0){splash(f.m.position.clone().setY(Math.max(g,f.m.position.y-.3)));scene.remove(f.m);FL.splice(i,1);}}
+    if(f.m.position.y<=g+.1||hitE||f.life<0){const at=f.m.position.clone().setY(Math.max(g,f.m.position.y-.3));
+      if(f.kind==='bomb'){explode(at,3.5,45);scene.remove(f.m);}
+      else if(f.kind==='sticky'){let best=null,bd=1.6;for(const e of ENEMIES){if(e.dead||e.under)continue;const d=Math.hypot(e.pos.x-at.x,e.pos.z-at.z);if(d<bd){bd=d;best=e;}}
+        f.m.position.copy(at).setY(g+.15);STICK.push({m:f.m,e:best,fuse:1.8});if(best)log('Stuck it!');sfx('click');}
+      else{splash(at);scene.remove(f.m);}
+      FL.splice(i,1);}}
+  for(let i=STICK.length-1;i>=0;i--){const k=STICK[i];k.fuse-=dt;if(k.e&&!k.e.dead){const M=k.e.mdl?.g;k.m.position.set(k.e.pos.x,(M?M.position.y:0)+1.1,k.e.pos.z);}
+    k.m.scale.setScalar(1+Math.sin(k.fuse*30)*.15);if(k.fuse<=0){explode(k.m.position.clone().setY(groundAt(k.m.position.x,k.m.position.z,k.m.position.y+.5)),4,70);scene.remove(k.m);STICK.splice(i,1);}}
   for(let i=tracers.length-1;i>=0;i--){const r=tracers[i];r.t-=dt;if(r.t<=0){scene.remove(r.l);tracers.splice(i,1);}}
   stepParts(dt);
   // nearby things
