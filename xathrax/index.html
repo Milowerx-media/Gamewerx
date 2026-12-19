@@ -855,7 +855,7 @@ class Paco3D{
     add(body,new THREE.CylinderGeometry(.112,.09,.18,12),red,0,.11,0);
     const vest=add(body,new THREE.CylinderGeometry(.118,.096,.17,12,1,true,Math.PI*.12,Math.PI*1.76),navy,0,.11,0);vest.material.side=THREE.DoubleSide;
     add(body,new THREE.CylinderGeometry(.045,.075,.035,10),red,0,.205,0);
-    add(body,new THREE.CylinderGeometry(.032,.036,.07,8),skin,0,.235,0,false);
+    add(body,new THREE.CylinderGeometry(.03,.034,.14,8),skin,0,.27,0);
     // arms: thin, with big work gloves
     this.arms=[];
     for(const sx of[1,-1]){const A=G();A.position.set(sx*.128,.175,0);body.add(A);
@@ -870,7 +870,7 @@ class Paco3D{
       add(H,new THREE.BoxGeometry(.026,.05,.03),glove,sx*-.042,-.06,.028,false);         // thumb
       this.arms.push({A,F,H});}
     // ---- big head ----
-    const head=this.head=G();head.position.y=.75;head.scale.setScalar(1.12);root.add(head);
+    const head=this.head=G();head.position.y=.86;head.scale.setScalar(1.12);root.add(head);
     const SK=[.29,.235,.25],SC=.2;   // skull radii and centre height
     add(head,new THREE.SphereGeometry(1,20,14).scale(...SK),skin,0,SC,0);
     const surf=(x,y,push=1)=>{const u=x/SK[0],w=(y-SC)/SK[1];return new THREE.Vector3(x,y,SK[2]*Math.sqrt(Math.max(.02,1-u*u-w*w))*push);};
@@ -893,7 +893,7 @@ class Paco3D{
     {const pts=[surf(.0,.4,1.0),surf(.02,.36,1.05),surf(.045,.34,1.06),surf(.05,.315,1.06),surf(.03,.3,1.06),surf(.015,.315,1.06)];add(head,taper(pts,.026,20),hair,0,0,0,false);} // forehead swirl
     // ---- hair: a huge flame of spikes, swept up and back ----
     add(head,new THREE.SphereGeometry(1,18,12,0,Math.PI*2,0,Math.PI*.55).scale(.3,.26,.25),hair,0,.31,-.04);          // cap
-    add(head,new THREE.SphereGeometry(1,18,12,Math.PI,Math.PI,0,Math.PI*.74).scale(.305,.31,.29),hair,0,.2,-.02);   // back of the head, down to the neck
+    add(head,new THREE.SphereGeometry(1,18,12,Math.PI,Math.PI,0,Math.PI*.74).scale(.305,.31,.29),hair,0,.2,-.02,false);   // back of the head, down to the neck
     add(head,new THREE.SphereGeometry(1,18,12).scale(.33,.22,.22),hair,0,.55,-.1);                                       // main mass
     add(head,new THREE.SphereGeometry(1,16,10).scale(.24,.26,.3),hair,0,.42,-.24);                                     // swept back
     const blade=(len,w)=>{const g=new THREE.ConeGeometry(w,len,7);g.translate(0,len/2,0);g.scale(1,1,.5);return g;};
@@ -1719,7 +1719,7 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
   ad(v,new THREE.CylinderGeometry(.17,.15,.5,12),coatM,0,1.2,0);                     // fitted coat body
   ad(v,new THREE.CylinderGeometry(.15,.23,.5,12,1,true),coatM,0,.75,0).material.side=THREE.DoubleSide; // flared skirt of the coat
   ad(v,new THREE.CylinderGeometry(.075,.085,.1,12),coatM,0,1.48,0);                  // stand collar
-  ad(v,new THREE.CylinderGeometry(.05,.05,.12,8),vSkin,0,1.55,0,false);              // neck
+  ad(v,new THREE.CylinderGeometry(.05,.05,.16,8),vSkin,0,1.58,0,false);              // neck
   for(let i=0;i<7;i++){const y=1.44-i*.12,r=y>.95?.17-(1.44-y)*.04:.15+(.95-y)*.16;ad(v,new THREE.SphereGeometry(.014,6,4),btn,0,y,r+.005,false);}
   for(const sx of[-1,1])ad(v,new THREE.BoxGeometry(.13,.12,.02),coatD,sx*.115,.82,.2,false).rotation.set(-.15,sx*.5,0);       // pockets
   ad(v,new THREE.BoxGeometry(.075,.05,.01),wht,-.08,1.32,.162,false);ad(v,new THREE.BoxGeometry(.022,.022,.012),btn,-.098,1.32,.165,false); // ID badge
@@ -1727,7 +1727,7 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
   for(const sx of[-1,1]){const A=new THREE.Group();A.position.set(sx*.19,1.4,0);A.rotation.z=sx*.18;v.add(A);
     ad(A,new THREE.CylinderGeometry(.05,.055,.5,8),coatM,0,-.25,0);ad(A,new THREE.CylinderGeometry(.06,.06,.07,8),coatD,0,-.48,0);
     ad(A,new THREE.SphereGeometry(.05,8,6).scale(.8,1.3,.6),vSkin,0,-.57,0);}
-  const vh=new THREE.Group();vh.position.y=1.8;vh.scale.setScalar(1.35);v.add(vh);
+  const vh=new THREE.Group();vh.position.y=1.93;vh.scale.setScalar(1.75);v.add(vh);
   ad(vh,new THREE.SphereGeometry(1,18,14).scale(.19,.215,.18),vSkin,0,0,0);
   for(const sx of[-1,1]){ad(vh,new THREE.SphereGeometry(.024,8,6).scale(1,1.15,.5),blk,sx*.075,.02,.165,false);                         // eyes
     const lash=ad(vh,new THREE.TorusGeometry(.03,.006,4,10,Math.PI),blk,sx*.075,.022,.166,false);lash.rotation.z=.1*sx;
@@ -1800,7 +1800,8 @@ const COVER={
   base:[[-25,5,2.6,1.25,60],[-70,3.2,1.8,1.5,55],[-20,2.4,1.72,1.6,50],[-65,1.9,1.7,1.66,45],[-20,1.6,1.7,1.7,42],[-65,1.5,1.7,1.7,40],[-20,1.45,1.7,1.7,40],[-65,1.4,1.7,1.7,40]],
   beach:[[20,6.5,2.2,1.1,50],[65,4,1.9,1.35,50],[20,2.8,1.75,1.5,45],[70,2.2,1.72,1.58,42],[25,1.8,1.72,1.62,42],[70,1.5,1.72,1.66,40],[20,1.4,1.72,1.68,40],[65,1.4,1.72,1.68,40]],
   attack:['side','ots','react']};   // the attack sets up a new line: a wide from the side, then over Paco's shoulder, then his reaction
-const PACO_EYE=1.23;   // Paco's eye height in the world
+const PACO_EYE=1.38;   // Paco's eye height in the world
+COVER.base=COVER.base.map(r=>[r[0],r[1]*1.1,r[2]+.18,r[3]+.2,r[4]]);
 COVER.beach=COVER.beach.map(r=>[r[0],r[1],r[2]*PACO_EYE/1.68+.1,r[3]*PACO_EYE/1.68,r[4]]);
 const CUT_EVERY=4;   // seconds, roughly, between cuts
 // Shot numbers show in the top left of the cutscene while SHOW_SHOT_NUMBERS is true.
@@ -1831,7 +1832,7 @@ function describeCam(st,sub){const c=sub.cam,e=sub.ed||{};let t;
   else if(c==='side')t=(e.flop?'extreme wide, reverse side':'extreme wide, side')+', shows the distance';else if(c==='ots')t='over the shoulder, Paco 3/4 foreground, long lens';else if(c==='react')t='close-up, Paco reacts, 3/4 right';
   else if(c==='otsR'||c==='otsL')t='over the '+(c==='otsR'?'right':'left')+' shoulder, looking ahead';
   else{const a=((c[0]%360)+540)%360-180,aa=Math.abs(a);t=sizeName(c[1])+', '+(aa<12?'front':aa<60?'3/4':aa<120?'profile':'from behind')+(aa>=12?' '+(a>0?'right':'left'):'')+' '+Math.round(a)+'°';
-    const hy=st.shot==='base'?1.75:PACO_EYE;t+=c[2]>hy+1?', high angle':c[2]<hy*.5?', low angle':'';}
+    const hy=st.shot==='base'?1.93:PACO_EYE;t+=c[2]>hy+1?', high angle':c[2]<hy*.5?', low angle':'';}
   if(e.dutch)t+=', dutch '+e.dutch+'°';return t;}
 function orbit(sx,sz,fx,fz,a,d,cy,ly,fov){const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r);
   camera.position.set(sx+d*(fx*c-fz*sn),cy,sz+d*(fz*c+fx*sn));camera.lookAt(sx,ly,sz);setFov(fov);}
@@ -1843,7 +1844,7 @@ function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};let 
     const n=COVER[shot]?Math.max(1,Math.round(dur/CUT_EVERY)):1,subs=[];
     for(let k=0;k<n;k++){const list=COVER[shot]||[null],u=used[shot]=(used[shot]||0);used[shot]++;
       const cam=u<list.length?list[u]:list[list.length-2+((u-list.length)%2)];num++;const ed=SHOT_EDITS[num];
-      subs.push({num,ed,cam:editCam(cam,ed,shot==='base'?1.75:PACO_EYE),t0:k*dur/n});}
+      subs.push({num,ed,cam:editCam(cam,ed,shot==='base'?1.93:PACO_EYE),t0:k*dur/n});}
     return {shot,who,text,cap,dur,subs};});
   try{if(VO.ok){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}
   document.body.classList.add('cineon');$('cine').style.display='block';
