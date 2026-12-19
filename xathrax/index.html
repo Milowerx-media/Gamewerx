@@ -1644,8 +1644,13 @@ function goFull(){const d=document.documentElement;try{const r=(d.requestFullscr
 const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
 const fsSync=()=>document.body.classList.toggle('notfs',!isFull());
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);fsSync();
-$('fsBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();goFull();});
-$('start').onclick=()=>{if(isTouch&&!isFull())goFull();started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
+// browsers only allow full screen right after a tap ends (touchend or click), not on pointerdown
+{const fb=$('fsBtn');let t0=0;fb.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();t0=performance.now();goFull();},{passive:false});
+  fb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-t0>600)goFull();});fb.addEventListener('pointerdown',e=>e.stopPropagation());
+  // the first touch anywhere also goes full screen, once
+  let auto=false;const first=()=>{if(auto||!isTouch||isFull())return;auto=true;goFull();};
+  document.addEventListener('touchend',first,{capture:true,passive:true});document.addEventListener('click',first,true);}
+$('start').onclick=()=>{started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
   startCut();};
 hud();
 
