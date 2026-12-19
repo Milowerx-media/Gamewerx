@@ -55,6 +55,9 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
+<button id="fsBtn" title="Full screen">&#x26F6; Full screen</button>
+<style>#fsBtn{display:none;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:20px;border:2px solid rgba(255,255,255,.5);background:rgba(20,14,10,.55);color:#fff;font:700 14px sans-serif}
+body.touch.notfs #fsBtn{display:block}body.cineon #fsBtn{display:none!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
@@ -1635,7 +1638,14 @@ addEventListener('keydown',e=>{if(CUT.on&&(e.key==='Escape'||e.key===' '||e.key=
 
 // ---------- start ----------
 $('start').disabled=false;$('start').textContent='Start';
-$('start').onclick=()=>{if(isTouch){try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.then?.(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});}catch(_){}}started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
+function goFull(){const d=document.documentElement;try{const r=(d.requestFullscreen||d.webkitRequestFullscreen||d.mozRequestFullScreen||d.msRequestFullscreen);
+    if(r){const p=r.call(d,{navigationUI:'hide'});const lock=()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{});}catch(_){}};if(p&&p.then)p.then(lock).catch(()=>log('This browser view blocked full screen. Open the game in Chrome, or use Add to Home screen.'));else lock();}
+    else log('Full screen is not available here. In Chrome, use the menu and Add to Home screen.');}catch(_){}}
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+const fsSync=()=>document.body.classList.toggle('notfs',!isFull());
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);fsSync();
+$('fsBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();goFull();});
+$('start').onclick=()=>{if(isTouch&&!isFull())goFull();started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
   startCut();};
 hud();
 
