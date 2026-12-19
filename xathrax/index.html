@@ -1115,6 +1115,111 @@ function makeMule(){
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs};
 }
 
+// ---------- more monsters, built from the user's drawings ----------
+// kit: pieces added with P are merged per body part and material; true adds an ink outline
+function monKit(){
+  const OUTM=new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide});
+  const B=new Map(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
+  const P=(par,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1,o=true)=>{
+    const put=(m,k)=>{const key=par.uuid+'|'+m.uuid;if(!B.has(key))B.set(key,{par,m,list:[]});
+      _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz)),_s.set(sx*k,sy*k,sz*k));const gg=geo.clone();gg.applyMatrix4(_m);B.get(key).list.push(gg.index?gg.toNonIndexed():gg);};
+    put(mat,1);if(o)put(OUTM,1.07);};
+  const taper=(pts,r0,r1=.01,segs=20,rad=8)=>{const cv=new THREE.CatmullRomCurve3(pts);const gg=new THREE.TubeGeometry(cv,segs,1,rad,false);
+    const p=gg.attributes.position,c=new THREE.Vector3(),v=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){const t=Math.floor(i/(rad+1))/segs;cv.getPointAt(t,c);v.fromBufferAttribute(p,i).sub(c).multiplyScalar(r0+(r1-r0)*t).add(c);p.setXYZ(i,v.x,v.y,v.z);}
+    gg.computeVertexNormals();return gg;};
+  const done=()=>{for(const {par,m,list} of B.values()){const mesh=new THREE.Mesh(mergeGeometries(list,false),m);mesh.castShadow=m!==OUTM;par.add(mesh);}};
+  return {P,taper,done,SPH:new THREE.SphereGeometry(1,12,9),CYL:new THREE.CylinderGeometry(1,1,1,9),HORN:new THREE.ConeGeometry(1,1,6).translate(0,.5,0),FIN:new THREE.ConeGeometry(1,1,4).translate(0,.5,0)};
+}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+// four legs on hip groups (front left, front right, back left, back right) so the game can swing them
+function monLegs(K,g,mat,clawM,pts,len,thick,splay=.25){const legs=[];
+  for(const [x,y,z] of pts){const L=new THREE.Group();L.position.set(x,y,z);g.add(L);const s=Math.sign(x);
+    K.P(L,K.SPH,mat,s*.04,-len*.2,0,0,0,s*splay,thick*1.4,len*.3,thick*1.4);
+    K.P(L,K.taper([V3(s*.05,-len*.15,0),V3(s*.12,-len*.55,.06),V3(s*.1,-len*.98,.12)],thick,thick*.7,10),mat,0,0,0);
+    K.P(L,K.SPH,mat,s*.1,-len,.2,0,0,0,thick*1.3,thick*.55,thick*2.2);
+    for(const c of[-1,0,1])K.P(L,K.HORN,clawM,s*.1+c*thick*.8,-len-.01,.2+thick*1.9,1.65,0,c*-.25,thick*.32,thick*1.5,thick*.32,false);
+    legs.push(L);}
+  return legs;}
+
+// Dayfronger: green, hammer-headed, six yellow eyes, fanged mouth on a tall neck, long finned lizard body.
+// Carnivorous loner. Basks in the sun all day and hunts at night.
+function makeDayfronger(){const K=monKit(),g=new THREE.Group();
+  const grn=toon(0x4fb83a),grnD=toon(0x2f7f2a),grnL=toon(0x8ad66a),yel=toon(0xffc61a),blk=new THREE.MeshBasicMaterial({color:0x111111}),
+    mouthM=toon(0x1a0a0a),tooth=toon(0xf2efcf),claw=toon(0x2a3a20);
+  // body: a long low lizard trunk running back into a spiked tail
+  K.P(g,K.taper([V3(0,.62,.35),V3(0,.6,-.4),V3(0,.55,-1.2),V3(0,.42,-1.9),V3(0,.5,-2.6),V3(0,.85,-3.0)],.34,.03,26),grn,0,0,0);
+  K.P(g,K.SPH,grnL,0,.42,-.4,0,0,0,.27,.16,.75,false);                                                      // belly
+  K.P(g,K.FIN,grn,0,.88,-.35,-.35,0,0,.34,.62,.07);K.P(g,K.FIN,grn,0,.86,.15,-.5,0,0,.15,.3,.05);            // dorsal fins
+  for(let i=0;i<5;i++)K.P(g,K.FIN,grnD,0,.85-i*.06,-1.0-i*.35,-.8,0,0,.1-i*.012,.22-i*.02,.04);
+  for(let i=0;i<4;i++)K.P(g,K.FIN,grnD,0,.72+i*.05,-2.55-i*.12,-.3+i*.15,0,0,.05,.16,.03);                   // tail spikes
+  for(let i=0;i<8;i++)K.P(g,K.SPH,grnD,(i%2?.2:-.2),.7,-.6-i*.22,0,0,0,.08,.012,.02,false);                  // stripes
+  // neck rising from the shoulders
+  const neck=new THREE.Group();neck.position.set(0,.65,.4);g.add(neck);
+  K.P(neck,K.taper([V3(0,0,0),V3(0,.5,.15),V3(0,1.05,.25),V3(0,1.45,.3)],.26,.2,14),grn,0,0,0);
+  for(let i=0;i<4;i++)K.P(neck,K.SPH,grnD,(i%2?.15:-.15),.3+i*.25,.2,0,0,(i%2?-.4:.4),.12,.012,.03,false);
+  // the head: a wide hammer with the mouth hanging under its middle
+  const head=new THREE.Group();head.position.set(0,1.62,.32);neck.add(head);
+  K.P(head,K.taper([V3(-.95,-.12,0),V3(-.6,.05,0),V3(0,.12,0),V3(.6,.05,0),V3(.95,-.12,0)],.24,.24,20,10),grn,0,0,0);
+  for(const s of[-1,1]){K.P(head,K.SPH,grn,s*.98,-.12,0,0,0,0,.2,.22,.22);
+    K.P(head,K.HORN,grn,s*1.05,-.3,.02,0,0,s*-2.6,.05,.2,.05);}                                              // drooping horns at the tips
+  K.P(head,K.FIN,grn,-.05,.3,-.05,-.4,0,.45,.18,.35,.05);                                                    // fin on top
+  const eyes=[[-.55,.08,.6,.13],[.6,.07,.6,.13],[0,.24,.6,.12],[0,-.03,.62,.1],[-.27,-.02,.62,.055],[.3,-.02,.62,.055]];
+  for(const [x,y,_,r] of eyes){K.P(head,K.SPH,yel,x,y,.2,0,0,0,r,r*.85,r*.5,true);K.P(head,K.SPH,blk,x,y,.2+r*.48,0,0,0,r*.28,r*.38,r*.1,false);}
+  K.P(head,K.SPH,grn,0,-.32,.1,0,0,0,.3,.3,.28);                                                           // jaw under the hammer
+  K.P(head,K.SPH,mouthM,0,-.4,.3,.3,0,0,.24,.14,.08,false);
+  for(let i=0;i<5;i++){const x=(i-2)*.09;K.P(head,K.HORN,tooth,x,-.29,.36,Math.PI+.2,0,0,.04,.17-(i%2)*.05,.03,false);K.P(head,K.HORN,tooth,x+.045,-.52,.33,-.2,0,0,.03,.11,.025,false);}
+  const legs=monLegs(K,g,grn,claw,[[-.3,.62,.25],[.3,.62,.25],[-.3,.56,-1.0],[.3,.56,-1.0]],.58,.08,.45);
+  K.done();return {g,legs,head,neck};}
+
+// The fanged beast: pale, spotted, with a huge bulbous head and a mouth full of teeth,
+// and a long thin tail ending in a bulb with three hooked blades.
+function makeFangBeast(){const K=monKit(),g=new THREE.Group();
+  const skin=toon(0xd8b8a8),skinD=toon(0xb08a7a),spot=toon(0xc49a88),gum=toon(0x8a3a3a),dark=toon(0x2a0c0c),tooth=toon(0xf4ecd8),blade=toon(0xa88a76),blk=new THREE.MeshBasicMaterial({color:0x111111});
+  K.P(g,K.SPH,skin,0,.85,-.35,0,0,0,.42,.38,.62);                                                           // body
+  K.P(g,K.SPH,skin,0,.8,-.85,0,0,0,.36,.34,.34);                                                            // haunches
+  for(let i=0;i<9;i++){const a=i*2.1;K.P(g,K.SPH,spot,Math.cos(a)*.3,1.0+Math.sin(i)*.12,-.2-i*.08,0,0,0,.06,.02,.04,false);}
+  const head=new THREE.Group();head.position.set(0,1.15,.35);g.add(head);
+  K.P(head,K.SPH,skin,0,.25,.25,-.2,0,0,.5,.48,.62);                                                        // great bulbous skull
+  K.P(head,K.SPH,skin,0,.2,.75,-.1,0,0,.36,.36,.3);                                                         // rounded snout
+  K.P(head,K.FIN,skinD,0,.6,-.1,-.7,0,0,.35,.5,.12);                                                       // fin on the head
+  for(let i=0;i<12;i++){const a=i*1.9;K.P(head,K.SPH,spot,Math.cos(a)*.38,.4+Math.sin(a)*.18,.1+(i%4)*.15,0,0,0,.05,.025,.05,false);}
+  for(const s of[-1,1]){K.P(head,K.SPH,blk,s*.38,.28,.42,0,0,0,.035,.035,.02,false);K.P(head,K.SPH,skinD,s*.38,.33,.42,0,0,0,.06,.02,.03,false);}
+  // the mouth: wide open, rows of teeth top and bottom
+  K.P(head,K.SPH,gum,0,-.12,.5,.15,0,0,.4,.2,.38,false);K.P(head,K.SPH,dark,0,-.12,.58,.15,0,0,.32,.12,.3,false);
+  K.P(head,K.SPH,skin,0,-.32,.42,.3,0,0,.42,.12,.45);                                                        // lower jaw
+  for(let i=0;i<11;i++){const a=(i/10-.5)*2.4,x=Math.sin(a)*.36,z=.5+Math.cos(a)*.38;
+    K.P(head,K.HORN,tooth,x,.0,z,Math.PI,0,0,.035,.15,.03,false);K.P(head,K.HORN,tooth,x*.9,-.26,z-.05,.25,0,0,.03,.11,.03,false);}
+  // the tail: thin and ringed, rising up and over, ending in a bulb with three hooked blades
+  const tail=new THREE.Group();g.add(tail);
+  K.P(tail,K.taper([V3(0,.95,-1.05),V3(0,1.4,-1.35),V3(0,2.1,-1.3),V3(0,2.55,-1.0)],.09,.05,18),skinD,0,0,0);
+  const tip=new THREE.Group();tip.position.set(0,2.62,-.95);tail.add(tip);
+  K.P(tip,K.SPH,skinD,0,0,0,0,0,0,.14,.18,.14);K.P(tip,K.SPH,dark,0,0,.12,0,0,0,.05,.05,.03,false);
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const b=new THREE.Group();b.position.set(Math.cos(a)*.12,Math.sin(a)*.12,0);b.rotation.z=a-Math.PI/2;tip.add(b);
+    K.P(b,K.taper([V3(0,0,0),V3(0,.22,0),V3(.12,.35,0),V3(.24,.3,0)],.05,.01,10,6),blade,0,0,0);}
+  const legs=monLegs(K,g,skin,tooth,[[-.33,.75,.0],[.33,.75,.0],[-.33,.75,-.8],[.33,.75,-.8]],.72,.1,.3);
+  K.done();return {g,legs,head,tip};}
+
+// Giant red ant: hunched, big glossy eyes, antennae, fanged mandibles, two clawed arms and four legs
+function makeAnt(){const K=monKit(),g=new THREE.Group();
+  const red=toon(0xc22a1e),redD=toon(0x8a160f),redL=toon(0xe0503a),blk=toon(0x0e0a0a),fang=toon(0xf2e6d0),shine=new THREE.MeshBasicMaterial({color:0xffffff});
+  K.P(g,K.SPH,red,0,1.05,-.75,.4,0,0,.5,.55,.62);                                                          // abdomen
+  for(let i=0;i<3;i++)K.P(g,K.CYL,redD,0,.75+i*.28,-.85+i*.1,.4,0,0,.49-Math.abs(i-1)*.05,.02,.49-Math.abs(i-1)*.05,false);
+  K.P(g,K.SPH,red,0,1.15,.0,-.3,0,0,.3,.36,.3);                                                            // thorax
+  K.P(g,K.CYL,redD,0,1.15,-.35,1.2,0,0,.09,.3,.09);                                                         // waist
+  const head=new THREE.Group();head.position.set(0,1.45,.45);g.add(head);
+  K.P(head,K.SPH,red,0,0,0,0,0,0,.32,.3,.3);
+  K.P(head,K.SPH,redL,0,-.12,.28,.4,0,0,.16,.15,.14);                                                       // snout
+  for(const s of[-1,1]){K.P(head,K.SPH,blk,s*.2,.08,.2,0,s*.5,0,.11,.13,.08,true);K.P(head,K.SPH,shine,s*.23,.13,.27,0,0,0,.025,.025,.01,false);
+    K.P(head,K.taper([V3(s*.08,.25,.15),V3(s*.25,.65,.1),V3(s*.5,.9,-.1),V3(s*.62,.95,-.2)],.025,.012,14,6),redD,0,0,0);    // antennae
+    K.P(head,K.taper([V3(s*.1,-.22,.34),V3(s*.14,-.36,.42),V3(s*.06,-.45,.45)],.035,.008,8,6),redD,0,0,0);                    // mandibles
+    for(let i=0;i<2;i++)K.P(head,K.HORN,fang,s*(.03+i*.04),-.26,.38,Math.PI,0,0,.015,.12,.015,false);}
+  // clawed arms reaching forward
+  for(const s of[-1,1])K.P(g,K.taper([V3(s*.22,1.2,.1),V3(s*.3,1.05,.4),V3(s*.32,.85,.75),V3(s*.3,.65,.95)],.06,.045,12,7),red,0,0,0);
+  for(const s of[-1,1])for(let c=-1;c<=1;c++)K.P(g,K.HORN,redD,s*.3+c*.05,.6,.98,2.6,0,c*.3,.03,.22,.03);
+  const legs=monLegs(K,g,red,redD,[[-.25,1.0,-.05],[.25,1.0,-.05],[-.3,.95,-.55],[.3,.95,-.55]],.95,.06,.5);
+  K.done();return {g,legs,head};}
+
 // ---------- enemies ----------
 const ENEMIES=[];
 function makeRaider(){const g=makePerson(0x3a3230,0x7a1a14,0x1e1a18);
@@ -1122,13 +1227,19 @@ function makeRaider(){const g=makePerson(0x3a3230,0x7a1a14,0x1e1a18);
   const club=new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,.9,6),toon(0x4a3a2a));club.position.set(.5,1.1,.2);club.rotation.x=.6;g.add(club);
   const sack=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),toon(0x9a8a60));sack.position.set(-.35,1.3,-.35);g.add(sack);
   return {g,legs:[],club};}
+// stats for the beasts: hp, speed, body radius, name, how far they notice Paco, bite damage, hit spheres [height, radius], map colour
+const BEAST={c:{hp:30,speed:5.4,r:.5,name:'Mutated coyote',aggro:17,bite:8,pts:[[.85,.6]],dot:'#ff5a3c',make:makeCoyote,drop:[['meat',.5,'coyote meat'],['fat',.45,'fat'],['hide',.3,'a hide']]},
+  d:{hp:55,speed:4.6,r:.6,name:'Dayfronger',aggro:20,bite:12,pts:[[.7,.55],[1.6,.4],[2.4,.6]],dot:'#5aff3a',make:makeDayfronger,drop:[['meat',.6,'meat'],['hide',.4,'a hide']]},
+  b:{hp:70,speed:3.6,r:.65,name:'Fang beast',aggro:16,bite:15,pts:[[.85,.6],[1.35,.6]],dot:'#ffb0a0',make:makeFangBeast,drop:[['meat',.7,'meat'],['fat',.5,'fat']]},
+  a:{hp:40,speed:6.2,r:.55,name:'Giant red ant',aggro:22,bite:9,pts:[[1.0,.6],[1.5,.35]],dot:'#ff2a1a',make:makeAnt,drop:[['meat',.35,'meat']]}};
 function spawn(type,home){
-  const mdl=type==='x'?makeXathrax():type==='r'?makeRaider():makeCoyote();
-  const e={type,mdl,home:home.clone(),pos:home.clone(),hp:type==='x'?100:type==='r'?40:30,max:type==='x'?100:type==='r'?40:30,under:type==='x',rise:0,flee:0,face:Math.random()*6.28,cd:0,stun:0,dead:0,wander:new THREE.Vector3(),wt:0,ph:Math.random()*6,hurt:0,
-    speed:type==='x'?3.8:type==='r'?5.6:5.4,r:type==='x'?.55:.5,name:type==='x'?'Xathrax':type==='r'?'Raider':'Mutated coyote',aggro:type==='x'?22:type==='r'?24:17,seen:false};
+  const BT=BEAST[type];
+  const mdl=type==='x'?makeXathrax():type==='r'?makeRaider():BT.make();
+  const e={type,mdl,home:home.clone(),pos:home.clone(),hp:type==='x'?100:type==='r'?40:BT.hp,max:type==='x'?100:type==='r'?40:BT.hp,under:type==='x',rise:0,flee:0,face:Math.random()*6.28,cd:0,stun:0,dead:0,wander:new THREE.Vector3(),wt:0,ph:Math.random()*6,hurt:0,
+    speed:type==='x'?3.8:type==='r'?5.6:BT.speed,r:type==='x'?.55:type==='r'?.5:BT.r,name:type==='x'?'Xathrax':type==='r'?'Raider':BT.name,aggro:type==='x'?22:type==='r'?24:BT.aggro,seen:false};
   e.blob=blob(type==='x'?.9:.8);scene.add(mdl.g,e.blob);ENEMIES.push(e);if(e.under){mdl.g.visible=false;e.blob.visible=false;}return e;
 }
-(MARK.Spawn_Animal||[]).forEach((p,i)=>{spawn('c',p);if(i%2===0)spawn('c',p.clone().add(new THREE.Vector3(3,0,2)));});
+(MARK.Spawn_Animal||[]).forEach((p,i)=>{spawn('c',p);spawn(['c','d','b','a'][i%4],p.clone().add(new THREE.Vector3(i%2?-6:6,0,i%3?5:-5)));});
 (MARK.Spawn_Xathrax||[]).forEach(p=>spawn('x',p));
 (MARK.Spawn_Raider||[]).forEach(p=>spawn('r',p));
 const respawnQ=[];
@@ -1200,7 +1311,7 @@ const FL=[];const flaskGeo=new THREE.CylinderGeometry(.08,.11,.3,8),flaskMat=new
 const aimO=new THREE.Vector3(),aimD=new THREE.Vector3();
 function aimRay(){camera.getWorldDirection(aimD);aimO.copy(camera.position);return [aimO,aimD];}
 function enemyRay(o,d){let best=null,bt=Infinity;
-  for(const e of ENEMIES){if(e.dead||e.under)continue;const pts=e.type==='x'?[[1.6,.55],[2.45,.38],[.8,.38]]:e.type==='r'?[[1.1,.5],[1.9,.3]]:[[.85,.6]];
+  for(const e of ENEMIES){if(e.dead||e.under)continue;const pts=e.type==='x'?[[1.6,.55],[2.45,.38],[.8,.38]]:e.type==='r'?[[1.1,.5],[1.9,.3]]:(BEAST[e.type]||BEAST.c).pts;
     for(const [h,r] of pts){const cx=e.pos.x-o.x,cy=e.pos.y+h-o.y,cz=e.pos.z-o.z;const tc=cx*d.x+cy*d.y+cz*d.z;if(tc<0)continue;
       const d2=cx*cx+cy*cy+cz*cz-tc*tc;if(d2>r*r)continue;const t=tc-Math.sqrt(r*r-d2);if(t<bt){bt=t;best=e;}}}
   return [best,bt];}
@@ -1289,9 +1400,9 @@ function hurtEnemy(e,dmg,at){
       if(Math.random()<.2){const un=Object.keys(RECIPES).filter(r=>!S.recipes.includes(r));if(un.length)items['rcp_'+un[Math.floor(Math.random()*un.length)]]=1;}
       dropPile(e.pos,items,(e.loot?.scrip||0)+Math.floor(Math.random()*5));log(e.thief?'Raider down. Your stuff is in his sack.':'Raider down. Check his sack.');addRep(1);respawnQ.push({type:'r',home:e.home,t:200});}
     return;}
-  e.hp-=dmg;e.hurt=.2;sfx('hit');burst(at||e.pos.clone().setY(1),0x8b1a10,8,3,.5,.06,2);e.seen=true;
-  if(e.hp<=0){e.dead=1;const got=[];if(Math.random()<.5&&addItem('meat'))got.push('coyote meat');if(Math.random()<.45&&addItem('fat'))got.push('fat');if(Math.random()<.3&&addItem('hide'))got.push('a hide');
-    log(got.length?'Coyote down. Took '+got.join(' and ')+'.':'Coyote down.');hud();respawnQ.push({type:'c',home:e.home,t:150});}
+  e.hp-=dmg;e.hurt=.2;sfx('hit');burst(at||e.pos.clone().setY(1),e.type==='d'?0x3a8a20:e.type==='a'?0x6a8a10:0x8b1a10,8,3,.5,.06,2);e.seen=true;e.angry=true;
+  if(e.hp<=0){e.dead=1;const BT=BEAST[e.type]||BEAST.c,got=[];for(const [it,p,nm] of BT.drop)if(Math.random()<p&&addItem(it))got.push(nm);
+    const who=e.type==='c'?'Coyote':e.name;log(got.length?who+' down. Took '+got.join(' and ')+'.':who+' down.');hud();respawnQ.push({type:e.type,home:e.home,t:150});}
 }
 function killX(e){if(e.dead)return;e.dead=1;rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
   burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.home,t:300});}
@@ -1459,7 +1570,7 @@ function drawRadar(t){const W=RC.width,c=W/2,R=c-8,range=45;RX.clearRect(0,0,W,W
   for(const m of MERCH)dot(m.pos.x,m.pos.z,'#ffb347',7,'sq');
   for(const n of NPCS)if(!(n.who==='jessie'&&S.hasJessie))dot(n.pos.x,n.pos.z,'#9fe3ff',7,'sq');
   for(const e of ENEMIES){if(e.dead)continue;if(e.under){if(S.hasJessie&&Math.sin(t*10)>0)dot(e.pos.x,e.pos.z,'rgba(190,120,255,.9)',9);continue;}
-    dot(e.pos.x,e.pos.z,e.type==='x'?'#b77cff':e.type==='r'?'#ffd23c':'#ff5a3c',e.type==='x'?9:7);}
+    dot(e.pos.x,e.pos.z,e.type==='x'?'#b77cff':e.type==='r'?'#ffd23c':(BEAST[e.type]||BEAST.c).dot,e.type==='x'?9:7);}
   for(const st of SETTLERS)dot(st.pos.x,st.pos.z,'#9fe3ff',4);
   if(DOG&&S.hasJessie)dot(DOG.pos.x,DOG.pos.z,'#e8d7b8',5);
   RX.fillStyle='#f6ead8';RX.beginPath();RX.moveTo(c,c-11);RX.lineTo(c+8,c+8);RX.lineTo(c-8,c+8);RX.closePath();RX.fill();}
@@ -2076,11 +2187,12 @@ function frame(){
       M.g.position.set(e.pos.x,Math.abs(Math.sin(e.ph))*.09*(sp>0?1:0),e.pos.z);M.club.rotation.x=e.lunge>0?-1.2:.6;e.lunge=Math.max(0,(e.lunge||0)-dt);
       e.blob.position.set(e.pos.x,.045,e.pos.z);if(d<tdist&&d<16){tdist=d;targetE=e;}continue;}
     if(e.stun>0||e.rise>.2)e.stun-=dt;
+    else if(e.type==='d'&&!isNight()&&!e.angry){sp=0;e.seen=false;e.bask=true;}   // basking in the sun all day
     else if(!S.dead&&started&&d<e.aggro&&(d<7||canSee(e,d,dt))){
-      if(!e.seen){e.seen=true;sfx(e.type==='x'?'shriek':'growl');if(e.type==='x')log('A Xathrax has spotted you!');}
+      e.bask=false;if(!e.seen){e.seen=true;sfx(e.type==='x'?'shriek':'growl');if(e.type==='d')log('A Dayfronger is hunting you!');if(e.type==='x')log('A Xathrax has spotted you!');}
       e.face=Math.atan2(dx,dz);
       if(d>1.35+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed*(high&&d<3?0:1);}
-      e.cd-=dt;if(e.type!=='x'&&!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.1;e.lunge=.3;hurtPlayer(8,0);}
+      e.cd-=dt;if(e.type!=='x'&&!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.1;e.lunge=.3;hurtPlayer((BEAST[e.type]||BEAST.c).bite,0);}
       if(e.type==='x'&&(e.tongue||d<3.5)){mvx=0;mvz=0;sp=0;}
     }else{
       e.seen=d<e.aggro*1.3&&e.seen;e.wt-=dt;
@@ -2091,7 +2203,9 @@ function frame(){
     if(!high&&d<.9+e.r&&d>0){e.pos.x-=dx/d*(.9+e.r-d);e.pos.z-=dz/d*(.9+e.r-d);}
     M.g.position.set(e.pos.x,(e.hurt>0?.05:0)-(e.rise||0)*2.6,e.pos.z);let df=e.face-M.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));M.g.rotation.y+=df*Math.min(1,dt*8);
     e.ph+=dt*(sp>0?sp*2.2:1);const w=Math.sin(e.ph);
-    if(e.type==='c'){M.legs.forEach((L,j)=>L.rotation.x=(j%3===0?w:-w)*.7*(sp>0?1:0));M.head.rotation.x=e.lunge>0?-.4:Math.sin(t*2+e.ph)*.05;}
+    if(e.type!=='x'){M.legs.forEach((L,j)=>L.rotation.x=(j%3===0?w:-w)*.7*(sp>0?1:0));M.head.rotation.x=e.lunge>0?-.4:Math.sin(t*2+e.ph)*.05;
+      if(M.neck)M.neck.rotation.x=e.bask?-.35+Math.sin(t*.8+e.ph)*.03:(e.lunge>0?.5:Math.sin(t*1.5+e.ph)*.06);   // Dayfronger: head tipped up to the sun while basking
+      if(M.tip)M.tip.rotation.y=t*(e.seen?9:2);}                                                                  // fang beast: the bladed tail tip spins
     else{M.legs[0].rotation.x=w*.5*(sp>0?1:0);M.legs[1].rotation.x=-w*.5*(sp>0?1:0);M.torso.rotation.x=.25+(e.stun>0?-.5:0)+(e.lunge>0?.4:0);
       M.arms.forEach((a,j)=>{a.A.rotation.x=e.lunge>0?-2.2:(j?w:-w)*.4-.2;a.fa.rotation.x=-.5;});M.head.rotation.y=Math.sin(t*1.7+e.ph)*.25;}
     e.lunge=Math.max(0,(e.lunge||0)-dt);e.hurt=Math.max(0,e.hurt-dt);
