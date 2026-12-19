@@ -114,7 +114,8 @@ body.touch #radar{bottom:auto;top:150px;width:120px;height:120px}body.touch #bar
 <div class="meter"><span>Health</span><div><i id="hpb"></i></div></div>
 <div class="meter"><span>Food</span><div><i id="foodb"></i></div></div>
 <div class="meter"><span>Infection</span><div><i id="infb" style="width:0"></i></div></div>
-<div id="res"><span class="a"><span id="wname">Soaker</span> <b id="ammo">0</b></span><span class="f">Bombs <b id="flasks">0</b></span><span>Scrip <b id="scrip">0</b></span></div>
+<div id="clock" style="font-size:14px;color:var(--dim);margin-top:4px">Day 1 · 7:12 AM</div>
+<div id="res"><span class="a"><span id="wname">Soaker</span> <b id="ammo">0</b></span><span class="f">Bombs <b id="flasks">0</b></span><span>Glass <b id="scrip">0</b></span></div>
 </div>
 <div id="obj" class="panel"><span id="objt"></span><small id="objs"></small></div>
 <div id="target" class="panel"><span id="tname"></span><div><i id="thp"></i></div></div>
@@ -128,6 +129,16 @@ body.touch #radar{bottom:auto;top:150px;width:120px;height:120px}body.touch #bar
 <div id="log"></div>
 <div id="flash"></div>
 </div>
+<style>
+#cine{position:fixed;inset:0;z-index:15;pointer-events:none;display:none}
+#cine .bar{position:absolute;left:0;right:0;height:11vh;background:#000}#cine .t{top:0}#cine .b{bottom:0}
+#subs{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);width:min(820px,92vw);text-align:center;font-size:clamp(18px,2.4vw,24px);font-weight:600;text-shadow:0 2px 6px #000,0 0 2px #000;line-height:1.3}
+#subs b{display:block;color:var(--hair);font-size:.8em;letter-spacing:.02em}
+#skip{position:absolute;right:16px;top:calc(11vh + 10px);font-size:14px;color:var(--dim);text-shadow:0 1px 3px #000}
+#caption{position:absolute;left:24px;top:calc(11vh + 14px);font-size:20px;font-weight:800;text-shadow:0 2px 6px #000;opacity:.95}
+body.cineon #hud,body.cineon #touch{display:none!important}
+</style>
+<div id="cine"><div class="bar t"></div><div class="bar b"></div><div id="caption"></div><div id="subs"></div><div id="skip">A, Start, Esc or tap to skip</div></div>
 
 <style>
 #touch{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
@@ -193,16 +204,18 @@ scene.fog=new THREE.FogExp2(0xd8b48a,0.0026);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,2500);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 {
-  const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:new THREE.Vector3(.45,.32,-.83).normalize()}},
+  const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:new THREE.Vector3(.45,.32,-.83).normalize()},day:{value:1}},
     vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 vP;uniform vec3 sun;void main(){float h=clamp(vP.y,0.,1.);
+    fragmentShader:`varying vec3 vP;uniform vec3 sun;uniform float day;void main(){float h=clamp(vP.y,0.,1.);
       vec3 top=vec3(.36,.52,.62),hor=vec3(.93,.76,.56),low=vec3(.75,.58,.42);
       vec3 c=mix(hor,top,pow(h,.55));if(vP.y<0.)c=mix(hor,low,clamp(-vP.y*4.,0.,1.));
       float s=max(dot(vP,sun),0.);c+=vec3(1.,.75,.45)*pow(s,8.)*.35+vec3(1.,.95,.8)*smoothstep(.9985,.9992,s);
+      vec3 n=mix(vec3(.05,.07,.14),vec3(.01,.015,.04),h);float st=step(.9985,fract(sin(dot(floor(vP*300.),vec3(12.9,78.2,37.7)))*43758.5))*step(0.,vP.y);
+      vec3 dusk=vec3(.95,.45,.25);c=mix(n+st*.8,c,smoothstep(0.,.35,day));c=mix(c,dusk*mix(.4,1.,h<.3?1.:0.),(1.-abs(day-.25)*4.)*step(day,.5)*.35*(1.-h));
       gl_FragColor=vec4(c,1.);}`});
   const sky=new THREE.Mesh(new THREE.SphereGeometry(2000,32,16),m);sky.renderOrder=-10;scene.add(sky);scene.userData.sky=sky;
 }
-scene.add(new THREE.HemisphereLight(0xffe2bd,0x6b4f3a,1.25));
+const hemi=new THREE.HemisphereLight(0xffe2bd,0x6b4f3a,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.4);
 sun.castShadow=true;sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);
 Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:300});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
@@ -256,6 +269,7 @@ const ITEMS={
   tea:{n:'Sage tea',w:.5,v:4,heal:15},salve:{n:'Sage salve',w:.3,v:7,heal:22},poultice:{n:'Yarrow poultice',w:.3,v:8,heal:32},
   syrup:{n:'Elderberry syrup',w:.5,v:10,heal:25,purge:10},juice:{n:'Prickly pear juice',w:.5,v:5,heal:10,food:20},
   ytonic:{n:'Yerba santa tonic',w:.5,v:12,purge:35},bandage:{n:'Field bandage',w:.3,v:10,heal:40},stew:{n:'Coyote stew',w:1,v:8,food:45,heal:10},
+  cooked:{n:'Cooked coyote meat',w:.8,v:5,food:32,heal:6},
   tube:{n:'Transmitter tube',w:1,quest:1},coil:{n:'Copper coil',w:2,quest:1},amp:{n:'Signal amplifier',w:2,quest:1}
 };
 // recipes (game recipes, not real medical advice). known:true = Paco starts knowing it
@@ -266,7 +280,7 @@ const PLANTINFO={sage:{n:'white sage',get:[1,2]},yarrow:{n:'yarrow',get:[1,2]},e
 const LOOT=[[null,30],['cloth',5],['alcohol',3],['honey',3],['scrap',20],['wire',10],['tape',8],['battery',6],['board',5],['beans',6],['jerky',5],['ammo',8],['vial',6],['medkit',2]];
 const rollLoot=()=>{let r=Math.random()*LOOT.reduce((a,l)=>a+l[1],0);for(const [k,w] of LOOT){if((r-=w)<0)return k;}return null;};
 const MAXLOAD=30;const QUEST=['tube','coil','amp'];
-const START=()=>({hp:100,inf:0,food:75,scrip:10,inv:{beans:1,vial:1,sage:2},dead:false,tank:100,tankType:'fresh',weapon:'crowbar',hasPistol:false,recipes:Object.keys(RECIPES).filter(r=>RECIPES[r].known),knowsSea:false,seaFilled:false,hasJessie:false,metMaurice:false,rep:0});
+const START=()=>({hp:100,inf:0,food:80,scrip:30,inv:{ammo:30,medkit:2,beans:2,jerky:2,vial:1,sage:2},dead:false,tank:100,tankType:'fresh',weapon:'pistol',hasPistol:true,dayT:.3,day:1,recipes:Object.keys(RECIPES).filter(r=>RECIPES[r].known),knowsSea:false,seaFilled:false,hasJessie:false,metMaurice:false,rep:0});
 // Dialogue lines (draft text, edit freely)
 const DIALOG={
   maurice:[['Maurice','Easy, kid. Put that squirt gun down. It won\'t do more than make them mad.'],
@@ -289,7 +303,7 @@ const DIALOG={
     ['Heard about a red-headed kid running up the canyon with a squirt gun. Crazy, right? ...Wait. Red hair. That\'s you, isn\'t it?','People say some kid made a digger run screaming back into the ground. With water!'],
     ['Folks tell stories about you at every campfire from the beach to the Valley.','You\'re the kid who melts the diggers. My daughter wants hair like yours now.']],
   greet:[null,'Hey, you\'re that red-headed kid everyone\'s talking about.','It\'s really you. The kid who melts the diggers. For you, a discount.'],
-  post:{xathrax:[['Post trader','We keep the water barrels full along the fence. The diggers won\'t come up inside it.']],road:[['Post trader','Raiders work the switchbacks above us. They don\'t want to kill you, they want your stuff. Keep your scrip close.']]},
+  post:{xathrax:[['Post trader','We keep the water barrels full along the fence. The diggers won\'t come up inside it.']],road:[['Post trader','Raiders work the switchbacks above us. They don\'t want to kill you, they want your stuff. Keep your glass close.']]},
   medic:{xathrax:[['Post medic','A digger scratch goes bad fast. If your veins turn green, drink a purge tonic. Don\'t wait.']],road:[['Post medic','Eat when you can. Hungry people make bad choices out there.']]},
   quarter:{xathrax:[['Quartermaster','Our patrols carry water jugs. Doesn\'t kill them, but they hate it.']],road:[['Quartermaster','Supermarket on Topanga is crawling. Sherman Way is quieter, mostly raiders.']]},
   tinker:{xathrax:[['Tinker','Bring me circuit boards and batteries. I pay better than anyone in the Valley.']],road:[['Tinker','A transmitter tube? If anyone still has one, it\'s buried in that supermarket.']]},
@@ -802,8 +816,8 @@ function shoot(){
   const wt=worldRay(o.clone().addScaledVector(d,skip),d,120)+skip;const [e,et]=enemyRay(o,d);
   const hand=handPos();
   if(e&&et<wt&&et>skip*.8){const hit=o.clone().addScaledVector(d,et);tracer(hand,hit);
-    if(e.type==='x'){e.stun=.7;e.pos.x+=d.x*.6;e.pos.z+=d.z*.6;burst(hit,0x6a4a7a,6,2,.4,.05);sfx('hit');if(!warned){warned=true;log(S.knowsSea?'Bullets only slow a Xathrax. Use sea water!':'Bullets barely slow it down. Try the soaker!');}}
-    else hurtEnemy(e,15,hit);$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120);}
+    if(e.type==='x'){if(e.tongue)breakTongue(e,'shot');e.stun=.7;e.pos.x+=d.x*.6;e.pos.z+=d.z*.6;burst(hit,0x6a4a7a,6,2,.4,.05);sfx('hit');if(!warned){warned=true;log(S.knowsSea?'Bullets only slow a Xathrax. Use sea water!':'Bullets barely slow it down. Try the soaker!');}}
+    else hurtEnemy(e,20,hit);$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120);}
   else{const hit=o.clone().addScaledVector(d,Math.min(wt,120));tracer(hand,hit);if(wt<120)burst(hit,0xd8c4a0,5,2,.5,.05,1.5);}
 }
 // soaker: fresh water drives Xathrax back underground, sea water burns them
@@ -820,6 +834,7 @@ function spray(dt){
     if(dist>10)continue;const dd=Math.hypot(d.x,d.z)||1,ad=(vx*d.x+vz*d.z)/(Math.hypot(vx,vz)*dd||1);if(ad<.9)continue;
     if(e.type==='x'){
       if(Math.random()<dt*14)burst(e.pos.clone().setY(1.6),0xeef6ff,1,1,1,.15,1,1.5);
+      if(e.tongue)breakTongue(e,'water');
       if(sea){e.hp-=dt*42;e.stun=.25;if(e.hp<=0)killX(e);}
       else{e.flee=Math.max(e.flee,2.5);e.stun=.3;e.pos.x+=vx/dist*dt*2.5;e.pos.z+=vz/dist*dt*2.5;
         if(!warnedFresh){warnedFresh=true;log('It hates the water! But it is not dying...');sfx('shriek');}}
@@ -852,7 +867,7 @@ function dropPile(pos,items,scrip){const g=new THREE.Group();g.position.set(pos.
   PILES.push({g,spark,pos:g.position.clone(),quest:null,bonus:null,ready:true,items,scrip,drop:true});}
 function stealFrom(e){
   let what='';
-  if(S.scrip>=3){const amt=Math.min(S.scrip,5+Math.floor(Math.random()*11));S.scrip-=amt;e.loot={scrip:amt,items:{}};what=amt+' scrip';}
+  if(S.scrip>=3){const amt=Math.min(S.scrip,5+Math.floor(Math.random()*11));S.scrip-=amt;e.loot={scrip:amt,items:{}};what=amt+' beach glass';}
   else{const keys=Object.keys(S.inv).filter(k=>!ITEMS[k].quest);if(keys.length){const k=keys[Math.floor(Math.random()*keys.length)];const n=k==='ammo'?Math.min(S.inv[k],6):1;takeItem(k,n);e.loot={scrip:0,items:{[k]:n}};what=(n>1?n+' ':'')+ITEMS[k].n.toLowerCase();}}
   if(what){log(`A raider grabbed ${what} and ran! Chase him down to get it back.`);e.flee=14;e.thief=true;sfx('swing');}
   hurtPlayer(4,0);hud();}
@@ -869,19 +884,41 @@ function hurtEnemy(e,dmg,at){
     log(got.length?'Coyote down. Took '+got.join(' and ')+'.':'Coyote down.');hud();respawnQ.push({type:'c',home:e.home,t:150});}
 }
 function killX(e){if(e.dead)return;e.dead=1;rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
-  burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);respawnQ.push({type:'x',home:e.home,t:300});}
+  burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.home,t:300});}
 let warnedKnife=false;
 const ATK=.6,STRIKE=.3;
 function knife(){
   if(P.atk>0||P.climb||P.cd2>0)return;P.atk=ATK;P.cd2=.7;P.hitAt=STRIKE;
 }
 function knifeHit(){sfx('swing');
+  for(const e of ENEMIES)if(e.tongue&&e.tongue.latched){breakTongue(e,'crowbar');return;}
   const fx=Math.sin(P.facing),fz=Math.cos(P.facing);
   for(const e of ENEMIES){if(e.dead||e.under)continue;const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz);
     if(d>2.3+e.r||Math.abs(e.pos.y-P.pos.y)>1.2||(dx*fx+dz*fz)/(d||1)<.25)continue;
-    if(e.type==='x'){e.stun=1.3;e.pos.x+=dx/d*1.6;e.pos.z+=dz/d*1.6;sfx('hit');if(!warnedKnife){warnedKnife=true;log('The crowbar only staggers it.');}}
+    if(e.type==='x'){if(e.tongue)breakTongue(e,'crowbar');e.stun=1.3;e.pos.x+=dx/d*1.6;e.pos.z+=dz/d*1.6;sfx('hit');if(!warnedKnife){warnedKnife=true;log('The crowbar only staggers it.');}}
     else{hurtEnemy(e,15);e.stun=Math.max(e.stun,.35);e.pos.x+=dx/d*.8;e.pos.z+=dz/d*.8;}}
 }
+// Xathrax tongue: a probe that latches on and drains Paco until it is broken
+const tongueMat=new THREE.MeshToonMaterial({color:0xd04a7a,gradientMap:ramp});
+function tongueStart(e){e.tongue={t:0,latched:false,mesh:new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,1,6),tongueMat),tip:new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),tongueMat)};
+  scene.add(e.tongue.mesh,e.tongue.tip);sfx('shriek');}
+function breakTongue(e,how){const T=e.tongue;if(!T)return;scene.remove(T.mesh,T.tip);
+  if(T.latched){burst(T.tip.position.clone(),0xd04a7a,12,3,.6,.07,2);sfx('hit');log(how==='crowbar'?'You smashed the tongue off!':how==='shot'?'You shot it loose!':'It let go!');rumble(.4,.8,200);}
+  e.tongue=null;e.tcd=6;e.stun=Math.max(e.stun,1);e.upT=Math.max(e.upT||0,99);}
+const headPos=new THREE.Vector3();
+function updateTongue(e,dt){const T=e.tongue;if(!T)return;T.t+=dt;
+  e.mdl.head.getWorldPosition(headPos);const tgt=P.pos.clone().setY(P.pos.y+1.2);
+  const reach=Math.min(1,T.t/.3),dist=headPos.distanceTo(tgt);
+  if(!T.latched&&T.t>=.3){if(dist<9.5&&!inSettle(P.pos)){T.latched=true;log('A tongue has you! Hit it with the crowbar or shoot it!');rumble(1,1,400);}else{breakTongue(e,'miss');return;}}
+  const end=headPos.clone().lerp(tgt,reach);const mid=headPos.clone().add(end).multiplyScalar(.5);const L=headPos.distanceTo(end);
+  T.mesh.position.copy(mid);T.mesh.scale.set(1+Math.sin(T.t*30)*.15,Math.max(.01,L),1);T.mesh.lookAt(end);T.mesh.rotateX(Math.PI/2);T.tip.position.copy(end);
+  if(T.latched){S.hp-=dt*7;S.inf+=dt*3;pup.flashT=.1;if(Math.random()<dt*3)rumble(.3,.5,120);
+    if(Math.random()<dt*2)hud();if(S.hp<=0||S.inf>=100){breakTongue(e,'');gameOver(S.inf>=100?'turned':'down');}
+    if(T.t>5){breakTongue(e,'');log('It let go... for now.');}}
+}
+const LIGHTS=()=>[...FIRES,...(FIRE?[FIRE]:[])];
+const nearFire=(p,r=14)=>LIGHTS().some(f=>f.distanceTo(p)<r);
+const isNight=()=>S.dayT<.24||S.dayT>.76;
 function hurtPlayer(dmg,inf){
   if(S.dead||P.inv>0)return;rumble(.8,.4,180);S.hp-=dmg;S.inf+=inf;P.inv=.5;pup.flashT=.25;sfx('hurt');
   $('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,180);
@@ -892,7 +929,7 @@ function gameOver(why){S.dead=true;closeWatch();if(document.pointerLockElement)d
   $('overT').textContent=why==='turned'?'Paco has turned':why==='starved'?'Paco starved':'Paco is down';
   $('overS').textContent=why==='turned'?'The infection took over. Purge tonics keep it in check.':why==='starved'?'Food is scarce. Save some for the road.':'The wasteland won this round.';
   $('over').style.display='grid';}
-$('again').onclick=()=>{Object.assign(S,START());P.pos.copy(SPAWN);P.vy=0;P.climb=null;camYaw=0;if(DOG){DOG.pos.copy(MARK.NPC_Jessie[0]);}ENEMIES.forEach(e=>{if(e.type==='x'&&!e.dead){e.under=true;e.mdl.g.visible=false;e.blob.visible=false;e.pos.copy(e.home);e.hp=100;}});PILES.forEach(p=>{p.ready=true;p.spark.visible=true;});
+$('again').onclick=()=>{Object.assign(S,START());P.pos.set(-10,0,736);P.vy=0;P.climb=null;camYaw=0;if(DOG){DOG.pos.copy(MARK.NPC_Jessie[0]);}ENEMIES.forEach(e=>{if(e.type==='x'&&!e.dead){e.under=true;e.mdl.g.visible=false;e.blob.visible=false;e.pos.copy(e.home);e.hp=100;}});PILES.forEach(p=>{p.ready=true;p.spark.visible=true;});
   MERCH.forEach(m=>{for(const k in m.sell)m.sell[k].n=m.sell[k].max;});$('over').style.display='none';hud();};
 
 // ---------- interaction ----------
@@ -901,6 +938,7 @@ const atShore=()=>P.pos.z>SHORE-7;
 function use(){
   if(S.dead)return;
   if(near?.type==='merch'){merchTalk(near.m);return;}
+  if(near?.type==='fire'){fireMenu();return;}
   if(near?.type==='plant'){const p=near.p,inf=PLANTINFO[p.k];const n=inf.get[0]+Math.floor(Math.random()*(inf.get[1]-inf.get[0]+1));
     if(!addItem(p.k,n)){log('Your bag is too heavy.');return;}p.ready=false;p.t=240;setPlant(p,false);sfx('pick');log(`Picked ${n} ${inf.n}.`);hud();return;}
   if(near?.type==='npc'){talk(near.who);return;}
@@ -908,7 +946,7 @@ function use(){
   if(near?.type==='sea'){const n=S.inv.vial||0;S.tank=100;S.tankType='sea';if(n){takeItem('vial',n);S.inv.flask=(S.inv.flask||0)+n;}sfx('fill');burst(P.pos.clone().setY(.3),0x9fe3ff,14,3,.8,.08,2);
     log('Soaker filled with sea water.'+(n?` ${n} vial${n>1?'s':''} filled too.`:''));if(!S.seaFilled){S.seaFilled=true;setTimeout(()=>log('Now head up the canyon to the Valley. The radio tower parts are out there.'),1800);}hud();return;}
   if(near?.type==='fresh'){if(S.tankType==='sea'&&S.tank>5){log('Your soaker still holds sea water. Use it up first.');return;}S.tank=100;S.tankType='fresh';sfx('fill');log('Soaker filled with fresh water.');hud();return;}
-  if(near?.type==='pile'&&near.p.drop){const pl=near.p;const got=[];if(pl.scrip){S.scrip+=pl.scrip;got.push(pl.scrip+' scrip');}
+  if(near?.type==='pile'&&near.p.drop){const pl=near.p;const got=[];if(pl.scrip){S.scrip+=pl.scrip;got.push(pl.scrip+' beach glass');}
     for(const [k,n] of Object.entries(pl.items||{})){if(ITEMS[k].weapon){S.hasPistol=true;got.push('an old pistol');setTimeout(()=>log('Press 3 or Q to switch to the pistol. You need rounds for it.'),1200);continue;}
       if(ITEMS[k].recipe){if(!S.recipes.includes(ITEMS[k].recipe)){S.recipes.push(ITEMS[k].recipe);got.push(ITEMS[k].n);}continue;}
       if(addItem(k,n))got.push((n>1?n+' ':'')+ITEMS[k].n);}
@@ -934,6 +972,17 @@ function openMenu(who,text,choices){talkMenu={choices,i:0};$('talk').style.displ
 function menuFocus(i){if(!talkMenu)return;const b=[...$('talkMenu').children];talkMenu.i=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('focus',k===talkMenu.i));}
 function menuPick(i){if(!talkMenu)return;const c=talkMenu.choices[i];if(!c)return;closeMenu();$('talk').style.display='none';sfx('beep');c.f();}
 $('talkMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(b){e.stopPropagation();menuPick(+b.dataset.c);}});
+function fireMenu(){const raw=S.inv.meat||0;const ch=[];
+  if(raw)ch.push({t:`Cook coyote meat (${raw})`,f:()=>{takeItem('meat',raw);S.inv.cooked=(S.inv.cooked||0)+raw;sfx('fill');log(`Cooked ${raw} meat.`);hud();}});
+  ch.push({t:isNight()||S.dayT>.66?'Rest by the fire until morning':'Rest here a while (2 hours)',f:()=>restFire()});
+  ch.push({t:'Leave',f:()=>{}});
+  openMenu('Fire',raw?'The fire is warm. You could cook the meat in your bag, or rest.':'The fire is warm. The Xathrax stay away from the light.',ch);}
+function restFire(){const toMorning=isNight()||S.dayT>.66;const before=S.dayT;
+  if(toMorning){if(S.dayT>.5)S.day++;S.dayT=.27;S.food=Math.max(0,S.food-22);S.hp=Math.min(100,S.hp+40);}
+  else{S.dayT+=2/24;S.food=Math.max(0,S.food-6);S.hp=Math.min(100,S.hp+12);}
+  $('flash').style.background='#000';$('flash').style.opacity=1;setTimeout(()=>{$('flash').style.opacity=0;setTimeout(()=>$('flash').style.background='',400);},700);
+  for(const e of ENEMIES)if(e.type==='x'&&!e.dead&&!e.under){if(e.tongue)breakTongue(e,'');e.under=true;e.mdl.g.visible=false;e.blob.visible=false;}
+  log(toMorning?`You rest by the fire. Morning of day ${S.day}.`:'You rest for a couple of hours.');hud();}
 function rumor(){const L=DIALOG.news[repTier()];return L[Math.floor(Math.random()*L.length)];}
 function merchTalk(m){
   const T=DIALOG[m.key]||{};const back=()=>merchTalk(m);
@@ -1013,7 +1062,7 @@ function renderWatch(){
     B.innerHTML=`<div class="wcols"><div>${bar('HEALTH',S.hp,Math.round(S.hp)+'/100')}${bar('FOOD',S.food,S.food<25?'HUNGRY':Math.round(S.food)+'%')}${bar('INFECTION',S.inf,Math.round(S.inf)+'%')}</div>
     <div><div class="wrow"><span>Pistol rounds</span><span>${S.inv.ammo||0}</span><span></span></div><div class="wrow"><span>Sea water bombs</span><span>${S.inv.flask||0}</span><span></span></div>
     <div class="wrow"><span>Soaker tank</span><span>${Math.round(S.tank)}% ${S.tankType==='sea'?'SEA':'FRESH'}</span><span></span></div><div class="wrow"><span>Empty vials</span><span>${S.inv.vial||0}</span><span></span></div>
-    <div class="wrow"><span>Scrip</span><span>${S.scrip}</span><span></span></div><div class="wrow"><span>Load</span><span>${w}/${MAXLOAD}</span><span></span></div></div></div>`;
+    <div class="wrow"><span>Beach glass</span><span>${S.scrip}</span><span></span></div><div class="wrow"><span>Load</span><span>${w}/${MAXLOAD}</span><span></span></div></div></div>`;
   }else if(wTab==='bag'){
     const e=Object.entries(S.inv);
     B.innerHTML=`<div class="wh">LOAD ${w}/${MAXLOAD}</div>`+(e.length?e.map(([k,n])=>{const i=ITEMS[k];
@@ -1034,7 +1083,7 @@ function renderWatch(){
       const pick=list.length>1?`<div style="margin-bottom:8px">${list.map((x,i)=>`<button data-merch="${i}">${esc(x.name)}</button>`).join(' ')}</div>`:'';
       const buy=Object.entries(m.sell).filter(([k])=>!(ITEMS[k].recipe&&S.recipes.includes(ITEMS[k].recipe))&&!(ITEMS[k].weapon&&S.hasPistol)).map(([k,s])=>{const i=ITEMS[k];const q=i.pack||1;const pr=priceSell(m,k);return `<div class="wrow"><span>${esc(i.n)}${q>1?' ×'+q:''} <small>${s.n} left</small></span><span>${pr}</span><button data-buy="${k}" ${S.scrip<pr||!s.n?'disabled':''}>Buy</button></div>`;}).join('');
       const sell=Object.entries(S.inv).filter(([k])=>!ITEMS[k].quest&&k!=='ammo'&&k!=='flask'&&ITEMS[k].v).map(([k,n])=>`<div class="wrow"><span>${esc(ITEMS[k].n)} ×${n}</span><span>${priceBuy(m,k)}</span><button data-sell="${k}">Sell</button></div>`).join('')||'<div>Nothing to sell.</div>';
-      B.innerHTML=`${pick}<div>${esc(m.name.toUpperCase())}</div><div class="wh">${esc(m.desc)}</div><div class="wh">YOUR SCRIP: ${S.scrip}${repTier()?` · ${repTier()*10}% REPUTATION DISCOUNT`:''}</div><div class="wcols"><div><div class="wh">THEY SELL</div>${buy}</div><div><div class="wh">THEY BUY</div>${sell}</div></div>`;}
+      B.innerHTML=`${pick}<div>${esc(m.name.toUpperCase())}</div><div class="wh">${esc(m.desc)}</div><div class="wh">YOUR BEACH GLASS: ${S.scrip}${repTier()?` · ${repTier()*10}% REPUTATION DISCOUNT`:''}</div><div class="wcols"><div><div class="wh">THEY SELL</div>${buy}</div><div><div class="wh">THEY BUY</div>${sell}</div></div>`;}
   }else if(wTab==='map'){
     B.innerHTML='<canvas id="wmap"></canvas><div class="wh">▲ Paco · T trader · C caravan · ◆ salvage you have seen · contour rings are hills <button data-zoom="1">Zoom</button></div>';drawMap();
   }else{
@@ -1092,7 +1141,7 @@ function watchPress(){const b=watchButtons()[wFocus];if(b){b.click();setTimeout(
 
 // ---------- input ----------
 const K={};let started=false;const MB={l:false};
-const inWorld=()=>started&&!wOpen&&!S.dead&&!talkQ&&!talkMenu;
+const inWorld=()=>started&&!CUT.on&&!wOpen&&!S.dead&&!talkQ&&!talkMenu;
 addEventListener('keydown',e=>{if(!started)return;const k=e.key.toLowerCase();
   if(k==='tab'){e.preventDefault();wOpen?closeWatch():(!S.dead&&openWatch());return;}
   if(k==='escape'&&wOpen){closeWatch();return;}
@@ -1195,6 +1244,7 @@ function pollPad(){
   const b=g.buttons.map((x,i)=>i===6||i===7?x.value>.35||x.pressed:x.pressed||x.value>.5);const pr=i=>b[i]&&!GP.prev[i];
   if(b.some(Boolean)||Math.abs(L[0])+Math.abs(L[1])+Math.abs(Rr[0])+Math.abs(Rr[1])>.05)GP.lastPad=performance.now();
   if(!started){if((pr(0)||pr(9))&&!$('start').disabled)$('start').click();}
+  else if(CUT.on){if(pr(0)||pr(9)||pr(1))endCut();}
   else if(S.dead){if(pr(0))$('again').click();}
   else{
     if(talkQ){if(pr(0)||pr(2))nextLine();}
@@ -1223,20 +1273,140 @@ const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders
 let curPlace=null;
 function placeCheck(){const pl=PLACES.find(q=>q.test(P.pos));if(pl&&pl!==curPlace){curPlace=pl;const el=$('place');el.innerHTML=`${esc(pl.n)}<small>${esc(pl.s)}</small>`;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,3200);}}
 
+// ---------- opening cutscene ----------
+const BASE=new THREE.Vector3(3000,0,3000);
+const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
+{ // the underwater base set and Dr. V (stand-ins)
+  const g=new THREE.Group();g.position.copy(BASE);scene.add(g);
+  const wall=toon(0x2c3e4c,{side:THREE.DoubleSide}),dark=toon(0x1a242c),steel=toon(0x5a6a74);
+  const room=new THREE.Mesh(new THREE.BoxGeometry(9,4,9),wall);room.position.y=2;g.add(room);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(9,.1,9),dark);floor.position.y=.05;g.add(floor);
+  for(const x of[-3,0,3]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,9,8),steel);pipe.rotation.x=Math.PI/2;pipe.position.set(x,3.7,0);g.add(pipe);}
+  const desk=new THREE.Mesh(new THREE.BoxGeometry(3.4,.9,1),steel);desk.position.set(0,.45,-2.6);g.add(desk);
+  for(let i=0;i<3;i++){const sc=new THREE.Mesh(new THREE.PlaneGeometry(.9,.6),new THREE.MeshBasicMaterial({color:[0x40ffb0,0x40c0ff,0xffc040][i]}));sc.position.set(-1.1+i*1.1,1.35,-3.05);g.add(sc);}
+  for(const x of[-2.6,2.6]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.12,8,20),steel);ring.position.set(x,2.1,-4.45);g.add(ring);
+    const win=new THREE.Mesh(new THREE.CircleGeometry(.7,20),new THREE.MeshBasicMaterial({color:0x0a3a5a}));win.position.set(x,2.1,-4.44);g.add(win);}
+  const lamp=new THREE.PointLight(0xbfe0ff,0,14,1.2);lamp.position.set(0,3.3,1);g.add(lamp);CUT.lamp=lamp;
+  const v=new THREE.Group();v.position.set(0,0,-1.4);g.add(v);
+  const coat=new THREE.Mesh(new THREE.ConeGeometry(.5,1.45,10),toon(0xf2f2ee));coat.position.y=.95;v.add(coat);
+  const legs=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,8),toon(0x2a2a30));legs.position.y=.15;v.add(legs);
+  const vh=new THREE.Group();vh.position.y=1.78;v.add(vh);
+  vh.add(new THREE.Mesh(new THREE.SphereGeometry(.23,14,10),toon(0x8a5a3e)));
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.25,14,10,0,Math.PI*2,0,Math.PI*.6),toon(0x1a1210));hair.position.y=.03;hair.rotation.x=-.3;vh.add(hair);
+  const bun=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),toon(0x1a1210));bun.position.set(0,.12,-.2);vh.add(bun);
+  for(const sx of[-1,1]){const gl=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14),toon(0x222222));gl.position.set(sx*.09,.03,.21);vh.add(gl);
+    const ey=new THREE.Mesh(new THREE.SphereGeometry(.025,6,4),new THREE.MeshBasicMaterial({color:0x111111}));ey.position.set(sx*.09,.03,.21);vh.add(ey);}
+  const mic=new THREE.Mesh(new THREE.TorusGeometry(.26,.015,6,16,Math.PI),toon(0x333333));mic.rotation.z=Math.PI;mic.position.y=.05;vh.add(mic);
+  CUT.drV={g:v,head:vh};
+}
+const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),trim=toon(0xc8a040),dk=toon(0x2a3230);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,7,8,16),hull);body.rotation.x=Math.PI/2;g.add(body);
+  const tower=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.4),hull);tower.position.set(0,1.6,.5);g.add(tower);
+  const hatch=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.15,14),trim);hatch.position.set(0,2.45,.5);g.add(hatch);
+  const scope=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.2,6),dk);scope.position.set(.3,2.9,1);g.add(scope);
+  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(1.43,1.43,.4,16),trim);stripe.rotation.x=Math.PI/2;stripe.position.z=-2.5;g.add(stripe);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.position.set(-10,-3,776);g.rotation.y=.15;scene.add(g);return g;})();
+// Dialogue for the opening (draft text, edit freely). shot: sea | climb | base | beach | attack
+const OPENING=[
+  ['sea','','',4.5,'Topanga Beach · Pacific Coast Highway'],
+  ['climb','','',5],
+  ['base','Dr. V','Paco! You bring that sub back here right now!'],
+  ['beach','Paco','No. Somebody has to fix the radio tower, Doc. Somebody has to do it.'],
+  ['base','Dr. V','Not you. You are too valuable to what is left of us.'],
+  ['beach','Paco','Me? I\'m a kid stuck in a tin can full of soldiers. I\'d rather be anywhere else.'],
+  ['base','Dr. V','Look, kid. The Xathrax stick their tongue out like a wormy probe and suck your brains out like a Slurpee.'],
+  ['attack','Dr. V','You can hit the tongue with your crowbar to break it off...'],
+  ['attack','Dr. V','...but they will suck the life right out of you. Literally. Don\'t let them stay connected to you for long.'],
+  ['base','Dr. V','Oh, God. Your dad will kill me when he hears about this.'],
+  ['beach','Paco','You think he\'s alive?'],
+  ['base','Dr. V','He has to be, kid. Every day we scan the airwaves, but our signal isn\'t strong enough to reach Washington.'],
+  ['base','Dr. V','We don\'t even know if there IS a Washington anymore.'],
+  ['beach','Paco','Yeah, yeah. I know.'],
+  ['base','Dr. V','Paco! Listen to me.'],
+  ['beach','Paco','Okay, okay, Doc. Shoot.'],
+  ['base','Dr. V','The sub\'s gear will get you started, but it won\'t last forever. Connect with the locals. Trade with the caravans.'],
+  ['base','Dr. V','There\'s a bag of beach glass in the sub. That\'s what passes for money out there now.'],
+  ['beach','Dr. V','Pick the local plants. Cook meat in the fires the locals keep burning. The fires keep the Xathrax away.'],
+  ['beach','Dr. V','They hate light, so travel by day. They come up out of the ground to grab you, but they can\'t stay up long.'],
+  ['base','Dr. V','At night there will be a lot more of them. Find somewhere safe to bunk down before dark.'],
+  ['beach','Paco','Got it, Doc. Paco out.']];
+function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>({shot,who,text,cap,dur:dur||Math.max(2.6,text.length*.062)}));
+  document.body.classList.add('cineon');$('cine').style.display='block';
+  P.pos.set(-10,1.4,772);SUB.position.y=-3;
+  // the doomed merchant on PCH and the Xathrax that takes him
+  const m=makePerson(0x6a4a3a,0x2a6a8a,0x3a2a1a),mule=makeMule(),x=makeXathrax();
+  m.position.set(55,0,698);mule.g.position.set(57.5,0,698);x.g.position.set(24.5,-3,697.5);x.g.visible=false;scene.add(m,mule.g,x.g);
+  CUT.actors={m,mule,x,tongue:null,dead:false};showCutLine();}
+function showCutLine(){const st=CUT.steps[CUT.i];$('subs').innerHTML=st.text?`<b>${esc(st.who)}</b>${esc(st.text)}`:'';$('caption').textContent=st.cap||'';}
+function endCut(){if(!CUT.on)return;CUT.on=false;camera.fov=60;camera.updateProjectionMatrix();document.body.classList.remove('cineon');$('cine').style.display='none';CUT.lamp.intensity=0;
+  const A=CUT.actors;scene.remove(A.x.g);if(A.tongue)scene.remove(A.tongue);
+  A.m.position.set(27,.3,698.5);A.m.rotation.set(0,0,Math.PI/2);A.mule.g.position.set(33,0,697);
+  dropPile(new THREE.Vector3(28.5,0,700.5),{jerky:2,cloth:1,vial:2},8);
+  SUB.position.y=-.6;P.pos.set(-10,0,Math.min(P.pos.z,738));if(P.pos.z>738)P.pos.z=738;P.pos.y=0;P.vy=0;camYaw=0;camPitch=.2;
+  $('cross').style.display='block';if(!isTouch){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch(_){}}
+  hud();placeCheck();log('The sub gave you a pistol, 30 rounds, med kits, food and a bag of beach glass.');setTimeout(()=>log('That merchant\'s pack is still on the highway. Then head north up Topanga Canyon.'),2500);}
+const _lk=new THREE.Vector3();
+function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
+  // Paco's path: climb out of the hatch, wade in, walk up the beach
+  let spd=0,face=Math.PI;
+  if(st.shot==='sea'){SUB.position.y=Math.min(-.6,-3+CUT.t*.6);if(Math.random()<dt*20)burst(new THREE.Vector3(-10+(Math.random()-.5)*6,0,776+(Math.random()-.5)*8),0xe8f6ff,1,1,1,.2,1,-2);P.pos.set(-10,-5,772);}
+  else if(st.shot==='climb'){SUB.position.y=-.6;const k=CUT.t/st.dur;if(k<.25){P.pos.set(-10,1.8*(k/.25)+.0,772);}else{P.pos.set(-10,Math.max(0,1.8-(k-.25)*8),772-(k-.25)/.75*30);spd=1;}}
+  else{if(P.pos.z>712){P.pos.z-=dt*1.1;P.pos.y=0;spd=.45;}}
+  if(st.shot==='attack'||CUT.attackT>0)attackEvent(dt);
+  // cameras
+  CUT.lamp.intensity=st.shot==='base'?3.2:0;const fov=st.shot==='attack'?15:60;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
+  if(st.shot==='sea'){camera.position.set(-3,1.6,757);camera.lookAt(-10,.5,776);}
+  else if(st.shot==='climb'){camera.position.set(P.pos.x+4.5,2.2,P.pos.z-3.5);camera.lookAt(P.pos.x,P.pos.y+1.2,P.pos.z);}
+  else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*.15;camera.position.set(BASE.x+.6+w,BASE.y+1.75,BASE.z+1.3);camera.lookAt(BASE.x,BASE.y+1.72,BASE.z-1.4);
+    CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
+  else if(st.shot==='attack'){const tx=27,tz=698,dx=tx-P.pos.x,dz=tz-P.pos.z,dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl;camera.position.set(P.pos.x-ux*2.6-uz*1.4,3.4,P.pos.z-uz*2.6+ux*1.4);camera.lookAt(tx,1.2,tz);face=Math.atan2(dx,dz);spd=0;}
+  else{camera.position.set(P.pos.x+2.4,1.9,P.pos.z-3.4);camera.lookAt(P.pos.x,P.pos.y+1.35,P.pos.z);}
+  pup.obj.position.copy(P.pos);pup.obj.visible=P.pos.y>-1;pup.update(dt,{speed:spd,facing:face,attack:0,throwT:0,shotT:0,climb:st.shot==='climb'&&CUT.t<st.dur*.25,air:false,camPos:camera.position,pos:P.pos});
+  pBlob.position.set(P.pos.x,.04,P.pos.z);
+  if(CUT.t>=st.dur){CUT.i++;CUT.t=0;if(CUT.i>=CUT.steps.length)endCut();else showCutLine();}}
+function attackEvent(dt){const A=CUT.actors;CUT.attackT+=dt;const T=CUT.attackT;
+  if(!A.dead){const mx=Math.max(27,55-T*7);A.m.position.x=mx;A.m.rotation.y=-Math.PI/2;A.mule.g.position.x=mx+2.4;A.mule.g.rotation.y=-Math.PI/2;
+    A.m.position.y=Math.abs(Math.sin(T*6))*.05;A.mule.legs.forEach((L,j)=>L.rotation.x=(j%3===0?1:-1)*Math.sin(T*6)*.5);}
+  if(T>2.2&&T<9){A.x.g.visible=true;A.x.g.position.y=Math.min(0,-3+(T-2.2)*3);A.x.g.lookAt(A.m.position.x,0,698);
+    if(T<2.4&&!A.burst){A.burst=1;burst(new THREE.Vector3(24.5,.3,697.5),0x7a5a3a,24,6,1,.2,5,-10);}}
+  if(T>3.4&&T<6.2){if(!A.tongue){A.tongue=new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,1,6),tongueMat);scene.add(A.tongue);}
+    A.x.head.getWorldPosition(headPos);const tgt=A.m.position.clone().setY(1.7);const k=Math.min(1,(T-3.4)/.3);const end=headPos.clone().lerp(tgt,k);
+    A.tongue.position.copy(headPos).add(end).multiplyScalar(.5);A.tongue.scale.set(1,Math.max(.01,headPos.distanceTo(end)),1);A.tongue.lookAt(end);A.tongue.rotateX(Math.PI/2);}
+  if(T>5.4&&!A.dead){A.dead=true;}
+  if(A.dead){A.m.rotation.z=Math.min(Math.PI/2,(T-5.4)*2.5);A.m.position.y=Math.min(.3,(T-5.4)*.3);}
+  if(T>6.2&&A.tongue){scene.remove(A.tongue);A.tongue=null;}
+  if(T>6.6&&T<9){A.x.g.position.y=-(T-6.6)*1.4;if(Math.random()<dt*20)burst(new THREE.Vector3(24.5,.2,697.5),0x7a5a3a,1,2,.6,.12,1.5,-6);}
+  if(T>=9){A.x.g.visible=false;}}
+$('cine').addEventListener('pointerdown',()=>endCut());$('cine').style.pointerEvents='auto';
+addEventListener('keydown',e=>{if(CUT.on&&(e.key==='Escape'||e.key===' '||e.key==='Enter'||e.key.toLowerCase()==='e')){e.preventDefault();endCut();}},true);
+
 // ---------- start ----------
 $('start').disabled=false;$('start').textContent='Start';
 $('start').onclick=()=>{started=true;$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
-  $('cross').style.display='block';if(!isTouch){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch(_){}}
-  camYaw=0;hud();placeCheck();log('Your soaker is full of fresh water from the bunker tap. Head north up the canyon road.');setTimeout(()=>log('Keep your eyes on the ground. Xathrax dig.'),3000);};
+  startCut();};
 hud();
 
 // ---------- loop ----------
 const clock=new THREE.Clock();const tmp=new THREE.Vector3();
-let targetE=null,hungerWarn=false;
+let targetE=null,hungerWarn=false,nightT=10;
+const NIGHTFOG=new THREE.Color(0x0c1018),DAYFOG=new THREE.Color(0xd8b48a),DUSKFOG=new THREE.Color(0xc0705a);
+const pacoLight=new THREE.PointLight(0xfff0d0,0,12,1.6);scene.add(pacoLight);
+const fireLights=[new THREE.PointLight(0xff9a40,0,16,1.5),new THREE.PointLight(0xff9a40,0,16,1.5)];fireLights.forEach(l=>scene.add(l));
+function lighting(t){const a=(S.dayT-.25)*Math.PI*2,el=Math.sin(a);const day=Math.max(0,Math.min(1,el*2.2+.35));
+  scene.userData.sky.material.uniforms.day.value=Math.max(0,Math.min(1,el+.3));
+  const sd=new THREE.Vector3(Math.cos(a)*.6,Math.max(.08,el),-.8).normalize();SUNDIR.copy(sd);scene.userData.sky.material.uniforms.sun.value.copy(sd);
+  sun.intensity=2.4*Math.max(0,Math.min(1,el*3));sun.color.setHSL(.09,.6,.5+.4*Math.min(1,Math.max(0,el*2)));
+  hemi.intensity=.18+1.07*day;hemi.color.setHex(day>.3?0xffe2bd:0x8aa0d0);
+  const dusk=Math.max(0,1-Math.abs(el)*4);scene.fog.color.copy(NIGHTFOG).lerp(DAYFOG,day).lerp(DUSKFOG,dusk*.5);
+  pacoLight.intensity=day<.5?1.6*(1-day*2):0;pacoLight.position.set(P.pos.x,P.pos.y+2.2,P.pos.z);
+  const fs=LIGHTS().map(f=>[f,f.distanceTo(P.pos)]).sort((x,y)=>x[1]-y[1]);
+  fireLights.forEach((l,i)=>{const f=fs[i];if(f&&f[1]<70){l.position.copy(f[0]).setY(1.1);l.intensity=(2+Math.sin(t*13+i)*.4)*(.4+.6*(1-day));}else l.intensity=0;});
+  const h=Math.floor(S.dayT*24),m=Math.floor((S.dayT*24-h)*60/6)*6;$('clock').textContent=`Day ${S.day} · ${((h+11)%12)+1}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}${isNight()?' · night':''}`;}
 function frame(){
   const dt=Math.min(clock.getDelta(),.05);const t=performance.now()/1000;
   waterMat.uniforms.t.value=t;
   const pad=pollPad();
+  if(CUT.on){waterMat.uniforms.t.value=t;cutFrame(dt,t);lighting(t);scene.userData.sky.position.copy(camera.position);stepParts(dt);renderer.render(scene,camera);requestAnimationFrame(frame);return;}
   window.__gameRunning=true;
   if(!started&&Math.floor(t*4)!==Math.floor((t-dt)*4)){const g=GP.pad;let txt;
     if(GP.blocked)txt='Controller status: blocked by this browser view.';
@@ -1256,7 +1426,13 @@ function frame(){
     if(MB.l||pad?.fire){shoot();spray(dt);if(S.weapon==='crowbar')knife();}
   }
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;}
-  if(started&&!S.dead){S.food=Math.max(0,S.food-dt*(run&&il>.1?.28:.18));
+  if(started&&!S.dead&&!CUT.on){const pt=S.dayT;S.dayT+=dt/600;if(S.dayT>=1){S.dayT-=1;S.day++;}
+    if(pt<.72&&S.dayT>=.72)log('The sun is going down. Find a fire or a settlement before dark.');
+    if(pt<.77&&S.dayT>=.77)log('Night. The Xathrax are coming up all over.');
+    if(pt<.25&&S.dayT>=.25)log('Morning. The diggers are going back down.');
+    nightT-=dt;if(isNight()&&nightT<=0&&!inSettle(P.pos)&&!nearFire(P.pos,20)){nightT=22+Math.random()*12;
+      if(ENEMIES.filter(e=>e.type==='x'&&!e.dead&&e.pos.distanceTo(P.pos)<60).length<3){const a=Math.random()*6.28;const e=spawn('x',new THREE.Vector3(P.pos.x+Math.cos(a)*26,0,P.pos.z+Math.sin(a)*26));e.temp=true;}}}
+  if(started&&!S.dead&&!CUT.on){S.food=Math.max(0,S.food-dt*(run&&il>.1?.28:.18));
     if(S.food<25&&!hungerWarn){hungerWarn=true;log('Paco is hungry. Eat something from your bag.');}if(S.food>35)hungerWarn=false;
     if(S.food<=0){S.hp-=dt*.6;if(S.hp<=0)gameOver('starved');}
     if(Math.floor(t*2)!==Math.floor((t-dt)*2)){hud();placeCheck();}}
@@ -1271,7 +1447,7 @@ function frame(){
     if(P.pos.y>=L.top){P.pos.y=L.top;P.pos.x=L.x-L.ox*.9;P.pos.z=L.z-L.oz*.9;P.climb=null;P.ground=true;}
     else if(P.pos.y<=0){P.pos.y=0;P.climb=null;P.ground=true;}}
   else{
-    const busy=P.atk>0||P.thr>0;const wade=P.pos.z>SHORE?.55:1;spd=(run?7.4:4.4)*(busy?.5:1)*wade*Math.min(1,il);
+    const busy=P.atk>0||P.thr>0;const wade=P.pos.z>SHORE?.55:1;const held=ENEMIES.some(e=>e.tongue&&e.tongue.latched)?.3:1;spd=(run?7.4:4.4)*(busy?.5:1)*wade*held*Math.min(1,il);
     const mx=fwx*iy+rtx*ix,mz=fwz*iy+rtz*ix,ml=Math.hypot(mx,mz);
     if(ml>.05){P.pos.x+=mx/ml*spd*dt;P.pos.z+=mz/ml*spd*dt;}
     pushOut(P.pos,.42,P.pos.y,1.6);
@@ -1298,7 +1474,7 @@ function frame(){
   pBlob.position.set(P.pos.x,groundAt(P.pos.x,P.pos.z,P.pos.y)+.04,P.pos.z);pBlob.visible=!P.climb&&P.pos.z<SHORE;
   if(spd>.1&&P.ground&&Math.random()<dt*(run?14:6))burst(P.pos.clone().setY(P.pos.y+.1),P.pos.z>SHORE?0xd8f0f4:0xcaa77c,1,1,.6,.08,.6,1.2);
   sun.position.copy(P.pos).addScaledVector(SUNDIR,120);sun.target.position.copy(P.pos);
-  scene.userData.sky.position.copy(camera.position);dust.position.set(Math.round(P.pos.x/60)*60,0,Math.round(P.pos.z/60)*60);
+  lighting(t);scene.userData.sky.position.copy(camera.position);dust.position.set(Math.round(P.pos.x/60)*60,0,Math.round(P.pos.z/60)*60);
   // enemies
   targetE=null;let tdist=1e9;
   for(let i=ENEMIES.length-1;i>=0;i--){const e=ENEMIES[i],M=e.mdl;
@@ -1307,15 +1483,18 @@ function frame(){
       if(e.dead>(e.type==='x'?2.8:6)){scene.remove(M.g,e.blob);ENEMIES.splice(i,1);}continue;}
     const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,d=Math.hypot(dx,dz),high=P.pos.y>1.4;
     if(e.under){ // digging underground toward the player
-      if(started&&!S.dead&&d<34&&e.flee<=0&&!inSettle(P.pos)){const sp2=d>12?5.5:3.2;e.pos.x+=dx/d*sp2*dt;e.pos.z+=dz/d*sp2*dt;
+      if(started&&!S.dead&&!CUT.on&&d<(isNight()?34:24)&&e.flee<=0&&!inSettle(P.pos)&&!nearFire(P.pos)){const sp2=d>12?5.5:3.2;e.pos.x+=dx/d*sp2*dt;e.pos.z+=dz/d*sp2*dt;
         if(Math.random()<dt*3)burst(e.pos.clone().setY(.05),0x8a6a48,1,.6,.6,.12,.4,-3);
-        if(d<5.5&&!high){e.under=false;e.rise=1;M.g.visible=true;e.blob.visible=true;e.seen=true;e.face=Math.atan2(dx,dz);e.cd=.8;
+        if(d<7&&!high){e.under=false;e.rise=1;e.upT=0;e.tcd=1.2;M.g.visible=true;e.blob.visible=true;e.seen=true;e.face=Math.atan2(dx,dz);e.cd=.8;
           burst(e.pos.clone().setY(.2),0x7a5a3a,26,6,1,.18,5,-10);sfx('shriek');sfx('rumble');log('A Xathrax bursts out of the ground!');}}
       else{e.flee=Math.max(0,e.flee-dt);e.wt-=dt;if(e.wt<=0){e.wt=3+Math.random()*5;const a=Math.random()*6.28;e.wander.set(e.home.x+Math.cos(a)*10,0,e.home.z+Math.sin(a)*10);}
         const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){e.pos.x+=wx/wl*2*dt;e.pos.z+=wz/wl*2*dt;}}
       pushOut(e.pos,e.r,0,1.5);continue;}
+    if(e.type==='x'){updateTongue(e,dt);e.upT=(e.upT||0)+dt;e.tcd=(e.tcd||0)-dt;
+      if(!e.diving&&!e.tongue&&(e.upT>(isNight()?16:9)||nearFire(e.pos,10))){e.diving=1;}
+      if(!e.diving&&!e.tongue&&e.tcd<=0&&e.stun<=0&&e.rise<=.2&&d<8.5&&!high&&!inSettle(P.pos))tongueStart(e);}
     if(e.type==='x'&&e.flee>0){e.flee-=dt;if(e.flee<1.6&&!e.diving){e.diving=1;}}
-    if(e.type==='x'&&e.diving){e.diving+=dt;M.g.position.y=-(e.diving-1)*2.4;if(Math.random()<dt*20)burst(e.pos.clone().setY(.2),0x7a5a3a,1,2,.6,.12,1.5,-6);
+    if(e.type==='x'&&e.diving){if(e.tongue)breakTongue(e,'');e.diving+=dt;M.g.position.y=-(e.diving-1)*2.4;if(Math.random()<dt*20)burst(e.pos.clone().setY(.2),0x7a5a3a,1,2,.6,.12,1.5,-6);
       if(e.diving>2.1){e.diving=0;e.under=true;e.flee=6;M.g.visible=false;e.blob.visible=false;M.g.position.y=0;log('It dug back underground.');}continue;}
     if(e.type==='x'&&e.rise>0){e.rise=Math.max(0,e.rise-dt*1.4);}
     if(e.type==='x'&&d>48&&!e.under){e.under=true;M.g.visible=false;e.blob.visible=false;continue;}
@@ -1341,7 +1520,8 @@ function frame(){
       if(!e.seen){e.seen=true;sfx(e.type==='x'?'shriek':'growl');if(e.type==='x')log('A Xathrax has spotted you!');}
       e.face=Math.atan2(dx,dz);
       if(d>1.35+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed*(high&&d<3?0:1);}
-      e.cd-=dt;if(!high&&d<1.6+e.r&&e.cd<=0){e.cd=e.type==='x'?1.4:1.1;e.lunge=.3;hurtPlayer(e.type==='x'?14:8,e.type==='x'?13:0);}
+      e.cd-=dt;if(e.type!=='x'&&!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.1;e.lunge=.3;hurtPlayer(8,0);}
+      if(e.type==='x'&&(e.tongue||d<3.5)){mvx=0;mvz=0;sp=0;}
     }else{
       e.seen=d<e.aggro*1.3&&e.seen;e.wt-=dt;
       if(e.wt<=0){e.wt=2+Math.random()*4;const a=Math.random()*6.28,r=Math.random()*7;e.wander.set(e.home.x+Math.cos(a)*r,0,e.home.z+Math.sin(a)*r);}
@@ -1367,7 +1547,8 @@ function frame(){
     st.g.position.set(st.pos.x,st.wait>0?0:Math.abs(Math.sin(st.ph))*.05,st.pos.z);st.b.position.set(st.pos.x,.04,st.pos.z);}
   for(const fp of FIRES)if(fp.distanceTo(P.pos)<80&&Math.random()<dt*10)burst(fp.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);if(fireLight){fireLight.intensity=2.4+Math.sin(t*13)*.5+Math.sin(t*7.3)*.4;if(Math.random()<dt*12&&FIRE.distanceTo(P.pos)<80)burst(FIRE.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);}
   if(started)drawRadar(t);
-  for(let i=respawnQ.length-1;i>=0;i--){const r=respawnQ[i];r.t-=dt;if(r.t<=0&&r.home.distanceTo(P.pos)>40){spawn(r.type,r.home);respawnQ.splice(i,1);}}
+  if(!isNight())for(let i=ENEMIES.length-1;i>=0;i--){const e=ENEMIES[i];if(e.temp&&e.under&&e.pos.distanceTo(P.pos)>40){scene.remove(e.mdl.g,e.blob);ENEMIES.splice(i,1);}}
+  for(let i=respawnQ.length-1;i>=0;i--){const r=respawnQ[i];if(r.temp)continue;r.t-=dt;if(r.t<=0&&r.home.distanceTo(P.pos)>40){spawn(r.type,r.home);respawnQ.splice(i,1);}}
   if(targetE){$('target').style.display='block';$('tname').textContent=targetE.name+(targetE.type==='x'?(S.knowsSea?'  ·  sea water only':'  ·  hates water'):'');$('thp').style.width=Math.max(0,targetE.hp/targetE.max*100)+'%';$('thp').style.background=targetE.type==='x'?'#7a4a9a':'var(--hp)';}
   else $('target').style.display='none';
   // caravans
@@ -1403,6 +1584,7 @@ function frame(){
       const dd=Math.abs(p.x-P.pos.x)+Math.abs(p.z-P.pos.z);if(dd<bd*1.5){const d2=Math.hypot(p.x-P.pos.x,p.z-P.pos.z);if(d2<bd){bd=d2;best=p;}}}
     if(best&&!near){near={type:'plant',p:best};}
     if(best){if(!plantSpark.parent)scene.add(plantSpark);plantSpark.visible=true;plantSpark.position.set(best.x,1.2+Math.sin(t*4)*.1,best.z);plantSpark.rotation.y+=dt*3;}else plantSpark.visible=false;}
+  if(!near)for(const fp of LIGHTS())if(fp.distanceTo(P.pos)<2.8){near={type:'fire'};break;}
   for(const st of SETTLERS){if(st.pos.distanceTo(P.pos)<2.6){near={type:'settler',st};break;}}
   for(const n of NPCS){if((n.who==='jessie'&&S.hasJessie))continue;if(n.pos.distanceTo(P.pos)<3.2){near={type:'npc',who:n.who,name:n.name};break;}}
   if(!near)for(const w of (MARK.FreshWater||[]))if(w.distanceTo(P.pos)<2.6){near={type:'fresh'};break;}
@@ -1410,7 +1592,7 @@ function frame(){
   $('log').style.visibility=(talkQ||talkMenu)?'hidden':'';
   const pr=$('prompt');const key=isTouch&&!padMode()?'Use':(padMode()?'X':'E');
   if(inWorld()&&(near||(ladderNear&&!P.climb))){pr.style.display='block';
-    pr.innerHTML=near?`<b>${key}</b>  ${near.type==='merch'?'Talk to the '+esc(near.m.name.toLowerCase()):near.type==='npc'?'Talk to '+esc(near.name):near.type==='settler'?'Talk to the settler':near.type==='plant'?'Pick '+PLANTINFO[near.p.k].n:near.type==='pile'&&near.p.drop?'Search the raider\'s sack':near.type==='sea'?'Fill the soaker with sea water':near.type==='fresh'?'Fill the soaker with fresh water':'Search salvage'}`:`<b>${isTouch?'Stick':'W / S'}</b>  Climb ladder`;}
+    pr.innerHTML=near?`<b>${key}</b>  ${near.type==='merch'?'Talk to the '+esc(near.m.name.toLowerCase()):near.type==='npc'?'Talk to '+esc(near.name):near.type==='fire'?'Use the fire (cook, rest)':near.type==='settler'?'Talk to the settler':near.type==='plant'?'Pick '+PLANTINFO[near.p.k].n:near.type==='pile'&&near.p.drop?'Search the raider\'s sack':near.type==='sea'?'Fill the soaker with sea water':near.type==='fresh'?'Fill the soaker with fresh water':'Search salvage'}`:`<b>${isTouch?'Stick':'W / S'}</b>  Climb ladder`;}
   else pr.style.display='none';
   $('lockhint').style.display=(!isTouch&&!padMode()&&inWorld()&&!document.pointerLockElement)?'block':'none';
   $('padhint').style.display=padMode()&&inWorld()?'block':'none';
