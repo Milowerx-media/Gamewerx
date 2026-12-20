@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v4.5</div>
+<div id="verTag" class="ver">v4.7</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -69,6 +69,8 @@ body.touch #title #bar{order:-2;width:60%}
 <div id="setp"><div class="sbox"><div class="shd">Settings<button id="setx">X</button></div>
 <div class="row"><span>View</span><div class="opts" data-k="view"><button data-v="3">Third person</button><button data-v="1">First person</button></div></div>
 <div class="row"><span>Paco on screen</span><div class="opts" data-k="side"><button data-v="left">Left</button><button data-v="center">Center</button><button data-v="right">Right</button></div></div>
+<div class="row"><span>Look speed</span><div class="opts" data-k="lspd"><button data-v="slow">Slow</button><button data-v="med">Medium</button><button data-v="fast">Fast</button></div></div>
+<div class="row"><span>Right stick up/down</span><div class="opts" data-k="inv"><button data-v="on">Reversed</button><button data-v="off">Normal</button></div></div>
 <div class="row"><span>Music</span><div class="opts" data-k="music"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
 <div class="row"><span>Shadows</span><div class="opts" data-k="shadows"><button data-v="high">High</button><button data-v="low">Low</button><button data-v="off">Off</button></div></div>
 <div class="row"><span>View distance</span><div class="opts" data-k="far"><button data-v="far">Far</button><button data-v="near">Near</button></div></div>
@@ -90,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.5</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.7</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -317,7 +319,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 }
 const hemi=new THREE.HemisphereLight(0xffe2bd,0x6b4f3a,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.4);
-const SET={side:'left',shadows:'high',far:'far'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
+const SET={side:'left',shadows:'high',far:'far',lspd:'slow',inv:'on'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
 function saveSet(){try{localStorage.setItem('xathraxSet',JSON.stringify(SET));}catch(_){}}
 function applyShadows(){const q=SET.shadows;sun.castShadow=q!=='off';const m=q==='high'?2048:1024,e=q==='high'?65:40;
   if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -1500,7 +1502,7 @@ const pup=new Paco3D();scene.add(pup.obj);fetch('paco_anims.json').then(r=>r.jso
     c.hp=mean(c.head);c.bp=/^(idle|walk|run|pistolIdle|pistolWalk|talk|drink|shoot)$/.test(k)?mean(c.body):0;}
   MOCAP.clips=j.clips;}).catch(()=>{});pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
 let camYaw=0,camPitch=.2,camDist=4.2,FP=false,PAUSED=false;
-function pauseGame(on){if(on&&(!started||S.dead))return;PAUSED=on;const pv=document.getElementById('pauseV');if(pv)pv.style.display=on?'grid':'none';if(on){for(const k in K)K[k]=false;try{speechSynthesis.pause();}catch(_){}}else{try{speechSynthesis.resume();}catch(_){}}}
+function pauseGame(on){if(on&&(!started||S.dead))return;PAUSED=on;const pv=document.getElementById('pauseV');if(pv)pv.style.display=on?'grid':'none';if(on){for(const k in K)K[k]=false;try{speechSynthesis.pause();}catch(_){}try{AC&&AC.suspend();}catch(_){}}else{try{speechSynthesis.resume();}catch(_){}try{AC&&AC.resume();}catch(_){}}}
 function toggleCrouch(){if(typeof P==='undefined'||P.climb)return;P.crouch=!P.crouch;const b=document.getElementById('bCrouch');if(b)b.classList.toggle('sel',P.crouch);}
 function toggleView(){FP=!FP;log(FP?'First person view.':'Third person view.');try{localStorage.setItem('xathraxFP',FP?'1':'0');}catch(_){}}
 try{FP=localStorage.getItem('xathraxFP')==='1';}catch(_){}
@@ -2829,7 +2831,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={get LIP(){return LIP;},get VOREC(){return VOREC;},get ENC(){return ENC;},hurtEnemy,P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
+window.__game={get AC(){return AC;},get LIP(){return LIP;},get VOREC(){return VOREC;},get ENC(){return ENC;},hurtEnemy,P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
@@ -2956,6 +2958,9 @@ const OPENING=[   // [shot, who, line, seconds, caption, recorded voice file in 
 const VOREC={raw:{},buf:{},src:null,an:null,data:null};
 OPENING.forEach(o=>{if(o[5])VOREC.raw[o[5]]=fetch('vo/'+o[5]+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);});
 function voDecode(){if(!AC)return;for(const k in VOREC.raw){const pr=VOREC.raw[k];delete VOREC.raw[k];pr.then(a=>a&&AC.decodeAudioData(a)).then(b=>{if(b)VOREC.buf[k]=b;}).catch(()=>{});}}
+// keep the sound running: browsers can leave it suspended or interrupted, so wake it on every touch, click and key
+function audioWake(){try{if(AC&&AC.state!=='running'&&!PAUSED)AC.resume();}catch(_){}}
+['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,()=>{try{if(AC&&AC.state!=='running')AC.resume();}catch(_){}},true));
 function voStop(){try{VOREC.src&&VOREC.src.stop();}catch(_){}VOREC.src=null;}
 // Dr. V's radio tips once you're out on your own (each one only once per save)
 function drv(key,t){S.tips=S.tips||{};if(S.tips[key])return;S.tips[key]=1;const d=document.createElement('div');d.textContent='Dr. V (radio): '+t;d.style.color='#9fe0ff';$('log').appendChild(d);setTimeout(()=>d.remove(),11000);while($('log').children.length>4)$('log').firstChild.remove();}
@@ -3014,8 +3019,8 @@ function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};let 
       const cam=u<list.length?list[u]:list[list.length-2+((u-list.length)%2)];num++;const ed=SHOT_EDITS[num];
       subs.push({num,ed,cam:editCam(cam,ed,shot==='base'?1.93:PACO_EYE),t0:k*dur/n});}
     return {shot,who,text,cap,dur,subs,vo};});
-  try{if(VO.ok){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}
-  document.body.classList.add('cineon');$('cine').style.display='block';
+  if(!OPENING.some(o=>o[5]))try{if(VO.ok){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}
+  audioWake();document.body.classList.add('cineon');$('cine').style.display='block';
   P.pos.set(-10+SEAT.x,-3+SEAT.y,SUBZ+SEAT.z);subPose(-3,0);CUT.jumped=false;
   // the doomed merchant on PCH and the Xathrax that takes him
   const m=makePerson(0x6a4a3a,0x2a6a8a,0x3a2a1a),mule=makeMule(),x=makeXathrax();
@@ -3030,7 +3035,7 @@ function pickVoices(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.
   VO.paco=vs.find(v=>v!==VO.v&&/\bmale|daniel|alex|fred|david|aaron|mark|guy/i.test(v.name))||vs.find(v=>v!==VO.v)||VO.v;}catch(_){}}
 if(VO.ok){pickVoices();speechSynthesis.addEventListener?.('voiceschanged',pickVoices);}
 const LIP={who:'',text:'',char:0,t0:0,cps:15,started:false,ended:true};
-function sayLine(st){try{if(VO.ok)speechSynthesis.cancel();}catch(_){}voStop();
+function sayLine(st){if(!st.vo)try{if(VO.ok)speechSynthesis.cancel();}catch(_){}voStop();audioWake();
   const rb=st.vo&&AC&&VOREC.buf[st.vo];
   if(rb&&st.text){try{const src=AC.createBufferSource();src.buffer=rb;const g=AC.createGain();g.gain.value=1;
     if(!VOREC.an){VOREC.an=AC.createAnalyser();VOREC.an.fftSize=512;VOREC.data=new Float32Array(512);}
@@ -3172,8 +3177,9 @@ function frame(){
       txt=`Controller status: found "${g.id}" · layout ${g.mapping||'non-standard'} · buttons pressed now: ${pressed.join(', ')||'none'} · left stick ${(g.axes[0]||0).toFixed(1)}, ${(g.axes[1]||0).toFixed(1)}`;}
     $('padstat').textContent=txt+' · connect events '+(window.__padInfo?.events||0);}
   if(GP.blocked&&!GP.warned){GP.warned=true;$('padnote').textContent='This view blocks game controllers. Open the game in its own browser tab or as an installed app to use an Xbox controller. Keyboard and mouse work here.';if(started)log('Controllers are blocked in this view. Open the game in its own tab to use one.');}
-  if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*820,GP.ax[3]*dt*520,.0042);
-  if(rstick.id!==null)look(rstick.x*dt*700,rstick.y*dt*420,.0042);
+  const LS={slow:.55,med:.75,fast:1}[SET.lspd]||.55,IV=SET.inv==='on'?-1:1;   // look speed and reversed up/down for the sticks
+  if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*820*LS,IV*GP.ax[3]*dt*520*LS,.0042);
+  if(rstick.id!==null)look(rstick.x*dt*700*LS,IV*rstick.y*dt*420*LS,.0042);
   let ix=0,iy=0,run=false;
   if(inWorld()){
     if(K.a||K.arrowleft)ix-=1;if(K.d||K.arrowright)ix+=1;if(K.w||K.arrowup)iy+=1;if(K.s||K.arrowdown)iy-=1;run=!!K.shift;
