@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v2.8</div>
+<div id="verTag" class="ver">v2.9</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 <div id="pauseV"><div class="pbox"><div class="pt">Paused</div><button id="pRes">Resume</button><button id="pSet">Settings</button><div class="pk">Click, tap or press any key to resume</div></div></div>
@@ -85,7 +85,7 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.8</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.9</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and a crowbar. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -495,16 +495,63 @@ function ambUpdate(night,danger){if(!AMB.on)return;const A=AC,now=A.currentTime;
   if(night>.5&&now>AMB.nextOdd){ambOdd(now+.05);AMB.nextOdd=now+25+Math.random()*40;}}
 // ---------- sound ----------
 let AC=null;
-function sfx(kind){
-  if(!AC)return;const t=AC.currentTime;const o=AC.createGain();o.connect(AC.destination);
-  const noise=(dur,f,q)=>{const b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;s.connect(fl);fl.connect(o);s.start(t);};
-  const tone=(f1,f2,dur,type='sine')=>{const s=AC.createOscillator();s.type=type;s.frequency.setValueAtTime(f1,t);s.frequency.exponentialRampToValueAtTime(f2,t+dur);s.connect(o);s.start(t);s.stop(t+dur);};
-  const env=(v,d)=>{o.gain.setValueAtTime(v,t);o.gain.exponentialRampToValueAtTime(0.001,t+d);};
-  ({swing(){env(.25,.18);noise(.18,1800,1.2);},hit(){env(.4,.15);tone(180,60,.15,'square');},splash(){env(.5,.6);noise(.6,900,.7);},
-    hiss(){env(.35,1.2);noise(1.2,3500,.5);},pick(){env(.25,.25);tone(520,980,.2,'triangle');},hurt(){env(.35,.25);tone(240,90,.25,'sawtooth');},
-    coin(){env(.25,.3);tone(880,1320,.12,'square');},growl(){env(.3,.5);tone(110,70,.5,'sawtooth');},shriek(){env(.25,.6);tone(700,300,.6,'sawtooth');},
-    shot(){env(.55,.22);noise(.22,1200,.4);tone(160,50,.1,'square');},click(){env(.2,.05);tone(1200,900,.04,'square');},jump(){env(.12,.15);tone(300,500,.12,'triangle');},
-    beep(){env(.12,.08);tone(1400,1400,.06,'square');},spray(){env(.12,.15);noise(.15,2600,.6);},bark(){env(.35,.18);tone(520,300,.09,'sawtooth');},rumble(){env(.6,1);noise(1,120,.4);},fill(){env(.3,.9);noise(.9,600,.8);}})[kind]?.();
+// ---------- sound effects: recorded-style sounds built from noise and resonances, with an outdoor echo ----------
+const SND={bank:null,out:null,rev:null};
+function dsp(sr){// tiny DSP kit working on Float32Arrays
+  const N=t=>Math.max(1,Math.round(t*sr));
+  const noise=n=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return a;};
+  const brown=n=>{const a=new Float32Array(n);let v=0;for(let i=0;i<n;i++){v=(v+.02*(Math.random()*2-1))/1.02;a[i]=v*3.5;}return a;};
+  const biq=(a,type,f,q=.707)=>{const w=2*Math.PI*Math.min(f,sr*.45)/sr,c=Math.cos(w),al=Math.sin(w)/(2*q);let b0,b1,b2,a0=1+al,a1=-2*c,a2=1-al;
+    if(type==='lp'){b0=(1-c)/2;b1=1-c;b2=(1-c)/2;}else if(type==='hp'){b0=(1+c)/2;b1=-(1+c);b2=(1+c)/2;}else{b0=al;b1=0;b2=-al;}
+    let x1=0,x2=0,y1=0,y2=0;const o=new Float32Array(a.length);for(let i=0;i<a.length;i++){const x=a[i],y=(b0*x+b1*x1+b2*x2-a1*y1-a2*y2)/a0;x2=x1;x1=x;y2=y1;y1=y;o[i]=y;}return o;};
+  const sweepBP=(a,f0,f1,q)=>{const o=new Float32Array(a.length);let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<a.length;i++){const k=i/a.length,f=f0*Math.pow(f1/f0,k),w=2*Math.PI*f/sr,c=Math.cos(w),al=Math.sin(w)/(2*q);
+      const y=(al*a[i]-al*x2+2*c*y1-(1-al)*y2)/(1+al);x2=x1;x1=a[i];y2=y1;y1=y;o[i]=y;}return o;};
+  const env=(a,atk,dec,curve=1)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]*=t<atk?t/atk:Math.pow(Math.exp(-(t-atk)/dec),curve);}return a;};
+  const mix=(n,...parts)=>{const o=new Float32Array(n);for(const [a,g,off=0] of parts){const s=Math.round(off*sr);for(let i=0;i<a.length&&i+s<n;i++)o[i+s]+=a[i]*g;}return o;};
+  const sine=(n,f0,f1,dec)=>{const a=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const k=i/n,f=f0*Math.pow(f1/f0,k);ph+=2*Math.PI*f/sr;a[i]=Math.sin(ph)*Math.exp(-i/sr/dec);}return a;};
+  const saw=(n,fn,jit=0)=>{const a=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){ph+=fn(i/sr)*(1+jit*(Math.random()-.5))/sr;ph-=Math.floor(ph);a[i]=ph*2-1;}return a;};
+  const sat=(a,d)=>{for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i]*d)/Math.tanh(d);return a;};
+  const norm=(a,p=.9)=>{let m=0;for(const v of a)m=Math.max(m,Math.abs(v));if(m>0)for(let i=0;i<a.length;i++)a[i]*=p/m;return a;};
+  return {N,noise,brown,biq,sweepBP,env,mix,sine,saw,sat,norm};}
+function buildSounds(){const sr=AC.sampleRate,D=dsp(sr),{N,noise,brown,biq,sweepBP,env,mix,sine,saw,sat,norm}=D;
+  const buf=a=>{const b=AC.createBuffer(1,a.length,sr);b.copyToChannel(a,0);return b;};
+  const V=(k,f)=>Array.from({length:k},(_,i)=>buf(norm(f(i))));
+  const formant=(src,fs)=>{let o=new Float32Array(src.length);for(const [f,q,g] of fs){const b=biq(src,'bp',f,q);for(let i=0;i<o.length;i++)o[i]+=b[i]*g;}return o;};
+  const B={};
+  B.shot=V(3,i=>{const n=N(.9),crack=env(biq(noise(N(.03)),'hp',1800),.0005,.004),blast=env(sat(biq(noise(N(.25)),'lp',3200+i*400),3),.001,.045),
+    thump=env(sine(N(.2),110,45,.07),.001,.08),tail=env(biq(brown(N(.8)),'lp',900),.01,.22);return mix(n,[crack,1.4],[blast,.9],[thump,1.1],[tail,.35,.02]);});
+  B.swing=V(3,i=>{const n=N(.32);const w=sweepBP(noise(n),300+i*80,1700+i*200,1.4);for(let k=0;k<n;k++){const t=k/n;w[k]*=Math.sin(Math.PI*Math.pow(t,.7))**2;}return w;});
+  B.hit=V(4,i=>{const n=N(.3);return mix(n,[env(sine(N(.25),85+i*10,40,.06),.001,.07),1],[env(biq(noise(N(.12)),'lp',700+i*150),.001,.025),.9],[env(biq(noise(N(.05)),'bp',2400,2),.0005,.008),.35]);});
+  B.splash=V(3,i=>{const n=N(.9),parts=[[env(biq(noise(N(.5)),'lp',1400),.005,.12),.8]];for(let k=0;k<14;k++)parts.push([env(sine(N(.08),600+Math.random()*1600,1200+Math.random()*1800,.015),.001,.02),.25,Math.random()*.6]);
+    parts.push([env(biq(noise(N(.7)),'bp',3000,.7),.02,.2),.3,.05]);return mix(n,...parts);});
+  B.spray=V(3,i=>{const n=N(.2),a=biq(biq(noise(n),'hp',2200),'lp',7000);for(let k=0;k<n;k++)a[k]*=(.7+.3*Math.sin(k/sr*90+i))*Math.min(1,k/(sr*.02))*Math.min(1,(n-k)/(sr*.04));return a;});
+  B.hiss=V(2,i=>{const n=N(1.3),a=biq(noise(n),'hp',2800);for(let k=0;k<n;k++){a[k]*=(.5+.5*Math.random()**8*3)*Math.min(1,k/(sr*.05))*Math.exp(-k/sr/.7);}return mix(n,[a,1],[env(biq(noise(N(1)),'bp',900,1.5),.05,.4),.4]);});
+  B.pick=V(3,i=>mix(N(.25),[env(biq(noise(N(.2)),'bp',1600+i*300,1.2),.01,.05),1],[env(biq(noise(N(.03)),'bp',4200,3),.0005,.006),.4,.06]));
+  B.coin=V(3,i=>{const n=N(.6),parts=[];for(let k=0;k<3;k++){const off=k*.06+Math.random()*.03;for(const p of[2700,4900,7300,9800])parts.push([env(sine(N(.4),p*(1+i*.04+k*.02),p*(1+i*.04+k*.02),.12-k*.02),.0005,.1),.25,off]);}return mix(n,...parts);});
+  B.click=V(3,i=>mix(N(.08),[env(biq(noise(N(.03)),'bp',3200+i*400,4),.0003,.004),1],[env(biq(noise(N(.03)),'bp',1800,3),.0003,.006),.6,.018]));
+  B.beep=[buf(norm(mix(N(.12),[env(sine(N(.1),1320,1320,1),.003,.03),.6],[env(sine(N(.1),2640,2640,1),.003,.02),.15])))];
+  B.jump=V(3,i=>mix(N(.25),[env(biq(noise(N(.15)),'lp',700),.002,.03),1],[env(biq(noise(N(.2)),'bp',1100,1),.01,.06),.4,.03]));
+  B.step=V(6,i=>mix(N(.2),[env(biq(noise(N(.1)),'lp',500+i*120),.001,.018),1],[env(biq(noise(N(.12)),'bp',2200+i*300,1.4),.002,.025),.35,.01],[env(sine(N(.1),75,50,.03),.001,.03),.5]));
+  B.hurt=V(3,i=>{const n=N(.32),f0=230+i*25,src=saw(n,t=>f0*(1.15-.5*t/.32)+Math.sin(t*40)*4,.02);const v=formant(src,[[650,4,1],[1150,5,.6],[2500,6,.25]]);for(let k=0;k<n;k++)v[k]*=Math.sin(Math.PI*Math.min(1,k/n))**.6;return mix(n,[v,1],[env(biq(noise(N(.05)),'hp',2000),.002,.01),.15]);});
+  B.growl=V(3,i=>{const n=N(.8),src=saw(n,t=>95+i*12+Math.sin(t*30)*8,.25),v=formant(src,[[420,3,1],[900,4,.5],[2000,5,.2]]);for(let k=0;k<n;k++)v[k]*=(.6+.4*Math.abs(Math.sin(k/sr*35)))*Math.sin(Math.PI*k/n)**.5;
+    return mix(n,[v,1],[env(biq(noise(n),'bp',600,1),.1,.3),.25]);});
+  B.shriek=V(3,i=>{const n=N(.9),parts=[];for(let k=0;k<3;k++){const src=saw(n,t=>(780+i*90+k*37)*(1.2-.5*t/.9)+Math.sin(t*(23+k*7))*60,.06);parts.push([formant(src,[[1500,6,1],[2900,7,.6],[4200,8,.3]]),.5]);}
+    const v=mix(n,...parts,[biq(noise(n),'bp',3000,1.5),.3]);for(let k=0;k<n;k++)v[k]*=Math.min(1,k/(sr*.03))*Math.exp(-k/sr/.45);return sat(v,2);});
+  B.bark=V(3,i=>{const n=N(.5),syl=(off,f0)=>{const m=N(.13),src=saw(m,t=>f0*(1.25-.6*t/.13),.04),v=formant(src,[[700,4,1],[1500,6,.7],[2600,7,.3]]);for(let k=0;k<m;k++)v[k]*=Math.sin(Math.PI*k/m)**.5;
+      return [mix(m,[v,1],[env(biq(noise(m),'bp',1200,1),.002,.03),.4]),1,off];};return mix(n,syl(0,430+i*30),...(i?[syl(.17,380+i*20)]:[]));});
+  B.rumble=V(2,i=>{const n=N(1.6),a=biq(brown(n),'lp',140);for(let k=0;k<n;k++)a[k]*=Math.min(1,k/(sr*.15))*Math.exp(-k/sr/.8);const cr=[];for(let k=0;k<25;k++)cr.push([env(biq(noise(N(.04)),'lp',1500),.001,.01),.2,Math.random()*1.2]);return mix(n,[a,1.4],...cr);});
+  B.fill=V(2,i=>{const n=N(.9),a=biq(noise(n),'bp',700,1.2);for(let k=0;k<n;k++){const t=k/sr;a[k]*=(.6+.4*Math.sin(t*28+Math.sin(t*9)*3))*Math.min(1,t/.05)*Math.min(1,(n-k)/(sr*.15));}
+    const g=[];for(let k=0;k<10;k++)g.push([env(sine(N(.06),300+Math.random()*500,500+Math.random()*700,.02),.002,.02),.3,Math.random()*.75]);return mix(n,[a,1],...g);});
+  return B;}
+const SFXV={shot:.9,swing:.45,hit:.8,splash:.7,spray:.35,hiss:.6,pick:.5,coin:.5,click:.4,beep:.25,jump:.4,step:.28,hurt:.6,growl:.7,shriek:.55,bark:.7,rumble:.8,fill:.5};
+function sfx(kind,vol=1){
+  if(!AC)return;try{if(!SND.bank){SND.bank=buildSounds();SND.out=AC.createGain();SND.out.gain.value=.9;SND.out.connect(AC.destination);
+      // outdoor echo: a few early slaps off the canyon walls and a soft tail
+      const sr=AC.sampleRate,L=Math.round(sr*1.2),ir=AC.createBuffer(2,L,sr);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(const [tt,g] of[[.045,.5],[.11,.35],[.19,.22],[.31,.15]]){const k=Math.round((tt+ch*.007)*sr);d[k]+=g;}
+        for(let k=0;k<L;k++)d[k]+=(Math.random()*2-1)*.05*Math.exp(-k/sr/.35)*Math.min(1,k/(sr*.03));}
+      SND.rev=AC.createConvolver();SND.rev.buffer=ir;const rg=AC.createGain();rg.gain.value=.28;SND.rev.connect(rg);rg.connect(SND.out);}
+    const vs=SND.bank[kind];if(!vs)return;const src=AC.createBufferSource();src.buffer=vs[Math.floor(Math.random()*vs.length)];src.playbackRate.value=.93+Math.random()*.14;
+    const g=AC.createGain();g.gain.value=(SFXV[kind]||.5)*vol;src.connect(g);g.connect(SND.out);if(kind!=='beep'&&kind!=='click'&&kind!=='pick')g.connect(SND.rev);src.start();}catch(_){}
 }
 
 // ---------- data ----------
@@ -1003,7 +1050,7 @@ class Paco3D{
     // ---- weapons in the right hand (scaled back down to world size) ----
     const RH=this.arms[1].H;this.weap={};const WS=1/S0;
     const cb=G();add(cb,new THREE.CylinderGeometry(.022,.022,.7,6),M(0x5a5f68),0,-.25,0);const hook=add(cb,new THREE.TorusGeometry(.06,.022,6,8,Math.PI),M(0x5a5f68),.06,-.6,0,false);hook.rotation.z=Math.PI;
-      add(cb,new THREE.CylinderGeometry(.03,.03,.14,6),red,0,.02,0,false);cb.rotation.x=1.2;cb.position.set(0,-.08,.03);cb.scale.setScalar(WS);RH.add(cb);this.weap.crowbar=cb;
+      add(cb,new THREE.CylinderGeometry(.03,.03,.14,6),red,0,.02,0,false);cb.rotation.x=-1.75;cb.position.set(0,-.08,.03);cb.scale.setScalar(WS);RH.add(cb);this.weap.crowbar=cb;
     const sk=G();add(sk,new THREE.BoxGeometry(.12,.12,.5),M(0xff8a1a),0,0,.12);add(sk,new THREE.CylinderGeometry(.09,.09,.2,10).rotateZ(Math.PI/2),M(0x3aa8e8),0,.12,.05);add(sk,new THREE.CylinderGeometry(.03,.03,.12,6).rotateX(Math.PI/2),M(0xffd23c),0,0,.42,false);
       sk.position.set(0,-.09,.06);sk.scale.setScalar(WS);RH.add(sk);this.weap.soaker=sk;
     const pi=G();add(pi,new THREE.BoxGeometry(.06,.08,.26),M(0x3a3c40),0,0,.1);add(pi,new THREE.BoxGeometry(.05,.14,.06),M(0x6a4a30),0,-.08,0,false);pi.position.set(0,-.09,.04);pi.scale.setScalar(WS);RH.add(pi);this.weap.pistol=pi;
@@ -1054,6 +1101,7 @@ class Paco3D{
       L0:this.legs[0].L,K0:this.legs[0].K,B0:this.legs[0].B,L1:this.legs[1].L,K1:this.legs[1].K,B1:this.legs[1].B};for(const k in this.J)this.mq[k]=this.J[k].quaternion.clone();this.mp=new THREE.Vector3();}
     if(name){const c=C[name];if(t===null){this.mt+=dt*rate;t=this.mt;}
       if(c.loop&&loop)t=((t%c.dur)+c.dur)%c.dur;else t=Math.max(0,Math.min(c.dur,t));
+      if(MOCAP.NAT[name]&&sp>.05){const fr2=t/c.dur,prev=this.lastFr??fr2;if((prev<.5)!==(fr2<.5)||fr2<prev)sfx('step',name==='crouchWalk'?.45:sp>3.5?1.1:.8);this.lastFr=fr2;}else this.lastFr=null;
       const fr=Math.min(c.n-1.0001,t*30),i=Math.floor(fr),a=fr-i,j=Math.min(c.n-1,i+1),k=1-Math.exp(-dt*18);
       for(const key in this.J){const arr=c[key];_mqa.fromArray(arr,i*4);_mqb.fromArray(arr,j*4);_mqa.slerp(_mqb,a);
         if(this.stride>1&&(key==='L0'||key==='L1')){const w0=Math.min(1,Math.abs(_mqa.w)),ang=2*Math.acos(w0),sn=Math.sqrt(1-w0*w0);if(sn>1e-4){const ax=_mqv.set(_mqa.x/sn,_mqa.y/sn,_mqa.z/sn);_mqa.setFromAxisAngle(ax,ang*this.stride*Math.sign(_mqa.w||1));}}
@@ -2269,7 +2317,7 @@ document.addEventListener('fullscreenchange',fsSync);document.addEventListener('
     if(k==='view'){if((v==='1')!==FP)toggleView();}else if(k==='music'){AMB.muteMusic=v==='off';}else{SET[k]=v;saveSet();if(k==='shadows')applyShadows();}paint();});}
 {const pv=$('pauseV');pv.addEventListener('click',e=>{e.stopPropagation();if(e.target.id==='pSet'){pv.style.display='none';window.__openSet();return;}pauseGame(false);});pv.addEventListener('pointerdown',e=>e.stopPropagation());
   addEventListener('keydown',e=>{if(PAUSED&&!$('setp').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();pauseGame(false);}},true);}
-$('start').onclick=()=>{started=true;document.body.classList.add('playing');$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
+$('start').onclick=()=>{started=true;document.body.classList.add('playing');$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();setTimeout(()=>sfx('__init'),30);
   startCut();};
 hud();
 
