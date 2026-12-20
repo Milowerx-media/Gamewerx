@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.6</div>
+<div id="verTag" class="ver">v3.7</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.6</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.7</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -355,15 +355,15 @@ function buildCar(spot,i){const rnd=carRand(i+1);const M=carMats();
   const parts=[];const add=(geo,mat,m4)=>{if(m4)geo.applyMatrix4(m4);parts.push([geo,mat]);};
   const W=.88;// half width
   // body: extruded side profile with bevels, then dented and painted with rust and char
-  const body=new THREE.ExtrudeGeometry(carProfile(kind),{depth:W*2-.16,bevelEnabled:true,bevelThickness:.08,bevelSize:.07,bevelSegments:3,curveSegments:10});
-  body.translate(0,0,-(W-.08));let bg=body.index?body.toNonIndexed():body;bg.computeVertexNormals();
+  const body=new THREE.ExtrudeGeometry(carProfile(kind),{depth:W*2-.36,bevelEnabled:true,bevelThickness:.18,bevelSize:.1,bevelSegments:6,curveSegments:16});
+  body.translate(0,0,-(W-.18));let bg=body.index?body.toNonIndexed():body;bg.computeVertexNormals();
   const p=bg.attributes.position,col=new Float32Array(p.count*3);const paint=spot.col.clone();paint.offsetHSL(0,-.15,-.05);
   const rust=new THREE.Color(0x7c3a18),char=new THREE.Color(0x1c1612),ash=new THREE.Color(0x5a5650),tmp=new THREE.Color();
   const dents=[];for(let k=0;k<3+Math.floor(rnd()*4);k++)dents.push([(rnd()-.5)*4.4,.4+rnd()*.6,(rnd()<.5?-1:1)*W,.35+rnd()*.5,.08+rnd()*.14]);
   if(rnd()<.5)dents.push([2.2*(rnd()<.5?-1:1),.6,0,.8,.25]);// crushed bumper end
   for(let k=0;k<p.count;k++){let x=p.getX(k),y=p.getY(k),z=p.getZ(k);
     for(const d of dents){const dd=Math.hypot(x-d[0],y-d[1],z-d[2]);if(dd<d[3]){const f=Math.pow(1-dd/d[3],2)*d[4];x-=Math.sign(x)*f*(Math.abs(d[2])<.1?1:0);z-=Math.sign(z)*f*(Math.abs(d[2])>.1?1:0);y-=f*.3;}}
-    if(y>.78)z*=1-(y-.78)*.18;p.setXYZ(k,x,y,z);
+    if(y>.78)z*=1-(y-.78)*.3;{const ex=Math.max(0,(Math.abs(x)-1.5)/1.0);z*=1-.16*ex*ex;}if(y<.5)z*=1-(.5-y)*.08;p.setXYZ(k,x,y,z);
     const n=vnoise(x*1.3+i,y*2.1,z*1.7)*.5+.5,n2=vnoise(x*4.1,y*5.3+i,z*3.7)*.5+.5;
     if(burned){const rr=Math.min(1,Math.max(0,(n-.55)*3.5));tmp.copy(char).lerp(rust,rr).lerp(ash,Math.max(0,n2-.75)*2);if(y<.5&&n2>.6)tmp.lerp(paint,.3);}
     else{tmp.copy(paint).lerp(rust,Math.max(0,n*1.4-.75)*2+(y<.5?.25:0)).multiplyScalar(.85+n2*.25);}
@@ -373,18 +373,19 @@ function buildCar(spot,i){const rnd=carRand(i+1);const M=carMats();
   const bump=(x)=>add(new RoundedBoxGeometry(.16,.2,W*2+.06,2,.05),burned?M.burnrim:M.chrome,new THREE.Matrix4().makeTranslation(x,.42,0));
   if(rnd()<.85)bump(kind==='pick'?2.62:2.36);if(rnd()<.8)bump(kind==='pick'?-2.6:-2.34);
   const fx=kind==='pick'?2.6:2.35;
-  add(new THREE.BoxGeometry(.05,.2,.9),M.trim,new THREE.Matrix4().makeTranslation(fx+.03,.66,0));
-  for(const z of[-.62,.62]){if(!burned||rnd()<.3)add(new RoundedBoxGeometry(.06,.14,.28,1,.03),M.light,new THREE.Matrix4().makeTranslation(fx+.04,.68,z));
+  add(new RoundedBoxGeometry(.06,.24,.96,2,.03),M.trim,new THREE.Matrix4().makeTranslation(fx+.02,.66,0));
+  if(!burned||rnd()<.4)for(let b=0;b<5;b++)add(new THREE.CylinderGeometry(.012,.012,.9,5).rotateX(Math.PI/2),M.chrome,new THREE.Matrix4().makeTranslation(fx+.06,.57+b*.045,0));
+  for(const z of[-.62,.62]){if(!burned||rnd()<.3){add(new THREE.CylinderGeometry(.11,.11,.05,16).rotateZ(Math.PI/2),M.light,new THREE.Matrix4().makeTranslation(fx+.05,.68,z));add(new THREE.TorusGeometry(.115,.018,6,16).rotateY(Math.PI/2),M.chrome,new THREE.Matrix4().makeTranslation(fx+.07,.68,z));}
     if(!burned)add(new RoundedBoxGeometry(.06,.12,.3,1,.03),M.tail,new THREE.Matrix4().makeTranslation(kind==='pick'?-2.58:-2.34,.7,z));}
   // cabin: pillars and roof so you can see inside
   const cab=kind==='pick'?{ws:1.05,wt:.45,rb:-.3,rr:-.35}:kind==='wagon'?{ws:1.05,wt:.4,rb:-2.05,rr:-2.15}:{ws:1.05,wt:.4,rb:-.9,rr:-1.35};
   const roofY=1.5,belt=.98;const crush=burned&&rnd()<.4?.12:0;
-  const roofL=cab.wt-cab.rb;add(new RoundedBoxGeometry(roofL+.1,.07,W*2-.06,2,.03),M.body===null?M.trim:(burned?M.burnrim:M.trim),new THREE.Matrix4().makeTranslation((cab.wt+cab.rb)/2,roofY-crush,0));
+  const roofL=cab.wt-cab.rb;const arch=g=>{const q=g.attributes.position;for(let k=0;k<q.count;k++){const zz=q.getZ(k)/W;q.setY(k,q.getY(k)+.07*(1-zz*zz));}g.computeVertexNormals();return g;};add(arch(new RoundedBoxGeometry(roofL+.16,.08,W*2-.2,4,.04)),M.body===null?M.trim:(burned?M.burnrim:M.trim),new THREE.Matrix4().makeTranslation((cab.wt+cab.rb)/2,roofY-crush,0));
   // give the roof the car's paint by building it into the body colors instead: simpler to paint roof as trim when burned, paint otherwise
-  if(!burned){parts.pop();const rg=new RoundedBoxGeometry(roofL+.1,.07,W*2-.06,2,.03);rg.translate((cab.wt+cab.rb)/2,roofY,0);
+  if(!burned){parts.pop();const rg=arch(new RoundedBoxGeometry(roofL+.16,.08,W*2-.2,4,.04));rg.translate((cab.wt+cab.rb)/2,roofY,0);
     const c2=new Float32Array(rg.attributes.position.count*3);for(let k=0;k<c2.length;k+=3){const n=vnoise(rg.attributes.position.array[k]*3,i,rg.attributes.position.array[k+2]*3)*.5+.5;tmp.copy(paint).lerp(rust,Math.max(0,n-.6)*1.5);c2[k]=tmp.r;c2[k+1]=tmp.g;c2[k+2]=tmp.b;}
     rg.setAttribute('color',new THREE.BufferAttribute(c2,3));add(rg,M.body);}
-  const pillar=(x0,y0,x1,y1,z)=>{const len=Math.hypot(x1-x0,y1-y0);const g=new THREE.BoxGeometry(.08,len,.07);const m=new THREE.Matrix4().makeRotationZ(-Math.atan2(x1-x0,y1-y0));m.setPosition((x0+x1)/2,(y0+y1)/2,z);add(g.toNonIndexed(),burned?M.burnrim:M.trim,m);};
+  const pillar=(x0,y0,x1,y1,z)=>{const len=Math.hypot(x1-x0,y1-y0);const g=new THREE.CapsuleGeometry(.045,Math.max(.01,len-.09),3,8);const m=new THREE.Matrix4().makeRotationZ(-Math.atan2(x1-x0,y1-y0));m.setPosition((x0+x1)/2,(y0+y1)/2,z);add(g.toNonIndexed(),burned?M.burnrim:M.trim,m);};
   for(const z of[-W+.05,W-.05]){pillar(cab.ws,belt,cab.wt,roofY-crush,z);pillar(cab.rb,roofY-crush,cab.rr,belt,z);if(kind!=='pick')pillar((cab.wt+cab.rb)/2+.15,belt,(cab.wt+cab.rb)/2+.15,roofY-crush,z);}
   // glass: some intact, some cracked, many gone
   const pane=(pts,z,front)=>{const r=rnd();if(burned&&r<.85)return;if(!burned&&r<.35)return;const sh=new THREE.Shape(pts.map(v=>new THREE.Vector2(v[0],v[1])));
@@ -399,6 +400,14 @@ function buildCar(spot,i){const rnd=carRand(i+1);const M=carMats();
   add(new RoundedBoxGeometry(.35,.22,W*2-.2,2,.06),M.trim,new THREE.Matrix4().makeTranslation(.95,.9,0));
   {const g=new THREE.TorusGeometry(.17,.025,6,16);g.rotateY(Math.PI/2);g.rotateZ(.5);g.translate(.68,1.0,-.42);add(g.toNonIndexed(),M.trim);}
   if(kind==='pick'){add(new THREE.BoxGeometry(2.1,.06,W*2-.1).toNonIndexed(),M.trim,new THREE.Matrix4().makeTranslation(-1.45,.62,0));}
+  // body details: rubber trim round the wheel arches, door seams and handles, mirrors, a chrome side strip, plates
+  for(const ax of[1.5,-1.5])for(const sz of[-1,1]){const g=new THREE.TorusGeometry(.5,.035,5,14,Math.PI);g.translate(ax,.34,sz*(W-.06));add(g,M.trim);}
+  const doors=kind==='pick'?[[1.02],[-.32]]:[[1.02],[.0],[-1.0]];
+  for(const sz of[-1,1]){for(const [dx] of doors)add(new THREE.BoxGeometry(.015,.5,.02),M.trim,new THREE.Matrix4().makeTranslation(dx,.66,sz*(W-.02)));
+    for(let d=0;d<doors.length-1;d++)if(!burned||rnd()<.5)add(new RoundedBoxGeometry(.16,.035,.04,1,.012),M.chrome,new THREE.Matrix4().makeTranslation(doors[d+1][0]+.25,.86,sz*(W+.0)));
+    if(!burned||rnd()<.3){add(new RoundedBoxGeometry(.1,.1,.16,2,.03),burned?M.burnrim:M.trim,new THREE.Matrix4().makeTranslation(cab.ws-.1,belt+.12,sz*(W+.08)));}
+    if(!burned)add(new THREE.BoxGeometry(3.4,.025,.02),M.chrome,new THREE.Matrix4().makeTranslation(.05,.55,sz*(W-.0)));}
+  if(!burned||rnd()<.5){add(new RoundedBoxGeometry(.03,.14,.32,1,.01),M.light,new THREE.Matrix4().makeTranslation(-(kind==='pick'?2.66:2.4),.5,0));}
   // wheels: tires with treads, flats, rims; burned cars sit on bare rims or blocks
   const wheels=[[1.5,1],[1.5,-1],[-1.5,1],[-1.5,-1]];let tilt=0;
   for(const [wx,sz] of wheels){const r=rnd();const flat=!burned&&r<.35,gone=burned?r<.7:r<.08;const z=sz*(W-.1);
@@ -625,6 +634,37 @@ const DIALOG={
   quarter:{xathrax:[['Quartermaster','Our patrols carry water jugs. Doesn\'t kill them, but they hate it.']],road:[['Quartermaster','Supermarket on Topanga is crawling. Sherman Way is quieter, mostly raiders.']]},
   tinker:{xathrax:[['Tinker','Bring me circuit boards and batteries. I pay better than anyone in the Valley.']],road:[['Tinker','A transmitter tube? If anyone still has one, it\'s buried in that supermarket.']]},
   cook:{xathrax:[['Cook','I don\'t think about them. I think about beans.']],road:[['Cook','Bring me coyote meat and I\'ll pay you for it. Hides too.']]},
+  // small talk: worked through in order with "Chat"
+  chat:{
+    shack:['Used to sell surfboards out of this shack. Now I sell beans. Funny how things go.','You want my advice? Never sleep on the sand. They come up through sand easy as breathing.',
+      'I had a parrot. Smart bird. Saw a Xathrax before I did, every time. Miss that bird.','Prices are steep because getting stock is steep. Last guy who restocked for me came back with one boot.',
+      'The tide still comes in and goes out like nothing happened. I find that comforting. Most days.','If you see a bush with red flowers that isn\'t moving in the wind, walk around it. Trust me.'],
+    water:['We fill up at a spring past the switchbacks. Don\'t ask me where. Secret keeps us alive.','The mule\'s name is Duchess. She\'s kicked two raiders and a Fozklep. Don\'t pet her.',
+      'Heard something singing down one of those holes last week. Not a bird. Not a person.','Water\'s worth more than glass some days. Today\'s one of those days, so you\'re getting a deal.',
+      'We walk at dawn and dusk. Midday the strange ones come up to sun themselves.','Saw a tree walk across the road. Took its time about it, too. We just waited.'],
+    scrap:['Everything has a price, kid. Circuit boards most of all. The Valley runs on circuit boards now.','Found a whole car battery last week. Still had a charge. Felt like Christmas.',
+      'See those yellow scuttlers with the long faces? Bedrosians. Shell plates make good armor if you can stomach the smell.','We trade with anybody who doesn\'t try to eat us. Short list, these days.',
+      'Raiders took my brother\'s cart. He still has his legs, so we call that a win.','You ever need a part, any part, you ask me first. I probably have it in a sack somewhere.'],
+    post:['The fence isn\'t pretty but it works. Water barrels every ten feet. Diggers won\'t cross.','We trade fair here. Cheat somebody and you sleep outside the fence. Nobody does it twice.',
+      'Kids here play a game called Xathrax. One kid stomps, the rest freeze. Morbid, but they love it.','Folks came here from all over the canyon. Everybody brought something. I brought jerky.'],
+    medic:['Green veins mean the infection is moving. Purge tonic, right away, no arguing.','Cooked meat only. I don\'t care how hungry you are. Raw meat from down there will turn you inside out.',
+      'Don\'t breathe the gas from the holes. Had a man come in coughing green. He\'s fine now. Mostly.','Sage, yarrow, elderberry. The hills still give us medicine if you know where to look.'],
+    quarter:['We run patrols at dawn. Two by two, water jugs on our backs. Lost nobody this month.','If the radio on Oat Mountain works, maybe somebody out there still has a plan. We sure don\'t.',
+      'Supermarket\'s the best loot in the Valley and the worst place to die in it.','Those Forwarders look slow. They are. Until they aren\'t. Never stand in front of one.'],
+    tinker:['This here\'s a toaster that\'s also a radio. Doesn\'t toast. Barely radios. I\'m proud of it anyway.','Motherboard sword? Let me see that. Ha! Somebody finally used one for something good.',
+      'Copper wire, batteries, boards. Bring me guts of machines and I\'ll make you something that hums.','I\'m building a lamp that runs on Xathrax cores. They glow for days. Creepy. Useful.'],
+    cook:['Fozklep tastes like chicken that screams. Better than it sounds.','Deathflower stew is my best seller. Nobody asks what\'s in it. Good.',
+      'Beans again tonight. Beans tomorrow. Beans forever. Unless you bring me meat.','Grognid tail is tough as a boot. You stew it two days and it\'s still tough as a boot. Tasty boot, though.']},
+  // things they call out on their own when Paco walks by
+  call:{
+    shack:['Hey, kid! Got beans, got water, got nothing better to do!','Psst. Red. You buying or just looking?','Careful out there! Sand\'s been rumbling all morning.','Bag of glass jingling? I can hear it from here.'],
+    water:['Fresh water! Fresh from the spring!','Kid! Duchess likes you. That never happens.','Fill up before the canyon. Trust me.','Water for glass, glass for water. Simple as that.'],
+    scrap:['Boards! Batteries! Wire! Bring me the guts of anything!','Hey, carrot top, I pay top glass for electronics.','Ammo, kid? You look like you\'ll need it.','Don\'t just stand there. Trade or move along, we\'re rolling soon.'],
+    post:['Welcome inside the fence, kid. Breathe easy for a minute.','Trading post\'s open. Fair prices, mostly.','You look like you\'ve seen a few things today.'],
+    medic:['You\'re looking pale. Come here, let me check you over.','Bandages, tonics, good advice. The advice is free.','Any green in those veins? Don\'t lie to me.'],
+    quarter:['Patrol says the road\'s quiet. That\'s usually when it isn\'t.','Need supplies for the Valley? Talk to me.','Keep your water close, kid.'],
+    tinker:['Got anything that beeps? I want it.','Kid! Come see what I built!','Boards, batteries, wire. I\'m always buying.'],
+    cook:['Hungry? Of course you\'re hungry. Everyone\'s hungry.','Bring me meat and I\'ll pay in glass!','Something smells good. It\'s me. I\'m the cook.']},
   jessie:[['Paco','Jessie? Jessie! Come here, girl!'],['Paco','You were waiting for me this whole time.'],
     ['','Jessie joins you. She growls and barks when a Xathrax is digging under the ground nearby.']]};
 const S=START();
@@ -820,11 +860,28 @@ for(const s of SIGNS){
 
 // forest (instanced trees from the map data), plus trees grown on the hills
 
+const V3t=(x,y,z)=>new THREE.Vector3(x,y,z);
+function pineTier(r,h,y,seed){const g=new THREE.ConeGeometry(r,h,9,2);const p=g.attributes.position;let s2=seed*97+5;const rnd=()=>{s2=(s2*9301+49297)%233280;return s2/233280;};
+  for(let i=0;i<p.count;i++){const yy=p.getY(i);if(yy<h/2-.01){const f=.85+rnd()*.3;p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f);if(yy<-h/2+.01)p.setY(i,yy-rnd()*.25);}}   // shaggy, drooping edges
+  g.translate(0,y,0);g.computeVertexNormals();return g.toNonIndexed();}
+function palmTrunk(pts,r0,r1){const cv=new THREE.CatmullRomCurve3(pts),segs=20,rad=9,g=new THREE.TubeGeometry(cv,segs,1,rad,false);const p=g.attributes.position,c=new THREE.Vector3(),v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){const t=Math.floor(i/(rad+1))/segs;cv.getPointAt(t,c);v.fromBufferAttribute(p,i).sub(c).multiplyScalar((r0+(r1-r0)*t)*(t<.06?1.3-t*5:1)).add(c);p.setXYZ(i,v.x,v.y,v.z);}
+  g.computeVertexNormals();return g.toNonIndexed();}
+// a palm frond: a long strip that rises, arches over and droops, narrowing to the tip
+function frond(L,w,ang,lift,y){const g=new THREE.PlaneGeometry(L,w,12,2).rotateX(-Math.PI/2);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const u=(p.getX(i)+L/2)/L,z=p.getZ(i);p.setXYZ(i,u*L,lift*L*u-1.05*L*u*u*.55,z*(1-u*.85)+Math.sin(u*9)*.02);}
+  g.rotateY(ang);g.translate(0,y,0);g.computeVertexNormals();return g.toNonIndexed();}
+// a fan palm leaf: a pleated half-circle fan on a short stalk
+function fanLeaf(i){const a=i/16*Math.PI*2,tilt=-.25-(i%3)*.25;const g=new THREE.CircleGeometry(1.35,10,-.9,1.8);const p=g.attributes.position;
+  for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),ang=Math.atan2(y,x);p.setZ(k,Math.sin(ang*14)*.06*Math.hypot(x,y));}
+  g.translate(.9,0,0);g.rotateZ(tilt+Math.PI/2*0);g.rotateX(-Math.PI/2+.0);g.rotateZ(tilt);g.rotateY(a);g.computeVertexNormals();return g.toNonIndexed();}
 const TREE_SRC=(MAP.trees||[]).slice();
 {let sd=7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
   const budget=isTouch?1800:3500,tot=HILLS.reduce((q,h)=>q+h.r*h.r,0)||1;for(const h of HILLS){const n=Math.min(80,Math.round(budget*h.r*h.r/tot));for(let i=0;i<n;i++){const a=rnd()*6.283,r=Math.sqrt(rnd())*h.r*1.1,x=h.x+Math.cos(a)*r,z=h.z+Math.sin(a)*r;
-    const y=terrH(x,z);if(y<1.2)continue;const k=rnd()<.6?0:rnd()<.5?1:2;TREE_SRC.push([x,z,.7+rnd()*.6,k]);}}}
-const TREES=TREE_SRC.map(([x,z,s,k])=>{const y=terrH(x,z);return {x,z,y,s,k,r:k===2?0:.38*s,top:y+(k===1?6.6*s:k===0?5*s:1.8*s),cy:y+(k===1?5.6*s:k===0?3.4*s:.8*s),cr:k===1?2.2*s:k===0?2.6*s:1.4*s};});
+    const y=terrH(x,z);if(y<1.2)continue;let k=rnd()<.6?0:rnd()<.5?1:2;if(rnd()<(y>22?.7:y>10?.35:.12))k=3+Math.floor(rnd()*3);TREE_SRC.push([x,z,.7+rnd()*.6,k]);}}
+  for(const t of TREE_SRC){if(t[3]===2||t[3]>2)continue;const pz=t[1]>600?.6:t[1]<120?.35:.06;if(rnd()<pz){t[3]=6+Math.floor(rnd()*3);t[2]=.8+rnd()*.4;}}}
+const KT=[[.38,5,3.4,2.6],[.38,6.6,5.6,2.2],[.95,1.8,.8,1.4],[.32,7.4,3.6,2.1],[.32,7,5.8,2.6],[.26,9.4,4.6,1.5],[.28,13,12.3,2.2],[.5,9,8.2,3.2],[.24,7.2,6.5,2.5]];
+const TREES=TREE_SRC.map(([x,z,s,k])=>{const y=terrH(x,z),q=KT[k]||KT[0];return {x,z,y,s,k,r:q[0]*s,top:y+q[1]*s,cy:y+q[2]*s,cr:q[3]*s};});
 const TG=new Map();const tkey=(x,z)=>(Math.floor(x/8)+500)*2000+(Math.floor(z/8)+500);
 TREES.forEach(t=>{const k=tkey(t.x,t.z);if(!TG.has(k))TG.set(k,[]);TG.get(k).push(t);});
 function treesNear(x,z,f){const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=TG.get((cx+i+500)*2000+(cz+j+500));if(a)for(const t of a)f(t);}}
@@ -835,10 +892,22 @@ function treesNear(x,z,f){const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=
   const kinds=[
     {trunk:new THREE.CylinderGeometry(.22,.38,3.2,6).translate(0,1.6,0),bark:0x5a4632,leaf:mergeGeometries([at(lump(2.1,1),0,3.6,0),at(lump(1.6,2),1.5,3.1,.7),at(lump(1.5,3),-1.3,3.2,-.6),at(lump(1.3,4),.2,3,-1.5)]),cols:[0x4a6a30,0x587a36,0x3e5c2a,0x66843c]},
     {trunk:new THREE.CylinderGeometry(.16,.3,5.4,6).translate(0,2.7,0),bark:0xd8d0bc,leaf:mergeGeometries([at(lump(1.8,5),0,5.8,0),at(lump(1.4,6),.9,4.9,.4),at(lump(1.3,7),-.8,5.1,-.3)]),cols:[0x6e9446,0x7ca04e,0x5f8a3e]},
-    {trunk:null,leaf:mergeGeometries([at(lump(1.1,8),0,.7,0),at(lump(.9,9),.8,.55,.3),at(lump(.8,10),-.6,.5,-.4)]),cols:[0x56702e,0x6a7c38,0x4c6430]}];
+    {trunk:null,leaf:mergeGeometries([at(lump(1.1,8),0,.7,0),at(lump(.9,9),.8,.55,.3),at(lump(.8,10),-.6,.5,-.4)]),cols:[0x56702e,0x6a7c38,0x4c6430]},
+    // pines
+    {trunk:new THREE.CylinderGeometry(.12,.3,7,7).translate(0,3.5,0),bark:0x5a3e2a,leaf:mergeGeometries([[2.2,2.4,2.6],[1.8,2.2,3.8],[1.4,2,4.9],[1,1.7,5.9],[.55,1.4,6.8]].map(([r,h,y],i)=>pineTier(r,h,y,i))),cols:[0x2f5a34,0x3a6a3a,0x28503a]},
+    {trunk:mergeGeometries([new THREE.CylinderGeometry(.14,.32,5.8,7).rotateZ(.12).translate(-.2,2.9,0),new THREE.CylinderGeometry(.07,.11,2,5).rotateZ(-.9).translate(.7,5.1,0),new THREE.CylinderGeometry(.06,.1,1.8,5).rotateZ(.8).rotateY(1.2).translate(-.6,5.2,.5)].map(g=>g.toNonIndexed())),bark:0x6a4a32,
+      leaf:mergeGeometries([at(lump(1.5,11).scale(1,.55,1),.1,6.2,0),at(lump(1.2,12).scale(1,.55,1),1.6,5.6,-.3),at(lump(1.1,13).scale(1,.55,1),-1.4,5.7,.8),at(lump(1,14).scale(1,.55,1),.2,6.5,-1.1)]),cols:[0x3e6a3a,0x4a7440]},
+    {trunk:new THREE.CylinderGeometry(.09,.22,9,6).translate(0,4.5,0),bark:0x4e3a2a,leaf:mergeGeometries([0,1,2,3,4,5,6].map(i=>pineTier(1.35*(1-i/7)+.25,1.7,1.9+i*1.05,i+7))),cols:[0x2a4e36,0x33603c]},
+    // palms: Mexican fan palm, Canary Island date palm, queen palm
+    {trunk:mergeGeometries([palmTrunk([V3t(0,0,0),V3t(.25,4,0),V3t(.5,8,0),V3t(.6,12,0)],.34,.2),new THREE.ConeGeometry(.9,1.8,10,1,true).translate(.6,11.3,0).toNonIndexed()]),bark:0x9a8a6a,
+      leaf:mergeGeometries(Array.from({length:16},(_,i)=>fanLeaf(i)).map(g=>g.translate(.6,12.2,0))),cols:[0x6a9a4a,0x7aa850,0x5e8c40]},
+    {trunk:mergeGeometries([palmTrunk([V3t(0,0,0),V3t(0,3,0),V3t(0,7.6,0)],.62,.48),...Array.from({length:12},(_,i)=>new THREE.TorusGeometry(.56-i*.008,.06,4,12).rotateX(Math.PI/2).translate(0,.5+i*.6,0).toNonIndexed())]),bark:0x8a7450,
+      leaf:mergeGeometries([new THREE.SphereGeometry(.75,10,8).translate(0,7.9,0).toNonIndexed(),...Array.from({length:28},(_,i)=>frond(3.6,.55,i*2.4+(i%2)*.3,.35+(i%3)*.25,7.9))]),cols:[0x5a8a3a,0x6a9a44]},
+    {trunk:palmTrunk([V3t(0,0,0),V3t(.5,3,0),V3t(1.3,5.6,0),V3t(1.7,6.9,0)],.24,.17),bark:0x9a9078,
+      leaf:mergeGeometries(Array.from({length:16},(_,i)=>frond(3.0,.45,i*.393,.1+(i%2)*.2,0).translate(1.7,7.0,0))),cols:[0x6aa04a,0x7ab056]}];
   const dummy=new THREE.Object3D(),col=new THREE.Color();
   kinds.forEach((K,ki)=>{const list=TREES.filter(t=>t.k===ki);if(!list.length)return;
-    const leaf=new THREE.InstancedMesh(K.leaf,toon(0xffffff),list.length);leaf.castShadow=true;leaf.receiveShadow=true;
+    const leaf=new THREE.InstancedMesh(K.leaf,toon(0xffffff,{side:THREE.DoubleSide}),list.length);leaf.castShadow=true;leaf.receiveShadow=true;
     const trunk=K.trunk?new THREE.InstancedMesh(K.trunk,toon(K.bark),list.length):null;if(trunk){trunk.castShadow=true;}
     list.forEach((t,i)=>{dummy.position.set(t.x,t.y-(t.y>.5?.45:.15),t.z);dummy.rotation.set(0,(t.x*13.7+t.z*7.1)%6.28,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();
       leaf.setMatrixAt(i,dummy.matrix);if(trunk)trunk.setMatrixAt(i,dummy.matrix);t.inst={leaf,trunk,i,m:dummy.matrix.clone()};col.setHex(K.cols[Math.abs(Math.floor(t.x*3+t.z*7))%K.cols.length]);leaf.setColorAt(i,col);});
@@ -1873,6 +1942,7 @@ function shoot(){
   if(S.weapon!=='pistol'||!S.hasPistol)return;
   if(P.cd>0||P.climb)return;
   if(!takeItem('ammo')){sfx('click');log('Out of ammo. Use the knife or find rounds.');P.cd=.5;hud();return;}
+  packAlert(P.pos,30);   // gunfire sets off any coyote pack within earshot
   P.cd=.28;P.shot=.22;sfx('shot');hud();
   const [o,d]=aimRay();const skip=o.distanceTo(P.pos)*.85;
   const wt=worldRay(o.clone().addScaledVector(d,skip),d,120)+skip;let [e,et]=enemyRay(o,d);let assist=false;
@@ -1949,7 +2019,11 @@ function stealFrom(e){
   else{const keys=Object.keys(S.inv).filter(k=>!ITEMS[k].quest);if(keys.length){const k=keys[Math.floor(Math.random()*keys.length)];const n=k==='ammo'?Math.min(S.inv[k],6):1;takeItem(k,n);e.loot={scrip:0,items:{[k]:n}};what=(n>1?n+' ':'')+ITEMS[k].n.toLowerCase();}}
   if(what){log(`A raider grabbed ${what} and ran! Chase him down to get it back.`);e.flee=14;e.thief=true;sfx('swing');}
   hurtPlayer(4,0);hud();}
-function hurtEnemy(e,dmg,at){
+// coyotes hunt as a pack: shoot at one (or hit one) and every coyote around comes for Paco
+let packWarned=0;
+function packAlert(at,r,src){let n=0;for(const o of ENEMIES)if(o.type==='c'&&!o.dead&&!o.pack&&Math.hypot(o.pos.x-at.x,o.pos.z-at.z)<r+(src?50:0)){o.pack=true;o.angry=true;o.seen=true;n++;}
+  if(n>1&&performance.now()-packWarned>20000){packWarned=performance.now();sfx('growl');log('The whole coyote pack is coming for you!');}}
+function hurtEnemy(e,dmg,at){if(e.type==='c')packAlert(e.pos,40,true);
   if(e.type==='r'){e.hp-=dmg;e.hurt=.2;e.seen=true;sfx('hit');burst(at||e.pos.clone().setY(1.2),0x8b1a10,6,3,.5,.05,2);
     if(e.hp<=0){e.dead=1;const items={...(e.loot?.items||{})};if(Math.random()<.5)items.ammo=(items.ammo||0)+2+Math.floor(Math.random()*3);if(Math.random()<.3)items.jerky=(items.jerky||0)+1;
       if(Math.random()<.5)items.cloth=(items.cloth||0)+1;if(Math.random()<.35)items.alcohol=(items.alcohol||0)+1;
@@ -2071,6 +2145,16 @@ function restFire(){pup.play1('sit',3);const toMorning=isNight()||S.dayT>.66;con
   $('flash').style.background='#000';$('flash').style.opacity=1;setTimeout(()=>{$('flash').style.opacity=0;setTimeout(()=>$('flash').style.background='',400);},700);
   for(const e of ENEMIES)if(e.type==='x'&&!e.dead&&!e.under){if(e.tongue)breakTongue(e,'');e.under=true;e.mdl.g.visible=false;e.blob.visible=false;}
   log(toMorning?`You rest by the fire. Morning of day ${S.day}.`:'You rest for a couple of hours.');hud();}
+// merchants call out to Paco on their own when he walks by
+const mBub=document.createElement('div');mBub.style.cssText='position:fixed;z-index:30;pointer-events:none;max-width:240px;padding:8px 12px;border-radius:14px;background:rgba(255,250,236,.95);color:#2a2018;font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.35);transform:translate(-50%,-100%);display:none';document.body.appendChild(mBub);
+const BUB={m:null,t:0},_bv=new THREE.Vector3();
+function merchCalls(dt){if(BUB.t>0){BUB.t-=dt;const m=BUB.m;_bv.copy(m.pos);_bv.y=(m.pos.y||terrH(m.pos.x,m.pos.z))+2.7;_bv.project(camera);
+    if(BUB.t<=0||_bv.z>1){mBub.style.display='none';}else{mBub.style.display='block';mBub.style.left=((_bv.x+1)/2*innerWidth)+'px';mBub.style.top=((1-_bv.y)/2*innerHeight)+'px';}}
+  if(!started||CUT.on||talkQ||talkMenu||wOpen||BUB.t>0)return;const now=performance.now()/1000;
+  let best=null,bd=11;for(const m of MERCH){const d=Math.hypot(m.pos.x-P.pos.x,m.pos.z-P.pos.z);if(d<bd&&(m.callT??0)<now){bd=d;best=m;}}
+  if(!best)return;const L=DIALOG.call[best.key]||[];if(!L.length)return;best.callT=now+30+Math.random()*30;
+  const line=L[Math.floor(Math.random()*L.length)];BUB.m=best;BUB.t=4.5;mBub.textContent=line;
+  try{if(VO.ok&&(LIP.ended||!LIP.text)){const u=new SpeechSynthesisUtterance(line);u.voice=VO.paco||VO.v;u.pitch=.7+Math.random()*.5;u.rate=1.05;u.volume=.8;speechSynthesis.speak(u);}}catch(_){}}
 function rumor(){const L=DIALOG.news[repTier()];return L[Math.floor(Math.random()*L.length)];}
 function merchTalk(m){
   const T=DIALOG[m.key]||{};const back=()=>merchTalk(m);
@@ -2080,6 +2164,7 @@ function merchTalk(m){
     {t:'Ask about the Xathrax',f:()=>say(S.knowsSea&&T.xathraxSea?[...T.xathrax,...T.xathraxSea]:T.xathrax||[[m.name,'Can\'t help you there.']],back)},
     {t:'Ask about the road ahead',f:()=>say(T.road||[[m.name,'Same as always. Dangerous.']],back)},
     {t:'Any news?',f:()=>say([[m.name,rumor()]],back)},
+    {t:'Chat',f:()=>{const L=DIALOG.chat[m.key]||[];if(!L.length){say([[m.name,'Not much to say, kid. Stay alive.']],back);return;}m.chatI=(m.chatI??Math.floor(Math.random()*L.length));say([[m.name,L[m.chatI%L.length]]],back);m.chatI++;}},
     {t:'Leave',f:()=>{}}]);}
 function showLine(){const l=talkQ[talkI];$('talk').style.display='block';$('talkWho').textContent=l[0];$('talkTxt').textContent=l[1];sfx('beep');}
 function nextLine(){if(!talkQ)return;talkI++;if(talkI<talkQ.length){showLine();return;}$('talk').style.display='none';talkQ=null;if(talkAfter){const a=talkAfter;talkAfter=null;a();return;}
@@ -2909,14 +2994,14 @@ function frame(){
       burst(e.pos.clone().setY(.8),0x7a3aba,30,5,1,.12,4,-8);log('That bush has teeth! A Deathflower lunges out!');}}
     else if(BT.timid&&e.angry){mvx=-dx/d;mvz=-dz/d;sp=e.speed*2.2;e.face=Math.atan2(-dx,-dz);if(d>35)e.angry=false;}       // gentle things run away when hurt
     else if(e.type==='d'&&!isNight()&&!e.angry){sp=0;e.seen=false;e.bask=true;}   // basking in the sun all day
-    else if(!BT.passive&&!S.dead&&started&&d<e.aggro*(P.crouch&&!e.seen?.5:1)&&(d<(P.crouch?4:7)||canSee(e,d,dt))){
+    else if(!BT.passive&&!S.dead&&started&&((e.pack&&d<90)||d<e.aggro*(P.crouch&&!e.seen?.5:1)&&(d<(P.crouch?4:7)||canSee(e,d,dt)))){
       e.bask=false;if(!e.seen){e.seen=true;sfx(e.type==='x'?'shriek':BT.cry||'growl');if(BT.seenLog)log(BT.seenLog);if(e.type==='d')log('A Dayfronger is hunting you!');if(e.type==='x')log('A Xathrax has spotted you!');}
       e.face=Math.atan2(dx,dz);
       if(d>1.35+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed*(high&&d<3?0:1);}
       e.cd-=dt;if(e.type!=='x'&&!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.1;e.lunge=.3;hurtPlayer((BEAST[e.type]||BEAST.c).bite,0);}
       if(e.type==='x'&&(e.tongue||d<3.5)){mvx=0;mvz=0;sp=0;}
     }else{
-      e.seen=d<e.aggro*1.3&&e.seen;e.wt-=dt;
+      e.seen=d<e.aggro*1.3&&e.seen;if(e.pack&&d>=90)e.pack=false;e.wt-=dt;
       if(e.wt<=0){e.wt=2+Math.random()*4;pickWander(e,7);}
       const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){mvx=wx/wl;mvz=wz/wl;sp=e.speed*.35;e.face=Math.atan2(wx,wz);}
     }
@@ -2945,7 +3030,7 @@ function frame(){
       if(gl<.4){st.wait=3+Math.random()*6;const a=Math.random()*6.28,r=Math.random()*(st.home.r-7);st.goal.set(st.home.x+Math.cos(a)*r,0,st.home.z+Math.sin(a)*r);}
       else{st.pos.x+=gx/gl*1.3*dt;st.pos.z+=gz/gl*1.3*dt;st.g.rotation.y=Math.atan2(gx,gz);st.ph+=dt*8;pushOut(st.pos,.4,0,1.6);}}
     st.g.position.set(st.pos.x,st.wait>0?0:Math.abs(Math.sin(st.ph))*.05,st.pos.z);st.b.position.set(st.pos.x,.04,st.pos.z);}
-  updateVents(dt);
+  updateVents(dt);merchCalls(dt);
   for(const fp of FIRES)if(fp.distanceTo(P.pos)<80&&Math.random()<dt*10)burst(fp.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);if(fireLight){fireLight.intensity=2.4+Math.sin(t*13)*.5+Math.sin(t*7.3)*.4;if(Math.random()<dt*12&&FIRE.distanceTo(P.pos)<80)burst(FIRE.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);}
   if(started)drawRadar(t);
   if(!isNight())for(let i=ENEMIES.length-1;i>=0;i--){const e=ENEMIES[i];if(e.temp&&e.under&&e.pos.distanceTo(P.pos)>40){scene.remove(e.mdl.g,e.blob);ENEMIES.splice(i,1);}}
