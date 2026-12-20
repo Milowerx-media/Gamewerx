@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v2.9</div>
+<div id="verTag" class="ver">v3.0</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 <div id="pauseV"><div class="pbox"><div class="pt">Paused</div><button id="pRes">Resume</button><button id="pSet">Settings</button><div class="pk">Click, tap or press any key to resume</div></div></div>
@@ -85,13 +85,13 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.9</span></h2>
-<p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and a crowbar. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.0</span></h2>
+<p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
 <b>Move / climb</b><span>W A S D</span><i>Left stick</i>
 <b>Aim</b><span>Mouse</span><i>Right stick</i>
-<b>Attack (crowbar, soaker, pistol)</b><span>Left click</span><i>RT</i>
+<b>Attack (fists, sword, soaker, pistol)</b><span>Left click</span><i>RT</i>
 <b>Throw bomb</b><span>Right click</span><i>LT</i>
 <b>Next bomb type</b><span>G</span><i>D-pad down</i>
 <b>Switch weapon</b><span>Q or 1 / 2 / 3</span><i>RB or D-pad left / right</i>
@@ -170,7 +170,7 @@ body.touch #radar{bottom:auto;top:150px;width:120px;height:120px}body.touch #bar
 <canvas id="radar" width="320" height="320"></canvas><div id="bark">Jessie is growling at the ground!</div>
 <div id="talk" class="panel"><b id="talkWho"></b><p id="talkTxt"></p><div id="talkMenu"></div><small id="talkNext">E / A / tap to continue</small></div>
 <div id="lockhint" class="panel">Click to aim with the mouse</div>
-<div id="padhint" class="panel"><b>RT</b> attack · <b>LT</b> bomb · <b>A</b> jump · <b>B</b> crowbar · <b>X</b> use · <b>Y</b> watch · <b>RB</b> swap · <b>LB</b> heal</div>
+<div id="padhint" class="panel"><b>RT</b> attack · <b>LT</b> bomb · <b>A</b> jump · <b>B</b> sword · <b>X</b> use · <b>Y</b> watch · <b>RB</b> swap · <b>LB</b> heal</div>
 <div id="prompt" class="panel"></div>
 <div id="log"></div>
 <div id="flash"></div>
@@ -556,7 +556,7 @@ function sfx(kind,vol=1){
 
 // ---------- data ----------
 const ITEMS={
-  flask:{n:'Sea water bomb',w:1,v:8},bomb:{n:'Bomb',w:.6,v:10},sticky:{n:'Sticky bomb',w:.6,v:14},vial:{n:'Empty vial',w:.5,v:3},ammo:{n:'Pistol rounds',w:.05,v:1,pack:6},refill:{n:'Fresh water refill',w:0,v:0,refill:1},
+  flask:{n:'Sea water bomb',w:1,v:8},xcore:{n:'Xathrax magma core',w:.4,v:40},bomb:{n:'Bomb',w:.6,v:10},sticky:{n:'Sticky bomb',w:.6,v:14},vial:{n:'Empty vial',w:.5,v:3},ammo:{n:'Pistol rounds',w:.05,v:1,pack:6},refill:{n:'Fresh water refill',w:0,v:0,refill:1},
   scrap:{n:'Scrap metal',w:2,v:2},wire:{n:'Copper wire',w:1,v:4},board:{n:'Circuit board',w:1,v:9},
   battery:{n:'Old battery',w:2,v:5},tape:{n:'Duct tape',w:.5,v:3},
   beans:{n:'Canned beans',w:1,v:4,food:30},jerky:{n:'Jerky strips',w:.5,v:3,food:18},meat:{n:'Coyote meat',w:1,v:2,food:14},
@@ -616,7 +616,7 @@ function takeItem(k,n=1){if(!(S.inv[k]>=n))return false;S.inv[k]-=n;if(!S.inv[k]
 function log(t){const d=document.createElement('div');d.textContent=t;$('log').appendChild(d);setTimeout(()=>d.remove(),6000);while($('log').children.length>4)$('log').firstChild.remove();}
 function hud(){
   $('hpb').style.width=Math.max(0,S.hp)+'%';$('infb').style.width=Math.min(100,S.inf)+'%';$('foodb').style.width=Math.max(0,S.food)+'%';
-  const soak=S.weapon==='soaker';$('wname').textContent=soak?(S.tankType==='sea'?'Soaker (sea)':'Soaker (fresh)'):S.weapon==='pistol'?'Pistol':S.weapon==='fists'?'Fists':'Crowbar';
+  const soak=S.weapon==='soaker';$('wname').textContent=soak?(S.tankType==='sea'?'Soaker (sea)':'Soaker (fresh)'):S.weapon==='pistol'?'Pistol':S.weapon==='fists'?'Fists':'Sword';
   $('ammo').textContent=soak?Math.round(S.tank)+'%':S.weapon==='pistol'?(S.inv.ammo||0):'';$('ammo').style.color=soak&&S.tankType==='sea'?'var(--sea)':'';
   {const k=curThrow();$('bname').textContent=k?THROWN[k]:'Bombs';$('flasks').textContent=k?S.inv[k]:0;}$('scrip').textContent=S.scrip;
   const got=QUEST.filter(k=>S.inv[k]).length;
@@ -1049,8 +1049,20 @@ class Paco3D{
     add(head,new THREE.BoxGeometry(.05,.03,.04),oliveD,0,surf(0,.38).y+.02,surf(0,.38).z+.06,false);
     // ---- weapons in the right hand (scaled back down to world size) ----
     const RH=this.arms[1].H;this.weap={};const WS=1/S0;
-    const cb=G();add(cb,new THREE.CylinderGeometry(.022,.022,.7,6),M(0x5a5f68),0,-.25,0);const hook=add(cb,new THREE.TorusGeometry(.06,.022,6,8,Math.PI),M(0x5a5f68),.06,-.6,0,false);hook.rotation.z=Math.PI;
-      add(cb,new THREE.CylinderGeometry(.03,.03,.14,6),red,0,.02,0,false);cb.rotation.x=-1.75;cb.position.set(0,-.08,.03);cb.scale.setScalar(WS);RH.add(cb);this.weap.crowbar=cb;
+    // motherboard sword: a long green circuit board blade with gold traces, chips and capacitors, a RAM stick crossguard and a taped grip
+    const cb=G();{const pcb=M(0x1f6b3a),pcbD=M(0x15502b),gold=new THREE.MeshBasicMaterial({color:0xd9b44a}),chip=M(0x1a1a1e),sil=M(0xb8bcc4),capB=M(0x2a3a8a),tape=M(0x2a2420),tape2=M(0xb03a2a);
+      const L=.62,y0=-.1;add(cb,new THREE.BoxGeometry(.075,L,.014),pcb,0,y0-L/2,0);                                              // the board
+      add(cb,new THREE.ConeGeometry(.053,.11,4).rotateY(Math.PI/4).scale(1,1,.19).rotateZ(Math.PI),pcb,0,y0-L-.05,0,false);       // pointed tip
+      add(cb,new THREE.BoxGeometry(.079,L-.04,.009),pcbD,0,y0-L/2-.01,0,false);                                                  // darker core so the edges read
+      for(const sx of[-1,1])add(cb,new THREE.BoxGeometry(.004,L-.06,.016),gold,sx*.034,y0-L/2-.01,0,false);                     // gold edge traces
+      for(let i=0;i<9;i++)add(cb,new THREE.BoxGeometry(.003,.05+(i%3)*.03,.016),gold,-.022+(i%5)*.011,y0-.08-i*.06,0,false);     // traces
+      for(const [yy,w,h] of[[-.2,.04,.04],[-.36,.03,.05],[-.5,.035,.03]])for(const sz of[-1,1])add(cb,new THREE.BoxGeometry(w,h,.008),chip,0,yy+y0*0,sz*.011,false);
+      for(const [xx,yy] of[[.022,-.28],[-.02,-.42],[.018,-.58]])for(const sz of[-1,1]){const c=add(cb,new THREE.CylinderGeometry(.006,.006,.018,6),capB,xx,yy,sz*.014,false);c.rotation.x=Math.PI/2;}
+      add(cb,new THREE.BoxGeometry(.03,.03,.022),sil,0,-.14,0,false);                                                            // little heat sink
+      add(cb,new THREE.BoxGeometry(.2,.028,.016),M(0x1d2e5a),0,-.075,0);for(let i=0;i<6;i++)add(cb,new THREE.BoxGeometry(.016,.014,.02),chip,-.07+i*.028,-.075,0,false); // RAM stick crossguard
+      add(cb,new THREE.CylinderGeometry(.022,.024,.15,8),tape,0,.0,0);for(let i=0;i<4;i++)add(cb,new THREE.TorusGeometry(.024,.004,4,10),tape2,0,-.05+i*.035,0,false).rotation.x=Math.PI/2; // taped grip
+      add(cb,new THREE.SphereGeometry(.026,8,6),sil,0,.08,0,false);}                                                             // pommel
+    cb.rotation.x=-1.75;cb.position.set(0,-.08,.03);cb.scale.setScalar(WS);RH.add(cb);this.weap.crowbar=cb;
     const sk=G();add(sk,new THREE.BoxGeometry(.12,.12,.5),M(0xff8a1a),0,0,.12);add(sk,new THREE.CylinderGeometry(.09,.09,.2,10).rotateZ(Math.PI/2),M(0x3aa8e8),0,.12,.05);add(sk,new THREE.CylinderGeometry(.03,.03,.12,6).rotateX(Math.PI/2),M(0xffd23c),0,0,.42,false);
       sk.position.set(0,-.09,.06);sk.scale.setScalar(WS);RH.add(sk);this.weap.soaker=sk;
     const pi=G();add(pi,new THREE.BoxGeometry(.06,.08,.26),M(0x3a3c40),0,0,.1);add(pi,new THREE.BoxGeometry(.05,.14,.06),M(0x6a4a30),0,-.08,0,false);pi.position.set(0,-.09,.04);pi.scale.setScalar(WS);RH.add(pi);this.weap.pistol=pi;
@@ -1577,7 +1589,7 @@ function spray(dt){
   if(Math.floor(S.tank)%5===0)hud();
 }
 const weaponList=()=>['fists','crowbar',...(S.hasSoaker?['soaker']:[]),...(S.hasPistol?['pistol']:[])];
-function setWeapon(w){if(!weaponList().includes(w))return;S.weapon=w;sfx('click');log({fists:'Fists ready: punch, punch, kick.',crowbar:'Crowbar ready.',soaker:'Soaker ready.',pistol:'Pistol ready.'}[w]);hud();}
+function setWeapon(w){if(!weaponList().includes(w))return;S.weapon=w;sfx('click');log({fists:'Fists ready: punch, punch, kick.',crowbar:'Motherboard sword ready.',soaker:'Soaker ready.',pistol:'Pistol ready.'}[w]);hud();}
 function swapWeapon(){const L=weaponList();setWeapon(L[(L.indexOf(S.weapon)+1)%L.length]);}
 const THROWN={bomb:'Bombs',sticky:'Sticky',flask:'Sea bombs'},THROW_ORDER=['bomb','sticky','flask'];
 function curThrow(){if(S.inv[S.throwSel])return S.throwSel;return THROW_ORDER.find(k=>S.inv[k])||null;}
@@ -1606,7 +1618,8 @@ function splash(at){
   sfx('splash');burst(at.clone().setY(at.y+.3),0x6fd3ff,28,7,.9,.12,4,-12);
   for(const e of ENEMIES){if(e.dead)continue;if(Math.hypot(e.pos.x-at.x,e.pos.z-at.z)>2.8)continue;if(e.type==='x'){if(!e.under)killX(e);}else hurtEnemy(e,8);}
 }
-function dropPile(pos,items,scrip){const g=new THREE.Group();g.position.set(pos.x,terrH(pos.x,pos.z),pos.z);
+function dropPile(pos,items,scrip,glow){const g=new THREE.Group();g.position.set(pos.x,terrH(pos.x,pos.z),pos.z);
+  if(glow){const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.18,1),new THREE.MeshBasicMaterial({color:0xff7a20}));core.position.y=.3;g.add(core);const pl=new THREE.PointLight(0xff6a10,2,6,1.6);pl.position.y=.6;g.add(pl);}
   const m=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),toon(0x9a8a60));m.position.y=.25;m.scale.set(1,.7,1);m.castShadow=true;g.add(m);
   const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.14),new THREE.MeshBasicMaterial({color:0xffd27a}));spark.position.y=1.1;g.add(spark);scene.add(g);
   PILES.push({g,spark,pos:g.position.clone(),quest:null,bonus:null,ready:true,items,scrip,drop:true});}
@@ -1628,7 +1641,7 @@ function hurtEnemy(e,dmg,at){
   if(e.hp<=0){e.dead=1;const BT=BEAST[e.type]||BEAST.c,items={};for(const [it,p] of BT.drop)if(Math.random()<p)items[it]=(items[it]||0)+1;if(!Object.keys(items).length&&BT.drop.length)items[BT.drop[0][0]]=1;
     const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0);log(who+' down. Search it to take what you can.');hud();respawnQ.push({type:e.type,home:e.home,t:150});}
 }
-function killX(e){if(e.dead)return;e.dead=1;rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
+function killX(e){if(e.dead)return;e.dead=1;dropPile(e.pos,{xcore:1},0,true);setTimeout(()=>log('Something glows where it fell. A magma core!'),900);rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
   burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.home,t:300});}
 let warnedKnife=false;
 const ATK=.6,STRIKE=.3;
@@ -1643,7 +1656,7 @@ function knifeHit(){sfx('swing');const bar=P.akind==='bar',kick=P.akind==='kick'
   const fx=Math.sin(P.facing),fz=Math.cos(P.facing);
   for(const e of ENEMIES){if(e.dead||e.under)continue;const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz);
     if(d>reach+e.r||Math.abs(terrH(e.pos.x,e.pos.z)-P.pos.y)>1.4||(dx*fx+dz*fz)/(d||1)<.25)continue;
-    if(e.type==='x'){if(e.tongue)breakTongue(e,'crowbar');e.stun=1.3;e.pos.x+=dx/d*1.6;e.pos.z+=dz/d*1.6;sfx('hit');if(!warnedKnife){warnedKnife=true;log(bar?'The crowbar only staggers it.':'Fists only stagger it.');}}
+    if(e.type==='x'){if(e.tongue)breakTongue(e,'crowbar');e.stun=1.3;e.pos.x+=dx/d*1.6;e.pos.z+=dz/d*1.6;sfx('hit');if(!warnedKnife){warnedKnife=true;log(bar?'The sword only staggers it.':'Fists only stagger it.');}}
     else{hurtEnemy(e,dmg);e.stun=Math.max(e.stun,kick?.6:.35);e.pos.x+=dx/d*(kick?1.4:.6);e.pos.z+=dz/d*(kick?1.4:.6);}}
 }
 // Xathrax tongue: a probe that latches on and drains Paco until it is broken
@@ -1785,21 +1798,51 @@ function makeDog(){const g=new THREE.Group(),fur=toon(0x8a5a32),lt=toon(0xd8b890
 const DOG=(()=>{const jp=(MARK.NPC_Jessie||[])[0];if(!jp)return null;const d=makeDog();d.g.position.copy(jp);scene.add(d.g);const b=blob(.45);scene.add(b);
   const n={who:'jessie',pos:jp.clone(),g:d.g,name:'Jessie'};NPCS.push(n);return {...d,b,pos:jp.clone(),ph:0,face:0,bark:0,npc:n};})();
 let barkCD=0;
-function updateDog(dt,t){if(!DOG)return;
-  let moving=false;
-  if(S.hasJessie){const back=new THREE.Vector3(P.pos.x+Math.sin(camYaw)*2.2+Math.cos(camYaw)*1.2,0,P.pos.z+Math.cos(camYaw)*2.2-Math.sin(camYaw)*1.2);
-    const dx=back.x-DOG.pos.x,dz=back.z-DOG.pos.z,d=Math.hypot(dx,dz);
-    // she always faces where she is going, and only turns to look at Paco once she has stopped for a moment
-    let want=null;if(d>40){DOG.pos.copy(back);}else if(d>(DOG.idleT>.3?1:.35)){const sp=Math.min(d*2.2,8);DOG.pos.x+=dx/d*sp*dt;DOG.pos.z+=dz/d*sp*dt;want=Math.atan2(dx,dz);moving=true;DOG.idleT=0;}
-    else{DOG.idleT=(DOG.idleT||0)+dt;if(DOG.idleT>.6)want=Math.atan2(P.pos.x-DOG.pos.x,P.pos.z-DOG.pos.z);}
-    if(want!==null){let df=want-DOG.face;df=Math.atan2(Math.sin(df),Math.cos(df));DOG.face+=df*Math.min(1,dt*(moving?10:4));}
-    pushOut(DOG.pos,.35,0,.8);DOG.npc.pos.copy(DOG.pos);
-    // bark at buried Xathrax
-    barkCD-=dt;const dig=ENEMIES.find(e=>!e.dead&&e.under&&e.pos.distanceTo(P.pos)<26);
-    DOG.head.rotation.y*=.85;if(dig){const da=Math.atan2(dig.pos.x-DOG.pos.x,dig.pos.z-DOG.pos.z);if(moving){let r=da-DOG.face;r=Math.atan2(Math.sin(r),Math.cos(r));DOG.head.rotation.y=Math.max(-1,Math.min(1,r));}else{let r=da-DOG.face;r=Math.atan2(Math.sin(r),Math.cos(r));DOG.face+=r*Math.min(1,dt*5);}if(barkCD<=0){barkCD=1.1;sfx('bark');DOG.bark=.25;}$('bark').style.display='block';}else $('bark').style.display='none';
-  }else{DOG.face+=dt*.3;}
-  DOG.ph+=dt*(moving?14:2);DOG.g.position.set(DOG.pos.x,terrH(DOG.pos.x,DOG.pos.z)+(DOG.bark>0?.08:0),DOG.pos.z);DOG.g.rotation.y=DOG.face;DOG.b.position.set(DOG.pos.x,.04,DOG.pos.z);
-  DOG.legs.forEach((L,j)=>L.rotation.x=moving?(j%3===0?1:-1)*Math.sin(DOG.ph)*.7:0);DOG.tail.rotation.z=Math.sin(t*(S.hasJessie?14:4))*.5;DOG.head.rotation.x=DOG.bark>0?-.3:0;DOG.bark=Math.max(0,DOG.bark-dt);}
+// Jessie: follows Paco, wanders off to sniff things, sits when he waits, and fights for him
+function updateDog(dt,t){if(!DOG)return;const D=DOG;
+  let moving=false,speed=0,want=null,mood=.6,sniff=false,sit=false,lunge=false,dig=null;
+  const go=(x,z,sp,stop=.4)=>{const dx=x-D.pos.x,dz=z-D.pos.z,d=Math.hypot(dx,dz);if(d>stop){const v=Math.min(sp,d*3);D.pos.x+=dx/d*v*dt;D.pos.z+=dz/d*v*dt;want=Math.atan2(dx,dz);moving=true;speed=v;}return d;};
+  if(S.hasJessie){D.t=(D.t||0)+dt;const pd=Math.hypot(P.pos.x-D.pos.x,P.pos.z-D.pos.z);
+    if(pd>45){D.pos.set(P.pos.x+Math.sin(camYaw)*2,0,P.pos.z+Math.cos(camYaw)*2);D.state='follow';}
+    // a threat near Paco: go for it (animals and raiders), or bark and harass a Xathrax from a safe distance
+    let foe=null,fd=1e9;for(const e of ENEMIES){if(e.dead||e.under)continue;const d1=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(d1<14&&(e.seen||e.angry||e.type==='x')&&d1<fd){fd=d1;foe=e;}}
+    if(foe&&D.state!=='fight'){D.state='fight';sfx('growl',.6);}
+    if(D.state==='fight'){if(!foe||foe.dead||foe.under){D.state='follow';}
+      else{mood=1;const dx=foe.pos.x-D.pos.x,dz=foe.pos.z-D.pos.z,d=Math.hypot(dx,dz);D.bcd=(D.bcd||0)-dt;
+        if(foe.type==='x'){const ring=4.2,ang=Math.atan2(D.pos.x-foe.pos.x,D.pos.z-foe.pos.z)+dt*.8;go(foe.pos.x+Math.sin(ang)*ring,foe.pos.z+Math.cos(ang)*ring,7,.3);want=Math.atan2(dx,dz);
+          if(D.bcd<=0){D.bcd=.7;sfx('bark');D.bark=.25;}if(D.nip===undefined)D.nip=3;D.nip-=dt;if(D.nip<0&&d<5){D.nip=4+Math.random()*3;foe.stun=Math.max(foe.stun||0,.5);lunge=true;log('Jessie snaps at the Xathrax and dances away!');}}
+        else{const d2=go(foe.pos.x,foe.pos.z,9,1.0+foe.r*.5);want=Math.atan2(dx,dz);if(d2<1.4+foe.r&&D.bcd<=0){D.bcd=.75;lunge=true;D.lunge=.25;hurtEnemy(foe,7,foe.pos.clone().setY(terrH(foe.pos.x,foe.pos.z)+.6));sfx('growl',.8);foe.stun=Math.max(foe.stun||0,.25);}}}}
+    if(D.state!=='fight'){
+      const pm=Math.hypot(P.vx||0,P.vz||0);const pMoving=(D.lastP?Math.hypot(P.pos.x-D.lastP.x,P.pos.z-D.lastP.z)/dt:0)>.4;D.lastP=D.lastP||P.pos.clone();D.lastP.copy(P.pos);
+      D.pIdle=pMoving?0:(D.pIdle||0)+dt;
+      if(D.state==='sniff'){const tg=D.tgt;if(!tg||pd>16){D.state='follow';}else{const d=go(tg.x,tg.z,4.5,.5);if(d<=.5){sniff=true;D.sn=(D.sn||0)+dt;if(D.sn>2.2+Math.random()*.5){D.state='follow';D.sn=0;D.nextSniff=D.t+4+Math.random()*6;}}}}
+      else if(D.state==='sit'){sit=true;if(pMoving||pd>3.5)D.state='follow';}
+      else{ // follow: stay near Paco's side, a little behind
+        const bx=P.pos.x+Math.sin(camYaw)*1.8+Math.cos(camYaw)*1.3,bz=P.pos.z+Math.cos(camYaw)*1.8-Math.sin(camYaw)*1.3,db=Math.hypot(bx-D.pos.x,bz-D.pos.z);
+        if(db>(D.idleT>.3?1.2:.4)){go(bx,bz,Math.min(9,db*2.4),.35);D.idleT=0;}else{D.idleT=(D.idleT||0)+dt;}
+        // curious: go and sniff something interesting nearby
+        if(!moving&&D.t>(D.nextSniff||5)&&pd<6){let best=null,bd=12;const look=o=>{const d=Math.hypot(o.x-P.pos.x,o.z-P.pos.z);if(d<bd&&d>2){bd=d;best={x:o.x,z:o.z};}};
+          for(const p of PILES)look(p.pos);for(const p of PLANTS)if(p.ready)look(p);treesNear(P.pos.x,P.pos.z,tr=>{if(Math.random()<.3)look(tr);});
+          if(!best){const a=Math.random()*6.28,r=4+Math.random()*6;best={x:P.pos.x+Math.cos(a)*r,z:P.pos.z+Math.sin(a)*r};}D.tgt=best;D.state='sniff';}
+        if(!moving&&D.pIdle>6&&pd<3.5)D.state='sit';
+        if(!moving&&D.idleT>.6)want=Math.atan2(P.pos.x-D.pos.x,P.pos.z-D.pos.z)+Math.sin(D.t*.7)*.6;}   // looks at Paco, glancing around
+      mood=pMoving?.9:.55;}
+    pushOut(D.pos,.35,0,.8);D.npc.pos.copy(D.pos);
+    // bark at buried Xathrax: head turns while walking, whole body when stopped
+    barkCD-=dt;dig=ENEMIES.find(e=>!e.dead&&e.under&&e.pos.distanceTo(P.pos)<26);
+    D.head.rotation.y*=.85;if(dig&&D.state!=='fight'){const da=Math.atan2(dig.pos.x-D.pos.x,dig.pos.z-D.pos.z);let r=da-D.face;r=Math.atan2(Math.sin(r),Math.cos(r));if(moving)D.head.rotation.y=Math.max(-1,Math.min(1,r));else want=da;
+      if(barkCD<=0){barkCD=1.1;sfx('bark');D.bark=.25;}$('bark').style.display='block';sit=false;sniff=false;}else $('bark').style.display='none';
+  }else{D.t=(D.t||0)+dt;want=D.face+Math.sin(D.t*.4)*.02;sniff=Math.sin(D.t*.3)>.3;}   // waiting in the canyon, nosing around
+  if(want!==null){let df=want-D.face;df=Math.atan2(Math.sin(df),Math.cos(df));D.face+=df*Math.min(1,dt*(moving?10:4));}
+  // body: trot cycle scaled by speed, sit folds the back legs, sniffing drops the head and bobs the nose
+  D.ph+=dt*(moving?4+speed*1.6:0);D.lunge=Math.max(0,(D.lunge||0)-dt);
+  const gy=terrH(D.pos.x,D.pos.z);D.g.position.set(D.pos.x,gy+(D.bark>0?.06:0)+(moving?Math.abs(Math.sin(D.ph))*.03:0),D.pos.z);D.g.rotation.y=D.face;D.b.position.set(D.pos.x,gy+.04,D.pos.z);
+  D.sitK=(D.sitK||0)+((sit?1:0)-(D.sitK||0))*Math.min(1,dt*6);D.g.rotation.x=-.42*D.sitK+(D.lunge>0?.15:0);
+  D.legs.forEach((L,j)=>{const back=j>=2;L.rotation.x=moving?(j%3===0?1:-1)*Math.sin(D.ph)*Math.min(.8,.3+speed*.08):back?-1.1*D.sitK:.35*D.sitK;});
+  const wag=mood>.8?18:mood>.5?10:4;D.tail.rotation.z=Math.sin(t*wag)*(.25+mood*.35);D.tail.rotation.x=-.6+(mood-.6)*.8+D.sitK*.4;
+  D.sniffK=(D.sniffK||0)+((sniff?1:0)-(D.sniffK||0))*Math.min(1,dt*6);
+  D.head.rotation.x=D.bark>0?-.3:D.sniffK*(.75+Math.sin(t*14)*.08)-(D.lunge>0?.3:0)-D.sitK*.15;if(sniff&&!dig)D.head.rotation.y=Math.sin(t*2.3)*.35;
+  D.bark=Math.max(0,D.bark-dt);}
 
 // ---------- radar (motion tracker) ----------
 const RC=$('radar'),RX=RC.getContext('2d');
@@ -1862,7 +1905,7 @@ function renderWatch(){
       <div class="wrow"><span>Meet the old man in the hills</span><span>${S.metMaurice?'DONE':'???'}</span><span></span></div>
       <div class="wrow"><span>Find Jessie</span><span>${S.hasJessie?'FOUND':'MISSING'}</span><span></span></div>
       <div style="margin-top:8px">RADIO TOWER PARTS</div><div class="wh">Oat Mountain's transmitter is the only radio that can reach Dad in Washington. It needs three parts from the Valley.</div>${got}
-      <div class="wh" style="margin-top:10px">Xathrax dig up from below without warning. They hate water${S.knowsSea?', and sea water kills them':''}. Food and ammo are scarce: use the crowbar on the small stuff. Forage plants and craft remedies on the Craft screen.</div>`;
+      <div class="wh" style="margin-top:10px">Xathrax dig up from below without warning. They hate water${S.knowsSea?', and sea water kills them':''}. Food and ammo are scarce: use the motherboard sword on the small stuff. Forage plants and craft remedies on the Craft screen.</div>`;
   }
   wFocus=Math.min(wFocus,Math.max(0,watchButtons().length-1));
 }
@@ -2143,7 +2186,7 @@ const OPENING=[
   ['beach','Paco','No. Somebody has to fix the radio tower, Doc, and it can\'t be you. You\'re too valuable to what\'s left of us.'],
   ['beach','Paco','Me? I\'m a wiseass kid stuck in a tin can full of soldiers. I\'d rather be anywhere else.'],
   ['base','Dr. V','Look, kid. The Xathrax stick their tongue out like a wormy probe and suck your brains out like a Slurpee.'],
-  ['attack','Dr. V','You can hit the tongue with your crowbar to break it off...'],
+  ['attack','Dr. V','You can hit the tongue with that motherboard sword of yours to break it off...'],
   ['attack','Dr. V','...but they will suck the life right out of you. Literally. Don\'t let them stay connected to you for long.'],
   ['base','Dr. V','Oh, God. Your dad will kill me when he hears about this.'],
   ['beach','Paco','You think he\'s alive?'],
@@ -2402,7 +2445,7 @@ function frame(){
   }
   if(P.hitAt>0){P.hitAt-=dt;if(P.hitAt<=0)knifeHit();}P.atk=Math.max(0,P.atk-dt);P.cd2=Math.max(0,(P.cd2||0)-dt);P.thr=Math.max(0,P.thr-dt);P.inv=Math.max(0,P.inv-dt);P.cd=Math.max(0,P.cd-dt);P.shot=Math.max(0,P.shot-dt);
   // camera
-  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE-(P.crouch?.3:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
+  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+.22-(P.crouch?.3:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
   else{
   const sk=SET.side==='left'?1.05:SET.side==='right'?-1.05:0;P.camY=(P.camY??1.6)+(((P.crouch?1.25:1.6))-(P.camY??1.6))*Math.min(1,dt*8);const tgt=tmp.set(P.pos.x+rtx*sk,P.pos.y+P.camY,P.pos.z+rtz*sk);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
@@ -2441,7 +2484,7 @@ function frame(){
         const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){e.pos.x+=wx/wl*2*dt;e.pos.z+=wz/wl*2*dt;}}
       pushOut(e.pos,e.r,0,1.5);continue;}
     if(e.type==='x'){updateTongue(e,dt);e.upT=(e.upT||0)+dt;e.tcd=(e.tcd||0)-dt;
-      if(!e.diving&&!e.tongue&&(e.upT>(isNight()?16:9)||nearFire(e.pos,10))){e.diving=1;}
+      if(!e.diving&&!e.tongue&&((!isNight()&&e.upT>9)||nearFire(e.pos,10))){e.diving=1;}
       if(!e.diving&&!e.tongue&&e.tcd<=0&&e.stun<=0&&e.rise<=.2&&d<8.5&&!high&&!inSettle(P.pos))tongueStart(e);}
     if(e.type==='x'&&e.flee>0){e.flee-=dt;if(e.flee<1.6&&!e.diving){e.diving=1;}}
     if(e.type==='x'&&e.diving){if(e.tongue)breakTongue(e,'');e.diving+=dt;M.g.position.y=-(e.diving-1)*2.4;if(Math.random()<dt*20)burst(e.pos.clone().setY(.2),0x7a5a3a,1,2,.6,.12,1.5,-6);
