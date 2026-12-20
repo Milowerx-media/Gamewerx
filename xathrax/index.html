@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v4.1</div>
+<div id="verTag" class="ver">v4.2</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.1</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.2</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -212,13 +212,15 @@ body.touch #res{font-size:13px;gap:6px;margin-top:3px}
 body.touch #obj{font-size:13px;padding:5px 8px;max-width:30vw}body.touch #obj small{font-size:11px}
 body.touch #radar{top:auto!important;bottom:auto!important;left:auto!important;right:12px;top:78px!important;width:96px!important;height:96px!important}
 body.touch #bark{left:auto!important;right:116px;top:90px!important}
+#wY{display:none;position:fixed;right:76px;bottom:130px;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(240,190,30,.85);color:#fff;font:800 20px/1 sans-serif;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;z-index:12;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#wY small{font:700 9px/1 sans-serif;margin-top:2px}body.touch #wY{display:flex}
 #wclose{display:none;position:absolute;right:-6px;top:-6px;width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:#5a2a14;color:#fff;font:800 22px sans-serif;z-index:2}
 body.touch #wclose{display:block}
 @media (max-height:440px){body.touch #watch .strap{padding:8px 12px}body.touch #watch .bezel{padding:6px}body.touch #wfoot{display:none}}
 </style>
 <div id="touch"><div id="stick" class="tstick"><div id="nub" class="tnub"></div></div><div id="rstick" class="tstick"><div id="rnub" class="tnub"></div></div>
-<button id="bBomb">BOMB</button><button id="bCrouch">CROUCH</button>
-<div id="pad4"><button id="bY" class="y">Y<small>JUMP</small></button><button id="bX" class="x">X<small>ATTACK</small></button><button id="bB" class="b">B<small>WATCH</small></button><button id="bA" class="a">A<small>USE</small></button></div></div>
+<button id="bBomb">LT<br>BOMB</button><button id="bCrouch">L3 CROUCH</button>
+<div id="pad4"><button id="bY" class="y">Y<small>WATCH</small></button><button id="bX" class="x">X<small>USE</small></button><button id="bB" class="b">B<small>ATTACK</small></button><button id="bA" class="a">A<small>JUMP</small></button></div></div>
 
 <style>
 #watch{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(10,6,4,.6);padding:12px}
@@ -239,7 +241,7 @@ body.touch #wclose{display:block}
 #wmap{width:100%;aspect-ratio:1.2;display:block;border:1px solid rgba(255,179,71,.35);touch-action:none}
 #wfoot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#e8d7b8;font-size:14px;flex-wrap:wrap}
 </style>
-<div id="watch"><div class="strap"><button id="wclose">X</button><div class="bezel"><div id="screen">
+<div id="watch"><button id="wY">Y<small>CLOSE</small></button><div class="strap"><button id="wclose">X</button><div class="bezel"><div id="screen">
 <div id="wtabs"></div><div id="wbody"></div>
 </div></div><div id="wfoot"><span>LB / RB or Q / arrows to change screen</span><span>Tab, Y or B to close</span></div></div></div>
 
@@ -257,7 +259,7 @@ import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer:coarse)').matches;
-if(isTouch){document.body.classList.add('touch');$('keys').innerHTML='<span class="h">Action</span><span class="h">Touch</span><i></i><b>Move</b><span>Left stick</span><i></i><b>Look and aim</b><span>Right stick</span><i></i><b>Attack</b><span>X (hold to fire)</span><i></i><b>Jump / Use / Watch</b><span>Y / A / B</span><i></i><b>Swap weapon, bomb type, heal</b><span>Tap them on the HUD</span><i></i>';}
+if(isTouch){document.body.classList.add('touch');$('keys').innerHTML='<span class="h">Action</span><span class="h">Touch</span><i></i><b>Move</b><span>Left stick</span><i></i><b>Look and aim</b><span>Right stick</span><i></i><b>Attack</b><span>B (hold to fire)</span><i></i><b>Jump / Use / Watch</b><span>A / X / Y, same as the Xbox</span><i></i><b>Swap weapon, bomb type, heal</b><span>Tap them on the HUD</span><i></i>';}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- renderer & scene ----------
@@ -2558,9 +2560,10 @@ if(isTouch){$('touch').style.display='block';
     const end=()=>{S.id=null;S.x=S.y=0;nb.style.transform='';};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);};
   mkStick($('stick'),$('nub'),stick,52);mkStick($('rstick'),$('rnub'),rstick,44);
   const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(inWorld())f();});
-  tap('bY',jump);tap('bA',use);tap('bBomb',bomb);tap('bCrouch',toggleCrouch);
-  $('bB').addEventListener('pointerdown',e=>{e.preventDefault();wOpen?closeWatch():openWatch();});
-  $('bX').addEventListener('pointerdown',e=>{e.preventDefault();if(S.weapon==='crowbar'||S.weapon==='fists')knife();else MB.l=true;});$('bX').addEventListener('pointerup',()=>MB.l=false);$('bX').addEventListener('pointercancel',()=>MB.l=false);
+  tap('bA',jump);tap('bX',use);tap('bBomb',bomb);tap('bCrouch',toggleCrouch);
+  $('bY').addEventListener('pointerdown',e=>{e.preventDefault();wOpen?closeWatch():openWatch();});
+  $('wY').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeWatch();});
+  $('bB').addEventListener('pointerdown',e=>{e.preventDefault();if(S.weapon==='crowbar'||S.weapon==='fists')knife();else MB.l=true;});$('bB').addEventListener('pointerup',()=>MB.l=false);$('bB').addEventListener('pointercancel',()=>MB.l=false);
   $('wclose').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeWatch();});
   // tap the HUD: weapon name swaps weapon, bomb name picks the bomb type, health heals
   tap('wname',swapWeapon);tap('bname',cycleThrow);document.querySelector('#stats .meter').addEventListener('pointerdown',e=>{e.preventDefault();if(inWorld())quickHeal();});
