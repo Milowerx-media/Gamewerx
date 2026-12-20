@@ -55,8 +55,9 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.1</div>
+<div id="verTag" class="ver">v3.2</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
+<button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 <div id="pauseV"><div class="pbox"><div class="pt">Paused</div><button id="pRes">Resume</button><button id="pSet">Settings</button><div class="pk">Click, tap or press any key to resume</div></div></div>
 <style>#pauseV{display:none;position:fixed;inset:0;z-index:58;background:rgba(10,6,4,.55);place-items:center}#pauseV .pbox{text-align:center;color:#fff;font:700 16px sans-serif}
@@ -76,16 +77,17 @@ body.touch #title #bar{order:-2;width:60%}
 #setp .opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#setp .opts button{padding:8px 12px;border-radius:9px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font:700 14px sans-serif}
 #setp .opts button.sel{background:#ff8a2a;border-color:#ffb070;color:#1b120d}#setp .tip{font-size:12px;opacity:.7;margin-top:8px}</style>
 <button id="fsBtn" title="Full screen" aria-label="Full screen"><svg class="fo" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><svg class="fi" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
-<style>#fpBtn{position:fixed;right:62px;top:10px;z-index:40;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);color:#fff;font:800 14px sans-serif;cursor:pointer;touch-action:manipulation}body.cineon #fpBtn,body:not(.playing) #fpBtn{display:none!important}
+<style>#pauseBtn{position:fixed;right:114px;top:10px;z-index:40;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}body.cineon #pauseBtn,body:not(.playing) #pauseBtn{display:none!important}
+#fpBtn{position:fixed;right:62px;top:10px;z-index:40;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);color:#fff;font:800 14px sans-serif;cursor:pointer;touch-action:manipulation}body.cineon #fpBtn,body:not(.playing) #fpBtn{display:none!important}
 #fsBtn{position:fixed;right:10px;top:10px;z-index:40;width:44px;height:44px;padding:8px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);cursor:pointer;touch-action:manipulation}
 #fsBtn svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#fsBtn .fi{display:none}
 body.isfs #fsBtn .fo{display:none}body.isfs #fsBtn .fi{display:block}body.isfs #fsBtn{opacity:.55}
 body.cineon #fsBtn{display:none!important}
-body #obj{right:114px!important}</style>
+body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.1</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.2</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -1858,15 +1860,44 @@ function mauriceCamp(){let best=null,bs=-1e9;for(let i=5;i<=7;i++){const [ax,az]
   const b=blob(.6);b.position.set(mp.x,mp.y+.04,mp.z);scene.add(b);NPCS.push({who:'maurice',pos:mp,g,name:'Maurice'});}}
 const FIRE=(MARK.Campfire||[])[0];let fireLight=null;
 if(FIRE){fireLight=new THREE.PointLight(0xff9a40,3,14,1.5);fireLight.position.copy(FIRE).setY(1);scene.add(fireLight);}
-function makeDog(){const g=new THREE.Group(),fur=toon(0x8a5a32),lt=toon(0xd8b890);
-  const body=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),fur);body.scale.set(.8,.75,1.5);body.position.y=.5;g.add(body);
-  const head=new THREE.Group();head.position.set(0,.75,.45);g.add(head);const hm=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),fur);head.add(hm);
-  const sn=new THREE.Mesh(new THREE.BoxGeometry(.14,.12,.2),lt);sn.position.set(0,-.04,.18);head.add(sn);
-  for(const s of[-1,1]){const ear=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.06),toon(0x5a3a20));ear.position.set(s*.13,.02,-.02);ear.rotation.z=s*.3;head.add(ear);
-    const e=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),eyeMat(0x111111));e.position.set(s*.07,.05,.15);head.add(e);}
-  const tail=new THREE.Group();tail.position.set(0,.6,-.42);const tm=new THREE.Mesh(new THREE.CylinderGeometry(.04,.02,.35,5),fur);tm.position.y=.17;tail.add(tm);tail.rotation.x=-.6;g.add(tail);
-  const legs=[];for(const [x,z] of[[-.13,.25],[.13,.25],[-.13,-.25],[.13,-.25]]){const L=new THREE.Group();L.position.set(x,.42,z);const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.42,6),fur);m.position.y=-.21;L.add(m);g.add(L);legs.push(L);}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head,tail};}
+// Jessie, a German Shepherd: tan coat with a black saddle and muzzle, big upright ears, bushy tail, and a red bandana
+function makeDog(){const g=new THREE.Group(),tan=toon(0xc28a4c),tanL=toon(0xd9ab72),blk=toon(0x201b17),cream=toon(0xe0c49a),nose=toon(0x111111),pink=toon(0xc45a64),red=toon(0xb3262a),wht=toon(0xf2efe6);
+  const mk=(par,geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
+  const body=new THREE.Group();body.position.y=.58;g.add(body);
+  mk(body,new THREE.SphereGeometry(.2,14,10).scale(1,1.05,1.25),tan,0,.02,.22);              // deep chest
+  mk(body,new THREE.SphereGeometry(.18,14,10).scale(.95,.95,1.3),tan,0,.03,-.08);            // ribs
+  mk(body,new THREE.SphereGeometry(.16,12,10).scale(1,.95,1.2),tan,0,.0,-.32);               // haunches, slightly lower
+  mk(body,new THREE.SphereGeometry(.17,14,10).scale(1.02,.55,2.2),blk,0,.11,-.06);            // black saddle along the back
+  mk(body,new THREE.SphereGeometry(.15,12,8).scale(.9,.6,1.6),cream,0,-.1,.08);               // pale belly
+  // neck and head
+  const neck=new THREE.Group();neck.position.set(0,.1,.36);neck.rotation.x=-.75;body.add(neck);
+  mk(neck,new THREE.CylinderGeometry(.1,.14,.3,12),tan,0,.12,0);mk(neck,new THREE.CylinderGeometry(.07,.1,.26,10,1,false,Math.PI*.6,Math.PI*.8),blk,0,.13,-.02);
+  // bandana: a red kerchief knotted round the neck, the point hanging over the chest
+  {const band=mk(neck,new THREE.TorusGeometry(.13,.028,6,16),red,0,.05,0);band.rotation.x=Math.PI/2;
+   const tri=new THREE.Shape([new THREE.Vector2(-.13,0),new THREE.Vector2(.13,0),new THREE.Vector2(0,-.19)]);const tg=new THREE.ShapeGeometry(tri);const kf=mk(neck,tg,red,0,.04,.12);kf.rotation.x=.95;kf.material=red.clone();kf.material.side=THREE.DoubleSide;
+   for(let i=0;i<5;i++)mk(neck,new THREE.SphereGeometry(.009,5,4),wht,(i-2)*.04,.0-(i%2)*.03,.15);}
+  const head=new THREE.Group();head.position.set(0,.98,.66);g.add(head);
+  mk(head,new THREE.SphereGeometry(.12,14,12).scale(1,.95,1.05),tan,0,0,0);                   // skull
+  mk(head,new THREE.SphereGeometry(.09,12,10).scale(1.15,.7,1),tanL,0,-.04,.05);              // cheeks
+  const muz=mk(head,new THREE.CylinderGeometry(.045,.065,.19,12),blk,0,-.035,.15);muz.rotation.x=Math.PI/2;   // long black muzzle
+  mk(head,new THREE.SphereGeometry(.03,8,6).scale(1.2,.9,1),nose,0,-.02,.25);                 // nose
+  mk(head,new THREE.BoxGeometry(.08,.02,.13),blk,0,-.075,.13);                               // jaw
+  const tongue=mk(head,new THREE.BoxGeometry(.045,.012,.08),pink,0,-.07,.19);tongue.rotation.x=.4;
+  mk(head,new THREE.SphereGeometry(.07,10,8).scale(1.2,.5,1.3),blk,0,.07,.02);                // dark mask over the brow
+  for(const sx of[-1,1]){mk(head,new THREE.SphereGeometry(.02,8,6),toon(0x3a2410),sx*.055,.03,.095);mk(head,new THREE.SphereGeometry(.008,5,4),wht,sx*.058,.038,.11);
+    const ear=new THREE.Group();ear.position.set(sx*.065,.09,-.01);ear.rotation.set(-.15,0,-sx*.28);head.add(ear);
+    mk(ear,new THREE.ConeGeometry(.05,.15,4).scale(1,1,.35),blk,0,.07,0);mk(ear,new THREE.ConeGeometry(.033,.1,4).scale(1,1,.3),pink,0,.06,.01);}
+  // tail: three segments, low and bushy
+  const tail=new THREE.Group();tail.position.set(0,.63,-.48);g.add(tail);let tp=tail;
+  for(let i=0;i<3;i++){const sg=new THREE.Group();sg.position.y=i?.13:0;sg.rotation.x=i?.25:0;tp.add(sg);mk(sg,new THREE.SphereGeometry(.05-i*.006,8,6).scale(1,1.8,1),i===2?blk:tan,0,.07,0);tp=sg;}
+  tail.rotation.x=-2.3;
+  // legs: upper, lower and paw; front legs straight, back legs with the angled hock
+  const legs=[];for(const [x,z,back] of[[-.1,.3,0],[.1,.3,0],[-.1,-.32,1],[.1,-.32,1]]){const L=new THREE.Group();L.position.set(x,.52,z);g.add(L);
+    mk(L,new THREE.CylinderGeometry(back?.07:.055,.045,.24,8),tan,0,-.12,back?-.02:0);if(back)mk(L,new THREE.SphereGeometry(.075,8,6).scale(1,1.3,1.2),tan,0,-.04,-.02);
+    const K=new THREE.Group();K.position.set(0,-.24,back?-.03:0);K.rotation.x=back?.55:0;L.add(K);mk(K,new THREE.CylinderGeometry(.038,.034,.24,8),tanL,0,-.12,0);
+    const pw=new THREE.Group();pw.position.y=-.24;pw.rotation.x=back?-.55:0;K.add(pw);mk(pw,new THREE.SphereGeometry(.045,8,6).scale(1,.6,1.35),tanL,0,-.01,.025);
+    L.userData={K,k0:K.rotation.x,back};legs.push(L);}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head,tail,tongue,body};}
 const DOG=(()=>{const jp=(MARK.NPC_Jessie||[])[0];if(!jp)return null;const d=makeDog();d.g.position.copy(jp);scene.add(d.g);const b=blob(.45);scene.add(b);
   const n={who:'jessie',pos:jp.clone(),g:d.g,name:'Jessie'};NPCS.push(n);return {...d,b,pos:jp.clone(),ph:0,face:0,bark:0,npc:n};})();
 let barkCD=0;
@@ -1910,8 +1941,10 @@ function updateDog(dt,t){if(!DOG)return;const D=DOG;
   D.ph+=dt*(moving?4+speed*1.6:0);D.lunge=Math.max(0,(D.lunge||0)-dt);
   const gy=terrH(D.pos.x,D.pos.z);D.g.position.set(D.pos.x,gy+(D.bark>0?.06:0)+(moving?Math.abs(Math.sin(D.ph))*.03:0),D.pos.z);D.g.rotation.y=D.face;D.b.position.set(D.pos.x,gy+.04,D.pos.z);
   D.sitK=(D.sitK||0)+((sit?1:0)-(D.sitK||0))*Math.min(1,dt*6);D.g.rotation.x=-.42*D.sitK+(D.lunge>0?.15:0);
-  D.legs.forEach((L,j)=>{const back=j>=2;L.rotation.x=moving?(j%3===0?1:-1)*Math.sin(D.ph)*Math.min(.8,.3+speed*.08):back?-1.1*D.sitK:.35*D.sitK;});
-  const wag=mood>.8?18:mood>.5?10:4;D.tail.rotation.z=Math.sin(t*wag)*(.25+mood*.35);D.tail.rotation.x=-.6+(mood-.6)*.8+D.sitK*.4;
+  D.legs.forEach((L,j)=>{const back=j>=2,sw=(j%3===0?1:-1)*Math.sin(D.ph),amp=Math.min(.8,.3+speed*.08);L.rotation.x=moving?sw*amp:back?-1.1*D.sitK:.35*D.sitK;
+    const u=L.userData;if(u&&u.K)u.K.rotation.x=u.k0+(moving?Math.max(0,(j%3===0?1:-1)*Math.cos(D.ph))*(back?.5:.8)*amp:0)+(back?1.6*D.sitK:0);});
+  if(D.tongue)D.tongue.rotation.x=.4+Math.sin(t*9)*.15*(moving?1:.3);
+  const wag=mood>.8?18:mood>.5?10:4;D.tail.rotation.z=Math.sin(t*wag)*(.25+mood*.35);D.tail.rotation.x=-2.3+(mood-.6)*1.1+D.sitK*.35;
   D.sniffK=(D.sniffK||0)+((sniff?1:0)-(D.sniffK||0))*Math.min(1,dt*6);
   D.head.rotation.x=D.bark>0?-.3:D.sniffK*(.75+Math.sin(t*14)*.08)-(D.lunge>0?.3:0)-D.sitK*.15;if(sniff&&!dig)D.head.rotation.y=Math.sin(t*2.3)*.35;
   D.bark=Math.max(0,D.bark-dt);}
@@ -2433,6 +2466,7 @@ document.addEventListener('fullscreenchange',fsSync);document.addEventListener('
     if(k==='view'){if((v==='1')!==FP)toggleView();}else if(k==='music'){AMB.muteMusic=v==='off';}else{SET[k]=v;saveSet();if(k==='shadows')applyShadows();}paint();});}
 {const pv=$('pauseV');pv.addEventListener('click',e=>{e.stopPropagation();if(e.target.id==='pSet'){pv.style.display='none';window.__openSet();return;}pauseGame(false);});pv.addEventListener('pointerdown',e=>e.stopPropagation());
   addEventListener('keydown',e=>{if(PAUSED&&!$('setp').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();pauseGame(false);}},true);}
+$('pauseBtn').addEventListener('click',e=>{e.stopPropagation();pauseGame(true);});$('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('start').onclick=()=>{started=true;document.body.classList.add('playing');$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();setTimeout(()=>sfx('__init'),30);
   startCut();};
 hud();
