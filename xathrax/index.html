@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.3</div>
+<div id="verTag" class="ver">v3.4</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.3</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.4</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -679,7 +679,7 @@ function shapeTerrain(){if(!TERR.ok)return;const {nx,nz,H}=TERR,T=new Float32Arr
     const face=Math.min(1,Math.max(0,(692-wz)/9)),hb=(13+7*tnoise(wx*1.7,wz)+4*Math.sin(wx*.05))*face*face*(3-2*face)*gap;const k=z*nx+x;H[k]=Math.max(H[k],hb+(H[k]>hb?0:Math.max(0,(680-wz)*.25)*gap));}
   // ease every edge of the height grid down to the valley floor so no hill ends in a floating sheet
   const FD=40;for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){const d=Math.min(x,nx-1-x,z,nz-1-z)*TERR.R;if(d>=FD)continue;const t=d/FD;H[z*nx+x]*=t*t*(3-2*t);}}
-function buildTerrainMesh(){if(!TERR.ok)return;const {nx,nz,H,x0,z0,R}=TERR,st=isTouch?3:2;const gx=Math.floor((nx-1)/st)+1,gz=Math.floor((nz-1)/st)+1;
+function buildTerrainMesh(){if(!TERR.ok)return;const {nx,nz,H,x0,z0,R}=TERR,st=isTouch?3:2;TERR.st=st;const gx=Math.floor((nx-1)/st)+1,gz=Math.floor((nz-1)/st)+1;
   const pos=[],col=[],idx=[],map=new Int32Array(gx*gz).fill(-1);const c=new THREE.Color(),gr=new THREE.Color(0x6f8c3a),gr2=new THREE.Color(0x4f6e2c),dry=new THREE.Color(0xa89458),rock=new THREE.Color(0x857868),rock2=new THREE.Color(0x5f574e),dirt=new THREE.Color(0x8a6e4a),sandst=new THREE.Color(0xc9a46c),sandst2=new THREE.Color(0xb08a58);
   const hAt=(i,j)=>H[Math.min(nz-1,j*st)*nx+Math.min(nx-1,i*st)];
   const vert=(i,j)=>{const k=j*gx+i;if(map[k]>=0)return map[k];const x=x0+i*st*R,z=z0+j*st*R,h=hAt(i,j);
@@ -743,9 +743,12 @@ function dressBeach(){let sd=21;const rnd=()=>{sd=(sd*9301+49297)%233280;return 
       const tr=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,9,7),bark);tr.position.y=4.5;tr.rotation.z=(rnd()-.5)*.25;t.add(tr);
       for(let k=0;k<6;k++){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4+rnd()*1.2,1),k%2?leaf:leaf2);c.position.set((rnd()-.5)*3.5,7.5+rnd()*3.5,(rnd()-.5)*3);c.scale.y=.6;t.add(c);}
       t.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(t);}}}
-function terrH(x,z){if(!TERR.ok)return 0;const fx=(x-TERR.x0)/TERR.R,fz=(z-TERR.z0)/TERR.R;if(fx<0||fz<0||fx>=TERR.nx-1||fz>=TERR.nz-1)return 0;
-  const ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,H=TERR.H,n=TERR.nx,k=iz*n+ix;
-  return (H[k]*(1-tx)+H[k+1]*tx)*(1-tz)+(H[k+n]*(1-tx)+H[k+n+1]*tx)*tz;}
+function terrH(x,z){if(!TERR.ok)return 0;const st=TERR.st||1,n=TERR.nx,H=TERR.H,gx=Math.floor((n-1)/st)+1,gz=Math.floor((TERR.nz-1)/st)+1;
+  // matches the drawn terrain triangle for triangle, so trees, rocks and feet sit exactly on the surface you see
+  const fx=(x-TERR.x0)/(TERR.R*st),fz=(z-TERR.z0)/(TERR.R*st);if(fx<0||fz<0||fx>=gx-1||fz>=gz-1)return 0;
+  const i=Math.floor(fx),j=Math.floor(fz),tx=fx-i,tz=fz-j,h=(a,b)=>H[Math.min(TERR.nz-1,b*st)*n+Math.min(n-1,a*st)];
+  const A=h(i,j),B=h(i+1,j),D=h(i,j+1),E=h(i+1,j+1);if(A<.05&&B<.05&&D<.05&&E<.05)return 0;
+  return (tx+tz<=1?A+(B-A)*tx+(D-A)*tz:E+(B-E)*(1-tz)+(D-E)*(1-tx))-.03;}
 const NOSHADOW=/^(Hill|OatMountain|RadioTower|Ground|Ocean|Beach)/i;
 const byMat=new Map();const CARSPOTS=[];const TERR_TRIS=[];
 gltf.scene.updateMatrixWorld(true);
@@ -821,7 +824,7 @@ function treesNear(x,z,f){const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=
   kinds.forEach((K,ki)=>{const list=TREES.filter(t=>t.k===ki);if(!list.length)return;
     const leaf=new THREE.InstancedMesh(K.leaf,toon(0xffffff),list.length);leaf.castShadow=true;leaf.receiveShadow=true;
     const trunk=K.trunk?new THREE.InstancedMesh(K.trunk,toon(K.bark),list.length):null;if(trunk){trunk.castShadow=true;}
-    list.forEach((t,i)=>{dummy.position.set(t.x,t.y-.15,t.z);dummy.rotation.set(0,(t.x*13.7+t.z*7.1)%6.28,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();
+    list.forEach((t,i)=>{dummy.position.set(t.x,t.y-(t.y>.5?.45:.15),t.z);dummy.rotation.set(0,(t.x*13.7+t.z*7.1)%6.28,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();
       leaf.setMatrixAt(i,dummy.matrix);if(trunk)trunk.setMatrixAt(i,dummy.matrix);t.inst={leaf,trunk,i,m:dummy.matrix.clone()};col.setHex(K.cols[Math.abs(Math.floor(t.x*3+t.z*7))%K.cols.length]);leaf.setColorAt(i,col);});
     scene.add(leaf);if(trunk)scene.add(trunk);});
 }
@@ -999,7 +1002,7 @@ class Paco3D{
       if(o){const ol=new THREE.Mesh(geo,OUT);ol.scale.setScalar(os);m.add(ol);}return m;};
     const G=()=>new THREE.Group();
     const skin=M(0xf6c9a0),hair=M(0xff6a1a),hairD=M(0xe0560f),olive=M(0x8a9a3a),oliveD=M(0x5f6b24),navy=M(0x1f2b4c),red=M(0xb04a50),
-      boot=M(0x8a6e5e),bootD=M(0x5a3a30),glove=M(0xc4d2e2),cuff=M(0xf2f0ea),blue=M(0x2f62b0),lens=M(0x8ab8f0),black=M(0x15110f),white=M(0xffffff),
+      boot=M(0x7c4a2c),bootD=M(0x4a2a18),glove=M(0xefebe2),cuff=M(0xf2f0ea),blue=M(0x2f62b0),lens=M(0x8ab8f0),black=M(0x15110f),white=M(0xffffff),
       gold=M(0xe0a030),silver=M(0xb8bcc4),grey=M(0x7a8088);
     // a tube along a curve that tapers to a point (for curls and hair locks)
     const taper=(pts,r0,segs=24,rad=7,pow=.85)=>{const cv=new THREE.CatmullRomCurve3(pts);const g=new THREE.TubeGeometry(cv,segs,1,rad,false);
@@ -1012,8 +1015,8 @@ class Paco3D{
     this.legs=[];
     for(const sx of[-1,1]){const L=G();L.position.set(sx*.066,.56,0);root.add(L);
       add(L,new THREE.CylinderGeometry(.04,.034,.21,8),olive,0,-.1,0);
-      add(L,new THREE.BoxGeometry(.04,.075,.03),blue,sx*.012,-.13,.035,false);          // blue knife sheath on the thigh
       const K=G();K.position.y=-.2;L.add(K);
+      add(K,new RoundedBoxGeometry(.075,.085,.04,2,.014),blue,0,-.005,.038);for(let r=0;r<3;r++)add(K,new THREE.BoxGeometry(.05,.008,.006),navy,0,.02-r*.02,.059,false);   // blue knee pads
       add(K,new THREE.CylinderGeometry(.033,.03,.2,8),olive,0,-.1,0);
       const B=G();B.position.y=-.29;K.add(B);
       add(B,new THREE.CylinderGeometry(.068,.056,.21,10),boot,0,.05,0);                  // shaft, flared at the top
@@ -1023,7 +1026,7 @@ class Paco3D{
       add(B,new THREE.BoxGeometry(.165,.02,.35),bootD,0,-.07,.085,false);                   // sole
       for(const k of[-1,1])add(B,new THREE.TorusGeometry(.022,.005,4,10,Math.PI*1.5),bootD,sx*.069,.06+k*.03,0,false).rotation.y=Math.PI/2; // stitching swirls
       this.legs.push({L,K,B});}
-    {const hol=G();hol.position.set(-.105,.47,.02);root.add(hol);add(hol,new THREE.BoxGeometry(.035,.13,.045),black,0,0,0,false);add(hol,new THREE.BoxGeometry(.03,.05,.035),grey,0,.07,.01,false);}
+    {const hol=G();hol.position.set(-.108,.45,.03);root.add(hol);add(hol,new THREE.BoxGeometry(.032,.16,.04),bootD,0,0,0,false);for(const y of[.03,-.04])add(hol,new THREE.BoxGeometry(.036,.012,.044),boot,0,y,0,false);add(hol,new THREE.CylinderGeometry(.011,.012,.07,8),silver,0,.11,0,false);add(hol,new THREE.BoxGeometry(.05,.01,.012),silver,0,.08,0,false);add(hol,new THREE.SphereGeometry(.014,6,5),silver,0,.15,0,false);}   // knife in a brown sheath
     // ---- small skinny body ----
     const body=this.body=G();body.position.y=.56;root.add(body);
     add(body,new THREE.CylinderGeometry(.093,.09,.045,12),oliveD,0,.01,0);
@@ -1058,7 +1061,8 @@ class Paco3D{
     this.vis='rest';this.blinkT=2+Math.random()*3;
     {const np=surf(0,.12,1.0);add(head,new THREE.SphereGeometry(.016,6,4),skin,np.x,np.y,np.z,false);}
     for(let i=0;i<3;i++){const cp=surf(-.15,.085-i*.016,1.0);const c=add(head,new THREE.BoxGeometry(.05-i*.012,.007,.01),grey,cp.x,cp.y,cp.z,false);c.rotation.y=-.5;} // cheek marks
-    {const g=add(head,new THREE.BoxGeometry(.012,.03,.008),gold,-.3,.1,.02,false);}                                    // earring
+    {const g=add(head,new THREE.BoxGeometry(.012,.03,.008),gold,-.3,.1,.02,false);}
+    for(let i=0;i<2;i++){const p=surf(-.235+i*.022,.25,1.03);const m=add(head,new THREE.BoxGeometry(.011,.06,.01),black,p.x,p.y,p.z,false);m.rotation.set(-.2,-.6,-.35);}   // scar slashes by the brow                                    // earring
     // curls: one in front of each ear, coming out from under the hair, curling and tapering down to a point
     for(const sx of[-1,1]){const pts=[];
       for(let i=0;i<=8;i++){const t=i/8,y=.3-.24*t,x=sx*(.258+.012*Math.sin(t*Math.PI*2.2));const p=surf(x,y,1.04);if(p.z<.06)p.z=.06;pts.push(p);}
@@ -1070,16 +1074,19 @@ class Paco3D{
     add(head,new THREE.SphereGeometry(1,18,12,Math.PI,Math.PI,0,Math.PI*.74).scale(.305,.31,.29),hair,0,.2,-.02,false);   // back of the head, down to the neck
     add(head,new THREE.SphereGeometry(1,18,12).scale(.33,.22,.22),hair,0,.55,-.1);                                       // main mass
     add(head,new THREE.SphereGeometry(1,16,10).scale(.24,.26,.3),hair,0,.42,-.24);                                     // swept back
-    const blade=(len,w)=>{const g=new THREE.ConeGeometry(w,len,7);g.translate(0,len/2,0);g.scale(1,1,.5);return g;};
+    // a flame lock: rises along its group's +y, leans outward, then hooks over at the tip
+    const lock=(len,w,side,curl=3.0)=>{const pts=[],p=new THREE.Vector3();let th=0;const N=14;pts.push(p.clone());
+      for(let i=1;i<=N;i++){const t=i/N;th=side*(.35*t+curl*Math.pow(Math.max(0,t-.55)/.45,2));p.x+=Math.sin(th)*len/N;p.y+=Math.cos(th)*len/N*(t>.6?.85:1);pts.push(p.clone());}
+      const g=taper(pts,w,28,10,.9);g.scale(1,1,.5);return g;};
     // front-facing fan: [angle from straight up (rad), length, base height]
-    const fan=[[0,.4,.62],[.4,.42,.6],[-.4,.42,.6],[.8,.4,.55],[-.8,.4,.55],[1.2,.36,.46],[-1.2,.36,.46],[1.55,.3,.38],[-1.55,.3,.38]];
-    for(const [a,len,y] of fan){const s=Math.sign(a)||1;
-      const g=G();g.position.set(Math.sin(a)*.24,y,-.1+Math.abs(a)*.02);g.rotation.set(-.22,0,-a*1.05);head.add(g);
-      add(g,blade(len,.15),Math.abs(a)>.9?hairD:hair,0,0,0,true,1.05);
-      const tip=G();tip.position.y=len*.78;tip.rotation.z=-s*1.3-(a===0?1.2:0);g.add(tip);add(tip,blade(.15,.045),hair,0,0,0,false);}  // hooked tips curling outward
+    const fan=[[0,.46,.62],[.38,.48,.6],[-.38,.48,.6],[.78,.46,.55],[-.78,.46,.55],[1.18,.4,.46],[-1.18,.4,.46],[1.55,.34,.38],[-1.55,.34,.38],
+      [.18,.36,.6],[-.2,.36,.6],[.58,.36,.57],[-.58,.36,.57],[.98,.32,.5],[-.98,.32,.5]];
+    fan.forEach(([a,len,y],i)=>{const s=Math.sign(a)||1,small=i>8;
+      const g=G();g.position.set(Math.sin(a)*.22,y-.04,-.1+Math.abs(a)*.02-(small?.04:0));g.rotation.set(-.22-(small?.12:0),0,-a*1.05);head.add(g);
+      add(g,lock(len,small?.1:.14,s,small?1.3:1.8),(small||Math.abs(a)>.9)?hairD:hair,0,0,0,!small,1.05);});
     // back sweep for the side silhouette
-    for(const [rx,y,z,len,rz] of[[-1.1,.62,-.22,.42,0],[-1.6,.5,-.3,.4,.25],[-1.6,.5,-.3,.4,-.25],[-2.0,.36,-.32,.34,0],[-2.3,.26,-.3,.3,.3],[-2.3,.26,-.3,.3,-.3]]){
-      const g=G();g.position.set(0,y,z);g.rotation.set(rx,0,rz);head.add(g);add(g,blade(len,.16),hair,0,0,0,true,1.05);}
+    for(const [rx,y,z,len,rz] of[[-1.1,.62,-.22,.46,0],[-1.6,.5,-.3,.44,.25],[-1.6,.5,-.3,.44,-.25],[-2.0,.36,-.32,.38,0],[-2.3,.26,-.3,.34,.3],[-2.3,.26,-.3,.34,-.3]]){
+      const g=G();g.position.set(0,y,z);g.rotation.set(rx,0,rz);head.add(g);add(g,lock(len,.15,rz>=0?1:-1,1.4),hair,0,0,0,true,1.05);}
     // ---- goggles pushed up on the forehead, strap around the head ----
     add(head,new THREE.TorusGeometry(1,.022,6,32).rotateX(Math.PI/2).scale(.3,1,.29).rotateX(-.3),oliveD,0,.33,-.02,false);
     for(const sx of[-1,1]){const g=G();const gp=surf(sx*.105,.36,1.0);g.position.set(gp.x,gp.y+.02,gp.z+.07);g.rotation.set(-.55,sx*.22,0);head.add(g);
@@ -1122,11 +1129,12 @@ class Paco3D{
       log('Loaded your Paco model.');}catch(e){}
   }
   setViseme(v){if(v===this.vis)return;this.vis=v;if(this.mouth)this.mouth.material.map=MOUTH_TEX[v];
-    const open={AI:1,O:.9,E:.5,L:.6,etc:.3,U:.3,WQ:.2}[v]||0;if(this.brows)this.brows.forEach(b=>b.position.y=b.userData.y0+open*.01);
+    const open={AI:1,O:.9,E:.5,L:.6,etc:.3,U:.3,WQ:.2}[v]||0;this.browT=open>.8?.006:0;
     const C=this.custom;if(C){C.m.traverse(o=>{if(o.morphTargetDictionary)for(const k in o.morphTargetDictionary){const n=k.toLowerCase().replace(/^(viseme_|mouth_)/,'');
       const i=o.morphTargetDictionary[k];if(VISEMES.some(w=>w.toLowerCase()===n))o.morphTargetInfluences[i]=n===v.toLowerCase()?1:0;}});}}
   faceTick(dt){if(!this.eyes)return;this.blinkT-=dt;let k=1;if(this.blinkT<0){k=Math.min(1,Math.abs(this.blinkT+.07)/.07*.9+.1);if(this.blinkT<-.14)this.blinkT=2+Math.random()*3.5;}
-    this.eyes.forEach(e=>e.scale.y=k);}
+    this.eyes.forEach(e=>e.scale.y=k);
+    if(this.brows){const a=Math.min(1,dt*5);this.brows.forEach(b=>{b.position.y+=(b.userData.y0+(this.browT||0)-b.position.y)*a;});}}
   play(name){const C=this.custom;if(!C?.mixer)return false;const clip=C.clips.find(c=>c.name.toLowerCase().includes(name));if(!clip)return false;
     if(C.cur===clip)return true;const a=C.acts[clip.name]||(C.acts[clip.name]=C.mixer.clipAction(clip));a.reset().fadeIn(.15).play();if(C.cur)C.acts[C.cur.name]?.fadeOut(.15);C.cur=clip;return true;}
   // ---- motion capture (Mixamo clips retargeted onto Paco's joints, see paco_anims.json) ----
@@ -1519,12 +1527,16 @@ const BEAST={c:{hp:30,speed:5.4,r:.5,name:'Mutated coyote',aggro:17,bite:8,pts:[
   d:{hp:55,speed:4.6,r:.6,name:'Dayfronger',aggro:20,bite:12,pts:[[.7,.55],[1.6,.4],[2.4,.6]],dot:'#5aff3a',make:makeDayfronger,drop:[['meat',.6,'meat'],['hide',.4,'a hide']]},
   b:{hp:70,speed:3.6,r:.65,name:'Fang beast',aggro:16,bite:15,pts:[[.85,.6],[1.35,.6]],dot:'#ffb0a0',make:makeFangBeast,drop:[['meat',.7,'meat'],['fat',.5,'fat']]},
   a:{hp:40,speed:6.2,r:.55,name:'Giant red ant',aggro:22,bite:9,pts:[[1.0,.6],[1.5,.35]],dot:'#ff2a1a',make:makeAnt,drop:[['meat',.35,'meat']]}};
-function spawn(type,home){
+// a random spot near a home point, on open ground that isn't too steep, inside a wall or in the sea, so every game starts differently
+function scatter(p,r0=8,r1=35){for(let k=0;k<30;k++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
+    if(z>SHORE-6)continue;const h=terrH(x,z);if(Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h)>1.4)continue;
+    if(COLS.some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.y1>h+.5))continue;return new THREE.Vector3(x,h,z);}return p.clone();}
+function spawn(type,home){const base=home.clone();home=scatter(home);
   const BT=BEAST[type];
   const mdl=type==='x'?makeXathrax():type==='r'?makeRaider():BT.make();
   const e={type,mdl,home:home.clone(),pos:home.clone(),hp:type==='x'?100:type==='r'?40:BT.hp,max:type==='x'?100:type==='r'?40:BT.hp,under:type==='x',rise:0,flee:0,face:Math.random()*6.28,cd:0,stun:0,dead:0,wander:new THREE.Vector3(),wt:0,ph:Math.random()*6,hurt:0,
     speed:type==='x'?3.8:type==='r'?5.6:BT.speed,r:type==='x'?.55:type==='r'?.5:BT.r,name:type==='x'?'Xathrax':type==='r'?'Raider':BT.name,aggro:type==='x'?22:type==='r'?24:BT.aggro,seen:false};
-  e.blob=blob(type==='x'?.9:.8);scene.add(mdl.g,e.blob);ENEMIES.push(e);if(e.under){mdl.g.visible=false;e.blob.visible=false;}return e;
+  e.base=base;e.blob=blob(type==='x'?.9:.8);scene.add(mdl.g,e.blob);ENEMIES.push(e);if(e.under){mdl.g.visible=false;e.blob.visible=false;}return e;
 }
 (MARK.Spawn_Animal||[]).forEach((p,i)=>{spawn('c',p);if(i%2===0)spawn('c',p.clone().add(new THREE.Vector3(3,0,2)));});
 // the new monsters each have their own territory, well away from the coyotes, raiders and Xathrax (x, z)
@@ -1547,7 +1559,8 @@ const CARAVANS=[];
 function makeCaravan(route,name,desc,colors,sell,buyMult,boost){
   const lead=makePerson(...colors[0]),guard=makePerson(...colors[1]),mule=makeMule();
   scene.add(lead,guard,mule.g);const blobs=[blob(.6),blob(.8),blob(.6)];scene.add(...blobs);
-  const c={key:name.startsWith('Water')?'water':'scrap',greet:name.startsWith('Water')?'Keep your voice down, kid. Sound carries in this canyon.':'Looking to trade? We\'re moving on soon.',name,desc,route,idx:1,dir:1,pos:route[0].clone(),wait:3,head:0,lead,guard,mule,blobs,ph:0,sell:stock(sell),buyMult,boost,trail:[]};
+  const c={key:name.startsWith('Water')?'water':'scrap',greet:name.startsWith('Water')?'Keep your voice down, kid. Sound carries in this canyon.':'Looking to trade? We\'re moving on soon.',name,desc,route,idx:1,dir:1,pos:route[0].clone(),wait:3+Math.random()*8,head:0,lead,guard,mule,blobs,ph:0,sell:stock(sell),buyMult,boost,trail:[]};
+  {const i0=Math.floor(Math.random()*route.length);c.pos.copy(route[i0]);c.dir=Math.random()<.5?1:-1;c.idx=Math.min(route.length-1,Math.max(0,i0+c.dir));if(c.idx===i0){c.dir=-c.dir;c.idx=i0+c.dir;}}
   CARAVANS.push(c);MERCH.push(c);
 }
 const routeOf=k=>Object.keys(MARK).filter(n=>n.startsWith('#'+k+'_')).sort().map(n=>MARK[n]);
@@ -1712,14 +1725,14 @@ function hurtEnemy(e,dmg,at){
       if(Math.random()<.5)items.cloth=(items.cloth||0)+1;if(Math.random()<.35)items.alcohol=(items.alcohol||0)+1;
       if(!S.hasPistol&&!S.gotRaiderGun&&Math.random()<.5){items.pistol=1;S.gotRaiderGun=1;}
       if(Math.random()<.2){const un=Object.keys(RECIPES).filter(r=>!S.recipes.includes(r));if(un.length)items['rcp_'+un[Math.floor(Math.random()*un.length)]]=1;}
-      dropPile(e.pos,items,(e.loot?.scrip||0)+Math.floor(Math.random()*5));log(e.thief?'Raider down. Your stuff is in his sack.':'Raider down. Check his sack.');addRep(1);respawnQ.push({type:'r',home:e.home,t:200});}
+      dropPile(e.pos,items,(e.loot?.scrip||0)+Math.floor(Math.random()*5));log(e.thief?'Raider down. Your stuff is in his sack.':'Raider down. Check his sack.');addRep(1);respawnQ.push({type:'r',home:e.base||e.home,t:200});}
     return;}
   e.hp-=dmg;e.hurt=.2;sfx('hit');burst(at||e.pos.clone().setY(1),e.type==='d'?0x3a8a20:e.type==='a'?0x6a8a10:0x8b1a10,8,3,.5,.06,2);e.seen=true;e.angry=true;
   if(e.hp<=0){e.dead=1;const BT=BEAST[e.type]||BEAST.c,items={};for(const [it,p] of BT.drop)if(Math.random()<p)items[it]=(items[it]||0)+1;if(!Object.keys(items).length&&BT.drop.length)items[BT.drop[0][0]]=1;
-    const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0);log(who+' down. Search it to take what you can.');hud();respawnQ.push({type:e.type,home:e.home,t:150});}
+    const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0);log(who+' down. Search it to take what you can.');hud();respawnQ.push({type:e.type,home:e.base||e.home,t:150});}
 }
 function killX(e){if(e.dead)return;e.dead=1;dropPile(e.pos,{xcore:1},0,true);setTimeout(()=>log('Something glows where it fell. A magma core!'),900);rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
-  burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.home,t:300});}
+  burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.base||e.home,t:300});}
 let warnedKnife=false;
 const ATK=.6,STRIKE=.3;
 function knife(){
@@ -1848,7 +1861,7 @@ const NPCS=[];
 const CANYON_RD=[[0,85],[0,130],[14,180],[34,232],[26,292],[-8,342],[-26,400],[-8,458],[18,516],[16,578],[2,638],[0,700]];
 function mauriceCamp(){let best=null,bs=-1e9;for(let i=5;i<=7;i++){const [ax,az]=CANYON_RD[i],[bx,bz]=CANYON_RD[i+1];const L=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/L,nz=(bx-ax)/L;
     for(let t=.1;t<=.9;t+=.1)for(const sd of[-1,1])for(let off=12;off<=50;off+=2){const x=ax+(bx-ax)*t+nx*off*sd,z=az+(bz-az)*t+nz*off*sd,h=terrH(x,z);
-      const slope=Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h);if(h<6||h>18||slope>1.2)continue;const sc=-slope*4-Math.abs(z-405)*.03-Math.abs(h-12)*.2;if(sc>bs){bs=sc;best=new THREE.Vector3(x,h,z);}}}
+      const slope=Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h);if(h<6||h>18||slope>1.2)continue;const sc=-slope*4-Math.abs(z-405)*.03-Math.abs(h-12)*.2+Math.random()*3;if(sc>bs){bs=sc;best=new THREE.Vector3(x,h,z);}}}
   return best||new THREE.Vector3(-38,terrH(-38,400),400);}
 {const mp0=(MARK.NPC_Maurice||[])[0];if(mp0){const mp=mauriceCamp();MARK.NPC_Maurice[0]=mp;
   const fp=mp.clone().add(new THREE.Vector3(1.6,0,1.2));fp.y=terrH(fp.x,fp.z);FIRES.push(fp);
@@ -1884,12 +1897,24 @@ function makeDog(){const g=new THREE.Group(),tan=toon(0xc28a4c),tanL=toon(0xd9ab
   mk(head,new THREE.SphereGeometry(.09,12,10).scale(1.15,.7,1),tanL,0,-.04,.05);              // cheeks
   const muz=mk(head,new THREE.CylinderGeometry(.045,.065,.19,12),blk,0,-.035,.15);muz.rotation.x=Math.PI/2;   // long black muzzle
   mk(head,new THREE.SphereGeometry(.03,8,6).scale(1.2,.9,1),nose,0,-.02,.25);                 // nose
-  mk(head,new THREE.BoxGeometry(.08,.02,.13),blk,0,-.075,.13);                               // jaw
-  const tongue=mk(head,new THREE.BoxGeometry(.045,.012,.08),pink,0,-.07,.19);tongue.rotation.x=.4;
-  mk(head,new THREE.SphereGeometry(.07,10,8).scale(1.2,.5,1.3),blk,0,.07,.02);                // dark mask over the brow
-  for(const sx of[-1,1]){mk(head,new THREE.SphereGeometry(.02,8,6),toon(0x3a2410),sx*.055,.03,.095);mk(head,new THREE.SphereGeometry(.008,5,4),wht,sx*.058,.038,.11);
-    const ear=new THREE.Group();ear.position.set(sx*.065,.09,-.01);ear.rotation.set(-.15,0,-sx*.28);head.add(ear);
-    mk(ear,new THREE.ConeGeometry(.05,.15,4).scale(1,1,.35),blk,0,.07,0);mk(ear,new THREE.ConeGeometry(.033,.1,4).scale(1,1,.3),pink,0,.06,.01);}
+  // open grin: lower jaw dropped, a dark mouth, white teeth and a long tongue hanging out
+  const jaw=new THREE.Group();jaw.position.set(0,-.06,.07);jaw.rotation.x=.38;head.add(jaw);
+  mk(jaw,new THREE.BoxGeometry(.085,.03,.16),blk,0,-.012,.07);mk(jaw,new THREE.BoxGeometry(.07,.012,.14),toon(0x5a1a1e),0,.006,.07);
+  for(const sx of[-1,1])for(let i=0;i<4;i++){mk(jaw,new THREE.ConeGeometry(.007,.022,4),wht,sx*.034,.018,.13-i*.03);mk(head,new THREE.ConeGeometry(.007,.024,4).rotateX(Math.PI),wht,sx*.04,-.072,.22-i*.03);}
+  for(const sx of[-1,1])mk(jaw,new THREE.ConeGeometry(.01,.035,5),wht,sx*.03,.022,.145);   // fangs
+  mk(head,new THREE.SphereGeometry(.06,10,8).scale(.75,.5,1.1),toon(0x5a1a1e),0,-.06,.13);   // inside of the mouth
+  const tongue=new THREE.Group();tongue.position.set(.012,.012,.1);jaw.add(tongue);
+  {const tg=new THREE.CapsuleGeometry(.028,.07,4,10).scale(1,1,.32);const t1=mk(tongue,tg,pink,0,-.0,.04);t1.rotation.x=1.25;const t2=mk(tongue,new THREE.CapsuleGeometry(.03,.05,4,10).scale(1,1,.32),pink,.004,-.05,.075);t2.rotation.x=.3;
+   mk(tongue,new THREE.BoxGeometry(.004,.06,.004),toon(0xa04450),.004,-.03,.085).rotation.x=.6;}
+  // black mask round big green eyes
+  mk(head,new THREE.SphereGeometry(.07,10,8).scale(1.25,.55,1.3),blk,0,.065,.02);
+  for(const sx of[-1,1]){mk(head,new THREE.SphereGeometry(.036,10,8).scale(1.15,.9,.8),blk,sx*.056,.035,.075);
+    const e=mk(head,new THREE.SphereGeometry(.027,12,10),wht,sx*.056,.037,.09);
+    mk(e,new THREE.SphereGeometry(.017,10,8),toon(0x7fb43a),sx*.004,0,.016);mk(e,new THREE.SphereGeometry(.008,8,6),toon(0x0c0c0c),sx*.005,0,.026);mk(e,new THREE.SphereGeometry(.004,5,4),new THREE.MeshBasicMaterial({color:0xffffff}),sx*.0,.007,.029);
+    // big upright ears, dark backs and pink insides
+    const ear=new THREE.Group();ear.position.set(sx*.07,.09,-.015);ear.rotation.set(-.12,0,-sx*.26);head.add(ear);
+    mk(ear,new THREE.ConeGeometry(.072,.22,5).scale(1,1,.38),blk,0,.1,0);mk(ear,new THREE.ConeGeometry(.052,.17,5).scale(1,1,.3),toon(0xe08c94),0,.085,.016);
+    mk(ear,new THREE.ConeGeometry(.06,.09,5).scale(1,1,.4),tan,0,.03,-.004);}
   // tail: three segments, low and bushy
   const tail=new THREE.Group();tail.position.set(0,.63,-.48);g.add(tail);let tp=tail;
   for(let i=0;i<3;i++){const sg=new THREE.Group();sg.position.y=i?.13:0;sg.rotation.x=i?.25:0;tp.add(sg);mk(sg,new THREE.SphereGeometry(.05-i*.006,8,6).scale(1,1.8,1),i===2?blk:tan,0,.07,0);tp=sg;}
@@ -1898,7 +1923,13 @@ function makeDog(){const g=new THREE.Group(),tan=toon(0xc28a4c),tanL=toon(0xd9ab
   const legs=[];for(const [x,z,back] of[[-.1,.3,0],[.1,.3,0],[-.1,-.32,1],[.1,-.32,1]]){const L=new THREE.Group();L.position.set(x,.52,z);g.add(L);
     mk(L,new THREE.CylinderGeometry(back?.07:.055,.045,.24,8),tan,0,-.12,back?-.02:0);if(back)mk(L,new THREE.SphereGeometry(.075,8,6).scale(1,1.3,1.2),tan,0,-.04,-.02);
     const K=new THREE.Group();K.position.set(0,-.24,back?-.03:0);K.rotation.x=back?.55:0;L.add(K);mk(K,new THREE.CylinderGeometry(.038,.034,.24,8),tanL,0,-.12,0);
-    const pw=new THREE.Group();pw.position.y=-.24;pw.rotation.x=back?-.55:0;K.add(pw);mk(pw,new THREE.SphereGeometry(.045,8,6).scale(1,.6,1.35),tanL,0,-.01,.025);
+    const pw=new THREE.Group();pw.position.y=-.24;pw.rotation.x=back?-.55:0;K.add(pw);
+    if(!back&&x>0){K.children[0].visible=false;const steel=new THREE.MeshStandardMaterial({color:0xa8acb2,metalness:.75,roughness:.35}),dk=new THREE.MeshStandardMaterial({color:0x55595e,metalness:.7,roughness:.45});
+      mk(K,new THREE.CylinderGeometry(.05,.044,.09,14),steel,0,-.03,0);mk(K,new THREE.TorusGeometry(.05,.008,6,16).rotateX(Math.PI/2),dk,0,-.01,0);mk(K,new THREE.TorusGeometry(.046,.008,6,16).rotateX(Math.PI/2),dk,0,-.06,0);
+      for(let i=0;i<4;i++)mk(K,new THREE.SphereGeometry(.006,5,4),dk,Math.sin(i*1.57)*.05,-.035,Math.cos(i*1.57)*.05);
+      mk(K,new THREE.SphereGeometry(.024,10,8),dk,0,-.1,0);mk(K,new THREE.CylinderGeometry(.013,.013,.12,8),steel,0,-.17,0);mk(K,new THREE.CylinderGeometry(.018,.018,.04,8),dk,0,-.13,0);
+      mk(pw,new THREE.SphereGeometry(.03,12,10),toon(0x7ccf3a),0,-.005,.0);}
+    else mk(pw,new THREE.SphereGeometry(.045,8,6).scale(1,.6,1.35),tanL,0,-.01,.025);
     L.userData={K,k0:K.rotation.x,back};legs.push(L);}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head,tail,tongue,body};}
 const DOG=(()=>{const jp=(MARK.NPC_Jessie||[])[0];if(!jp)return null;const d=makeDog();d.g.position.copy(jp);scene.add(d.g);const b=blob(.45);scene.add(b);
@@ -1946,7 +1977,7 @@ function updateDog(dt,t){if(!DOG)return;const D=DOG;
   D.sitK=(D.sitK||0)+((sit?1:0)-(D.sitK||0))*Math.min(1,dt*6);D.g.rotation.x=-.42*D.sitK+(D.lunge>0?.15:0);
   D.legs.forEach((L,j)=>{const back=j>=2,sw=(j%3===0?1:-1)*Math.sin(D.ph),amp=Math.min(.8,.3+speed*.08);L.rotation.x=moving?sw*amp:back?-1.1*D.sitK:.35*D.sitK;
     const u=L.userData;if(u&&u.K)u.K.rotation.x=u.k0+(moving?Math.max(0,(j%3===0?1:-1)*Math.cos(D.ph))*(back?.5:.8)*amp:0)+(back?1.6*D.sitK:0);});
-  if(D.tongue)D.tongue.rotation.x=.4+Math.sin(t*9)*.15*(moving?1:.3);
+  if(D.tongue)D.tongue.rotation.x=Math.sin(t*9)*.12*(moving?1:.4);
   const wag=mood>.8?18:mood>.5?10:4;D.tail.rotation.z=Math.sin(t*wag)*(.25+mood*.35);D.tail.rotation.x=-2.3+(mood-.6)*1.1+D.sitK*.35;
   D.sniffK=(D.sniffK||0)+((sniff?1:0)-(D.sniffK||0))*Math.min(1,dt*6);
   D.head.rotation.x=D.bark>0?-.3:D.sniffK*(.75+Math.sin(t*14)*.08)-(D.lunge>0?.3:0)-D.sitK*.15;if(sniff&&!dig)D.head.rotation.y=Math.sin(t*2.3)*.35;
@@ -2256,9 +2287,9 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
 const SUBZ=754;
 // the sub: a small two-seat personal submersible. White body with swept side panels, a big clear acrylic dome in front,
 // black battery pods and skids underneath, ducted thrusters at the back. The dome lifts up like a car trunk.
-const SUB=(()=>{const g=new THREE.Group(),wht=new THREE.MeshStandardMaterial({color:0xfafcff,roughness:.28,metalness:.02}),blk=new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.6}),
+const SUB=(()=>{const g=new THREE.Group(),wht=new THREE.MeshStandardMaterial({color:0xe9edf1,roughness:.32,metalness:.45}),blk=new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.6}),
     grey=new THREE.MeshStandardMaterial({color:0x8d9196,roughness:.4,metalness:.6}),org=toon(0xe8602a),seatM=new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:.8}),
-    glass=new THREE.MeshStandardMaterial({color:0xcfe6f5,roughness:.05,metalness:.1,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+    glass=new THREE.MeshStandardMaterial({color:0x4f9de8,emissive:0x0d2a55,roughness:.05,metalness:.1,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false});
   const mk=(par,geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=mat!==glass;par.add(m);return m;};
   const DC=new THREE.Vector3(0,.95,-.7),DR=.92;   // dome centre and radius; the sub faces -z
   // solid white body behind the dome
@@ -2275,9 +2306,14 @@ for(const sx of[-1,1]){const sh=new THREE.Shape(),R1=DR+.16,R0=DR+.03,A=1.85;   
     mk(g,new THREE.BoxGeometry(.04,.06,1.6),blk,sx*.97,1.62,1.1);mk(g,new THREE.BoxGeometry(.02,.5,.02),blk,sx*.97,.8,1.9);}   // grab rail and a black accent
   mk(g,new THREE.BoxGeometry(1.92,.22,2.0),blk,0,.32,1.05);                                         // dark band low on the body
   // the clear dome, hinged at its top back edge so it lifts like a trunk lid
-  const lid=new THREE.Group();lid.position.set(0,DC.y+DR,DC.z+.2);g.add(lid);
-  mk(lid,new THREE.SphereGeometry(DR,40,28,0,Math.PI*2,0,Math.PI),glass,0,-DR,-.2);
-  const ring=mk(lid,new THREE.TorusGeometry(DR*.92,.035,8,40),blk,0,-DR,.38);
+  // hinge along the top front edge of the metal body: the dome swings up and forward, like a car trunk
+  const HG=new THREE.Vector3(0,1.775,-.1),lid=new THREE.Group();lid.position.copy(HG);g.add(lid);const dc=DC.clone().sub(HG);
+  mk(lid,new THREE.SphereGeometry(DR,40,28,0,Math.PI*2,0,Math.PI),glass,dc.x,dc.y,dc.z);
+  const ring=mk(lid,new THREE.TorusGeometry(DR*.84,.04,8,40),grey,dc.x,dc.y,dc.z+.5);
+  mk(lid,new THREE.BoxGeometry(.5,.06,.12),grey,0,0,0);for(const sx of[-1,1])mk(lid,new THREE.CylinderGeometry(.035,.035,.14,10).rotateZ(Math.PI/2),grey,sx*.2,0,0);   // hinge
+  // metal details on the body: panel seams and rivets
+  for(const sx of[-1,1]){for(const z of[.35,1.25,1.95])mk(g,new THREE.BoxGeometry(.01,1.2,.012),grey,sx*.955,1.0,z);
+    for(let i=0;i<7;i++)mk(g,new THREE.SphereGeometry(.014,6,4),grey,sx*.955,1.6,.1+i*.3);}
   // cockpit inside: floor, two seats, a lit console
   mk(g,new THREE.BoxGeometry(1.5,.1,1.5),blk,0,.22,-.7);
   for(const sx of[-.38,.38]){mk(g,new THREE.BoxGeometry(.46,.14,.48),seatM,sx,.42,-.5);const bk=mk(g,new THREE.BoxGeometry(.46,.7,.12),seatM,sx,.8,-.22);bk.rotation.x=-.18;}
@@ -2294,7 +2330,7 @@ for(const sx of[-1,1]){const sh=new THREE.Shape(),R1=DR+.16,R0=DR+.03,A=1.85;   
   const lamp=new THREE.PointLight(0xbfe6ff,0,7,1.4);lamp.position.set(0,1.1,-.8);g.add(lamp);
   g.position.set(-10,-3,SUBZ);scene.add(g);g.userData={door:lid,lamp,prop:props[0],props};return g;})();
 const SEAT=new THREE.Vector3(.38,.36,-.5);   // Paco's seat, in the sub's own space
-function subPose(y,open){SUB.position.y=y;if(open<1)for(const p of SUB.userData.props)p.rotation.z=performance.now()*.012;SUB.userData.door.rotation.x=-1.25*open;SUB.userData.lamp.intensity=y>-1?1.6:0;}
+function subPose(y,open){SUB.position.y=y;if(open<1)for(const p of SUB.userData.props)p.rotation.z=performance.now()*.012;SUB.userData.door.rotation.x=1.2*open;SUB.userData.lamp.intensity=y>-1?1.6:0;}
 // Dialogue for the opening (draft text, edit freely). shot: sea | climb | base | beach | attack
 const OPENING=[
   ['sea','','',4.5,'Topanga Beach · Pacific Coast Highway'],
@@ -2619,7 +2655,7 @@ function frame(){
     if(e.type==='r'){
       if(e.stun>0)e.stun-=dt;
       else if(e.flee>0){e.flee-=dt;mvx=-dx/d;mvz=-dz/d;sp=6.6;e.face=Math.atan2(-dx,-dz);
-        if(e.flee<=0||d>60){if(d>30){M.g.visible=false;scene.remove(M.g,e.blob);ENEMIES.splice(i,1);respawnQ.push({type:'r',home:e.home,t:240});if(e.loot)log('The raider got away with your stuff.');continue;}e.flee=4;}}
+        if(e.flee<=0||d>60){if(d>30){M.g.visible=false;scene.remove(M.g,e.blob);ENEMIES.splice(i,1);respawnQ.push({type:'r',home:e.base||e.home,t:240});if(e.loot)log('The raider got away with your stuff.');continue;}e.flee=4;}}
       else if(!S.dead&&started&&d<e.aggro*(P.crouch&&!e.seen?.5:1)&&!inSettle(P.pos)&&(d<(P.crouch?4:7)||canSee(e,d,dt))){
         if(!e.seen){e.seen=true;log(['Raider: Hand it over, carrot top!','Raider: Nice bag, kid. Mine now.','Raider: Hey, red! Empty your pockets!'][Math.floor(Math.random()*3)]);}
         e.face=Math.atan2(dx,dz);if(d>1.2+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed;}
