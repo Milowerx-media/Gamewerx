@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v4.4</div>
+<div id="verTag" class="ver">v4.5</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -90,7 +90,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.4</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.5</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -2829,7 +2829,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={get ENC(){return ENC;},hurtEnemy,P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
+window.__game={get LIP(){return LIP;},get VOREC(){return VOREC;},get ENC(){return ENC;},hurtEnemy,P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
@@ -2940,31 +2940,25 @@ for(const sx of[-1,1]){const sh=new THREE.Shape(),R1=DR+.16,R0=DR+.03,A=1.85;   
 const SEAT=new THREE.Vector3(.38,.36,-.5);   // Paco's seat, in the sub's own space
 function subPose(y,open){SUB.position.y=y;if(open<1)for(const p of SUB.userData.props)p.rotation.z=performance.now()*.012;SUB.userData.door.rotation.x=1.2*open;SUB.userData.lamp.intensity=y>-1?1.6:0;}
 // Dialogue for the opening (draft text, edit freely). shot: sea | climb | base | beach | attack
-const OPENING=[
+const OPENING=[   // [shot, who, line, seconds, caption, recorded voice file in vo/]
   ['sea','','',4.5,'Topanga Beach · Pacific Coast Highway'],
   ['climb','','',7],
-  ['base','Dr. V','Paco! You bring that sub back here right now!'],
-  ['beach','Paco','No. Somebody has to fix the radio tower, Doc, and it can\'t be you. You\'re too valuable to what\'s left of us.'],
-  ['beach','Paco','Me? I\'m a wiseass kid stuck in a tin can full of soldiers. I\'d rather be anywhere else.'],
-  ['base','Dr. V','Look, kid. The Xathrax stick their tongue out like a wormy probe and suck your brains out like a Slurpee.'],
-  ['attack','Dr. V','You can hit the tongue with that motherboard sword of yours to break it off...'],
-  ['attack','Dr. V','...but they will suck the life right out of you. Literally. Don\'t let them stay connected to you for long.'],
-  ['base','Dr. V','Oh, God. Your dad will kill me when he hears about this.'],
-  ['beach','Paco','You think he\'s alive?'],
-  ['base','Dr. V','He has to be, kid. Every day we scan the airwaves, but our signal isn\'t strong enough to reach Washington.'],
-  ['base','Dr. V','We don\'t even know if there IS a Washington anymore.'],
-  ['beach','Paco','Yeah, yeah. I know.'],
-  ['base','Dr. V','Paco! Listen to me.'],
-  ['beach','Paco','Okay, okay, Doc. Shoot.'],
-  ['base','Dr. V','The sub\'s gear will get you started, but it won\'t last forever. Connect with the locals. Trade with the caravans.'],
-  ['base','Dr. V','There\'s a bag of beach glass in the sub. That\'s what passes for money out there now.'],
-  ['beach','Dr. V','Pick the local plants. Cook meat in the fires the locals keep burning. The fires keep the Xathrax away.'],
-  ['beach','Dr. V','They hate light, so travel by day. They come up out of the ground to grab you, but they can\'t stay up long.'],
-  ['base','Dr. V','At night there will be a lot more of them. Find somewhere safe to bunk down before dark.'],
-  ['base','Dr. V','And Paco, the Xathrax aren\'t the only things down there. Every hole they dig opens a way up from the deep places.'],
-  ['attack','Dr. V','Other creatures have been crawling up after them. Odd ones. Things nobody has a name for yet.'],
-  ['beach','Dr. V','Gas keeps seeping out of those holes, even after the Xathrax go back down. Don\'t stand in it. It gets into your blood like the infection does.'],
-  ['beach','Paco','Got it, Doc. Paco out.']];
+  ['base','Dr. V','Paco! You bring that sub back here right now!',0,'','open01'],
+  ['beach','Paco','No. Somebody has to fix the radio tower, Doc, and it can\'t be you. You may be a pain in the ass, but you\'re too valuable to what\'s left of us. You all are.',0,'','open02'],
+  ['attack','Dr. V','Then listen. A Xathrax tongue will suck your brains out like a Slurpee. Break it off, fast.',0,'','open03'],
+  ['base','Dr. V','Your dad will kill me.',0,'','open04'],
+  ['beach','Paco','You think he\'s alive?',0,'','open05'],
+  ['base','Dr. V','He has to be, kid. He has to have made it. He has to be working on a way to kill the Xathrax and all the bizarre life that crawled out of that giant chasm down in Chatsworth. Every day we scan the airwaves, but we don\'t think our signal is strong enough to reach Washington.',0,'','open06'],
+  ['beach','Dr. V','There\'s beach glass in the sub. Trade with the caravans, stay by the fires, and travel by day.',0,'','open07'],
+  ['beach','Dr. V','And stay out of the gas from their holes. Other things are crawling up out of them.',0,'','open08'],
+  ['beach','Paco','Got it, Doc. Paco out.',0,'','open09']];
+// recorded voices for the opening: fetched at load, decoded once the audio starts
+const VOREC={raw:{},buf:{},src:null,an:null,data:null};
+OPENING.forEach(o=>{if(o[5])VOREC.raw[o[5]]=fetch('vo/'+o[5]+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);});
+function voDecode(){if(!AC)return;for(const k in VOREC.raw){const pr=VOREC.raw[k];delete VOREC.raw[k];pr.then(a=>a&&AC.decodeAudioData(a)).then(b=>{if(b)VOREC.buf[k]=b;}).catch(()=>{});}}
+function voStop(){try{VOREC.src&&VOREC.src.stop();}catch(_){}VOREC.src=null;}
+// Dr. V's radio tips once you're out on your own (each one only once per save)
+function drv(key,t){S.tips=S.tips||{};if(S.tips[key])return;S.tips[key]=1;const d=document.createElement('div');d.textContent='Dr. V (radio): '+t;d.style.color='#9fe0ff';$('log').appendChild(d);setTimeout(()=>d.remove(),11000);while($('log').children.length>4)$('log').firstChild.remove();}
 // Camera coverage for the opening. Each place's shots run wide to close, and the next shot of the
 // same place always moves at least 45 degrees around the subject, so there are no jump cuts.
 // [angle around the subject in degrees (0 = straight in front), distance m, camera height, look height, lens fov]
@@ -3014,12 +3008,12 @@ function setFov(f){if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix
 // over the shoulder: camera behind the subject and to one side (side 1 = right shoulder, -1 = left), looking at a point
 function ots(px,pz,tx,tz,side,back,off,cy,ty,fov,shift){const dx=tx-px,dz=tz-pz,l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,rx=-uz*side,rz=ux*side;
   camera.position.set(px-ux*back+rx*off,cy,pz-uz*back+rz*off);camera.lookAt(tx-rx*shift,ty,tz-rz*shift);setFov(fov);}
-function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};let num=0;CUT.steps=OPENING.map(([shot,who,text,dur,cap])=>{dur=dur||Math.max(2.6,text.length*.065+.4);
+function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};let num=0;voDecode();CUT.steps=OPENING.map(([shot,who,text,dur,cap,vo])=>{dur=dur||Math.max(2.6,text.length*.065+.4);
     const n=COVER[shot]?Math.max(1,Math.round(dur/CUT_EVERY)):1,subs=[];
     for(let k=0;k<n;k++){const list=COVER[shot]||[null],u=used[shot]=(used[shot]||0);used[shot]++;
       const cam=u<list.length?list[u]:list[list.length-2+((u-list.length)%2)];num++;const ed=SHOT_EDITS[num];
       subs.push({num,ed,cam:editCam(cam,ed,shot==='base'?1.93:PACO_EYE),t0:k*dur/n});}
-    return {shot,who,text,cap,dur,subs};});
+    return {shot,who,text,cap,dur,subs,vo};});
   try{if(VO.ok){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}
   document.body.classList.add('cineon');$('cine').style.display='block';
   P.pos.set(-10+SEAT.x,-3+SEAT.y,SUBZ+SEAT.z);subPose(-3,0);CUT.jumped=false;
@@ -3036,7 +3030,14 @@ function pickVoices(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.
   VO.paco=vs.find(v=>v!==VO.v&&/\bmale|daniel|alex|fred|david|aaron|mark|guy/i.test(v.name))||vs.find(v=>v!==VO.v)||VO.v;}catch(_){}}
 if(VO.ok){pickVoices();speechSynthesis.addEventListener?.('voiceschanged',pickVoices);}
 const LIP={who:'',text:'',char:0,t0:0,cps:15,started:false,ended:true};
-function sayLine(st){try{if(VO.ok)speechSynthesis.cancel();}catch(_){}
+function sayLine(st){try{if(VO.ok)speechSynthesis.cancel();}catch(_){}voStop();
+  const rb=st.vo&&AC&&VOREC.buf[st.vo];
+  if(rb&&st.text){try{const src=AC.createBufferSource();src.buffer=rb;const g=AC.createGain();g.gain.value=1;
+    if(!VOREC.an){VOREC.an=AC.createAnalyser();VOREC.an.fftSize=512;VOREC.data=new Float32Array(512);}
+    src.connect(g);g.connect(AC.destination);g.connect(VOREC.an);
+    Object.assign(LIP,{who:st.who,text:st.text,char:0,t0:performance.now(),cps:st.text.length/rb.duration,started:true,ended:false,rec:true});
+    src.onended=()=>{if(VOREC.src===src){LIP.ended=true;VOREC.src=null;}};VOREC.src=src;src.start();return;}catch(_){}}
+  LIP.rec=false;
   Object.assign(LIP,{who:st.who,text:st.text||'',char:0,t0:performance.now(),cps:(st.text||'').length/Math.max(1,st.dur-.4),started:false,ended:!st.text});
   if(!st.text||!VO.ok)return;
   const u=new SpeechSynthesisUtterance(st.text),isP=st.who==='Paco';u.voice=isP?VO.paco:VO.v;u.pitch=isP?2:1;u.rate=1;
@@ -3044,14 +3045,16 @@ function sayLine(st){try{if(VO.ok)speechSynthesis.cancel();}catch(_){}
   u.onboundary=e=>{if(e.name&&e.name!=='word')return;LIP.char=e.charIndex;LIP.t0=performance.now();};
   u.onend=u.onerror=()=>{LIP.ended=true;};try{speechSynthesis.speak(u);}catch(_){}}
 function lipViseme(){if(!LIP.text||(LIP.started&&LIP.ended))return 'rest';
+  if(LIP.rec&&VOREC.an){VOREC.an.getFloatTimeDomainData(VOREC.data);let e=0;for(let i=0;i<512;i++)e+=VOREC.data[i]*VOREC.data[i];if(Math.sqrt(e/512)<.02)return 'rest';}
   const i=Math.floor(LIP.char+(performance.now()-LIP.t0)/1000*LIP.cps);return i>=LIP.text.length?'rest':charViseme(LIP.text,i);}
-function endCut(){if(!CUT.on)return;CUT.on=false;try{if(VO.ok)speechSynthesis.cancel();}catch(_){}pup.setViseme('rest');camera.fov=60;camera.updateProjectionMatrix();document.body.classList.remove('cineon');$('cine').style.display='none';CUT.lamp.intensity=0;
+function endCut(){if(!CUT.on)return;CUT.on=false;try{if(VO.ok)speechSynthesis.cancel();}catch(_){}voStop();LIP.text='';pup.setViseme('rest');camera.fov=60;camera.updateProjectionMatrix();document.body.classList.remove('cineon');$('cine').style.display='none';CUT.lamp.intensity=0;
   const A=CUT.actors;scene.remove(A.x.g);if(A.tongue)scene.remove(A.tongue);
   A.m.position.set(27,.3,698.5);A.m.rotation.set(0,0,Math.PI/2);A.mule.g.position.set(33,0,697);
   dropPile(new THREE.Vector3(28.5,0,700.5),{jerky:2,cloth:1,vial:2},8);
   subPose(0,1);pup.one=null;pup.fullJump=false;P.pos.set(-10,0,Math.min(P.pos.z,738));if(P.pos.z>738)P.pos.z=738;P.pos.y=0;P.vy=0;camYaw=0;camPitch=.2;
   $('cross').style.display='block';if(!isTouch){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch(_){}}
-  hud();placeCheck();log('The sub gave you a pistol, 60 rounds, 3 bombs, a sticky bomb, med kits, food and a bag of beach glass.');setTimeout(()=>log('That merchant\'s pack is still on the highway. Then head north up Topanga Canyon.'),2500);}
+  hud();placeCheck();log('The sub gave you a pistol, 60 rounds, 3 bombs, a sticky bomb, med kits, food and a bag of beach glass.');setTimeout(()=>log('That merchant\'s pack is still on the highway. Then head north up Topanga Canyon.'),2500);
+  setTimeout(()=>drv('plants','Pick the local plants. Cook your meat in the fires the locals keep burning. The Xathrax hate the light.'),25000);}
 const _lk=new THREE.Vector3();
 function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   // Paco's path: climb out of the hatch, wade in, walk up the beach
@@ -3141,7 +3144,7 @@ let targetE=null,hungerWarn=false,nightT=10;
 const NIGHTFOG=new THREE.Color(0x0c1018),DAYFOG=new THREE.Color(0xd8b48a),DUSKFOG=new THREE.Color(0xc0705a);
 const pacoLight=new THREE.PointLight(0xfff0d0,0,12,1.6);scene.add(pacoLight);
 const fireLights=[new THREE.PointLight(0xff9a40,0,16,1.5),new THREE.PointLight(0xff9a40,0,16,1.5)];fireLights.forEach(l=>scene.add(l));
-function lighting(t){const a=(S.dayT-.25)*Math.PI*2,el=Math.sin(a);const day=Math.max(0,Math.min(1,el*2.2+.35));
+function lighting(t){const a=(S.dayT-.25)*Math.PI*2,el=Math.sin(a);if(started&&!CUT.on&&S.dayT>.68&&S.dayT<.75)drv('dusk','Sun\'s going down, kid. There will be a lot more of them at night. Find somewhere safe to bunk down.');const day=Math.max(0,Math.min(1,el*2.2+.35));
   scene.userData.sky.material.uniforms.day.value=Math.max(0,Math.min(1,el+.3));
   const sd=new THREE.Vector3(Math.cos(a)*.6,Math.max(.08,el),-.8).normalize();SUNDIR.copy(sd);scene.userData.sky.material.uniforms.sun.value.copy(sd);const U=scene.userData.sky.material.uniforms;U.t.value=t;U.moon.value.set(-Math.cos(a)*.55,Math.max(.12,-el*.9+.1),.55).normalize();
   sun.intensity=2.4*Math.max(0,Math.min(1,el*3));sun.color.setHSL(.09,.6,.5+.4*Math.min(1,Math.max(0,el*2)));
