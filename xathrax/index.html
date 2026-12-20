@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v2.7</div>
+<div id="verTag" class="ver">v2.8</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 <div id="pauseV"><div class="pbox"><div class="pt">Paused</div><button id="pRes">Resume</button><button id="pSet">Settings</button><div class="pk">Click, tap or press any key to resume</div></div></div>
@@ -85,7 +85,7 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.7</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.8</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and a crowbar. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -1741,12 +1741,14 @@ function updateDog(dt,t){if(!DOG)return;
   let moving=false;
   if(S.hasJessie){const back=new THREE.Vector3(P.pos.x+Math.sin(camYaw)*2.2+Math.cos(camYaw)*1.2,0,P.pos.z+Math.cos(camYaw)*2.2-Math.sin(camYaw)*1.2);
     const dx=back.x-DOG.pos.x,dz=back.z-DOG.pos.z,d=Math.hypot(dx,dz);
-    if(d>40){DOG.pos.copy(back);}else if(d>.6){const sp=Math.min(d*2.2,8);DOG.pos.x+=dx/d*sp*dt;DOG.pos.z+=dz/d*sp*dt;DOG.face=Math.atan2(dx,dz);moving=true;}
-    else DOG.face=Math.atan2(P.pos.x-DOG.pos.x,P.pos.z-DOG.pos.z);
+    // she always faces where she is going, and only turns to look at Paco once she has stopped for a moment
+    let want=null;if(d>40){DOG.pos.copy(back);}else if(d>(DOG.idleT>.3?1:.35)){const sp=Math.min(d*2.2,8);DOG.pos.x+=dx/d*sp*dt;DOG.pos.z+=dz/d*sp*dt;want=Math.atan2(dx,dz);moving=true;DOG.idleT=0;}
+    else{DOG.idleT=(DOG.idleT||0)+dt;if(DOG.idleT>.6)want=Math.atan2(P.pos.x-DOG.pos.x,P.pos.z-DOG.pos.z);}
+    if(want!==null){let df=want-DOG.face;df=Math.atan2(Math.sin(df),Math.cos(df));DOG.face+=df*Math.min(1,dt*(moving?10:4));}
     pushOut(DOG.pos,.35,0,.8);DOG.npc.pos.copy(DOG.pos);
     // bark at buried Xathrax
     barkCD-=dt;const dig=ENEMIES.find(e=>!e.dead&&e.under&&e.pos.distanceTo(P.pos)<26);
-    if(dig){DOG.face=Math.atan2(dig.pos.x-DOG.pos.x,dig.pos.z-DOG.pos.z);if(barkCD<=0){barkCD=1.1;sfx('bark');DOG.bark=.25;}$('bark').style.display='block';}else $('bark').style.display='none';
+    DOG.head.rotation.y*=.85;if(dig){const da=Math.atan2(dig.pos.x-DOG.pos.x,dig.pos.z-DOG.pos.z);if(moving){let r=da-DOG.face;r=Math.atan2(Math.sin(r),Math.cos(r));DOG.head.rotation.y=Math.max(-1,Math.min(1,r));}else{let r=da-DOG.face;r=Math.atan2(Math.sin(r),Math.cos(r));DOG.face+=r*Math.min(1,dt*5);}if(barkCD<=0){barkCD=1.1;sfx('bark');DOG.bark=.25;}$('bark').style.display='block';}else $('bark').style.display='none';
   }else{DOG.face+=dt*.3;}
   DOG.ph+=dt*(moving?14:2);DOG.g.position.set(DOG.pos.x,terrH(DOG.pos.x,DOG.pos.z)+(DOG.bark>0?.08:0),DOG.pos.z);DOG.g.rotation.y=DOG.face;DOG.b.position.set(DOG.pos.x,.04,DOG.pos.z);
   DOG.legs.forEach((L,j)=>L.rotation.x=moving?(j%3===0?1:-1)*Math.sin(DOG.ph)*.7:0);DOG.tail.rotation.z=Math.sin(t*(S.hasJessie?14:4))*.5;DOG.head.rotation.x=DOG.bark>0?-.3:0;DOG.bark=Math.max(0,DOG.bark-dt);}
@@ -1989,7 +1991,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS};
+window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
