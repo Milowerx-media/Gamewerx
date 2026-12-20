@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.4</div>
+<div id="verTag" class="ver">v3.5</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.4</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.5</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -103,8 +103,8 @@ body #obj{right:166px!important}</style>
 <b>Watch</b><span>Tab</span><i>Y or Menu</i>
 <b>Quick heal</b><span>H</span><i>LB or D-pad up</i>
 <b>Map</b><span>Tab, then Map</span><i>View button</i>
-<b>Sprint</b><span>Shift</span><i>Push the stick all the way</i>
-<b>Crouch</b><span>C or Ctrl</span><i>Left stick click</i>
+<b>Run</b><span>Shift</span><i>Left stick click while moving</i>
+<b>Crouch</b><span>C or Ctrl</span><i>Left stick click while standing still</i>
 <b>First / third person</b><span>V, or the settings button</span><i>Right stick click</i>
 <b>Music on / off</b><span>M</span><i></i>
 </div>
@@ -571,6 +571,9 @@ const ITEMS={
   syrup:{n:'Elderberry syrup',w:.5,v:10,heal:25,purge:10},juice:{n:'Prickly pear juice',w:.5,v:5,heal:10,food:20},
   ytonic:{n:'Yerba santa tonic',w:.5,v:12,purge:35},bandage:{n:'Field bandage',w:.3,v:10,heal:40},stew:{n:'Coyote stew',w:1,v:8,food:45,heal:10},
   cooked:{n:'Cooked coyote meat',w:.8,v:5,food:32,heal:6},
+  antmeat:{n:'Red ant meat',w:.8,v:2,food:10},antcooked:{n:'Cooked red ant meat',w:.6,v:5,food:26,heal:4},
+  dfmeat:{n:'Dayfronger meat',w:1,v:3,food:16},dfcooked:{n:'Cooked Dayfronger meat',w:.8,v:6,food:34,heal:6},
+  fbmeat:{n:'Fang beast meat',w:1.2,v:3,food:20},fbcooked:{n:'Cooked fang beast meat',w:1,v:7,food:40,heal:8},
   tube:{n:'Transmitter tube',w:1,quest:1},coil:{n:'Copper coil',w:2,quest:1},amp:{n:'Signal amplifier',w:2,quest:1}
 };
 // recipes (game recipes, not real medical advice). known:true = Paco starts knowing it
@@ -1524,9 +1527,9 @@ function makeRaider(){const g=makePerson(0x3a3230,0x7a1a14,0x1e1a18,{poncho:fals
   return {g,legs:[],club:clubG};}
 // stats for the beasts: hp, speed, body radius, name, how far they notice Paco, bite damage, hit spheres [height, radius], map colour
 const BEAST={c:{hp:30,speed:5.4,r:.5,name:'Mutated coyote',aggro:17,bite:8,pts:[[.85,.6]],dot:'#ff5a3c',make:makeCoyote,drop:[['meat',.5,'coyote meat'],['fat',.45,'fat'],['hide',.3,'a hide']]},
-  d:{hp:55,speed:4.6,r:.6,name:'Dayfronger',aggro:20,bite:12,pts:[[.7,.55],[1.6,.4],[2.4,.6]],dot:'#5aff3a',make:makeDayfronger,drop:[['meat',.6,'meat'],['hide',.4,'a hide']]},
-  b:{hp:70,speed:3.6,r:.65,name:'Fang beast',aggro:16,bite:15,pts:[[.85,.6],[1.35,.6]],dot:'#ffb0a0',make:makeFangBeast,drop:[['meat',.7,'meat'],['fat',.5,'fat']]},
-  a:{hp:40,speed:6.2,r:.55,name:'Giant red ant',aggro:22,bite:9,pts:[[1.0,.6],[1.5,.35]],dot:'#ff2a1a',make:makeAnt,drop:[['meat',.35,'meat']]}};
+  d:{hp:55,speed:4.6,r:.6,name:'Dayfronger',aggro:20,bite:12,pts:[[.7,.55],[1.6,.4],[2.4,.6]],dot:'#5aff3a',make:makeDayfronger,drop:[['dfmeat',.6,'Dayfronger meat'],['hide',.4,'a hide']]},
+  b:{hp:70,speed:3.6,r:.65,name:'Fang beast',aggro:16,bite:15,pts:[[.85,.6],[1.35,.6]],dot:'#ffb0a0',make:makeFangBeast,drop:[['fbmeat',.7,'fang beast meat'],['fat',.5,'fat']]},
+  a:{hp:40,speed:6.2,r:.55,name:'Giant red ant',aggro:22,bite:9,pts:[[1.0,.6],[1.5,.35]],dot:'#ff2a1a',make:makeAnt,drop:[['antmeat',.6,'red ant meat']]}};
 // a random spot near a home point, on open ground that isn't too steep, inside a wall or in the sea, so every game starts differently
 function scatter(p,r0=8,r1=35){for(let k=0;k<30;k++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
     if(z>SHORE-6)continue;const h=terrH(x,z);if(Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h)>1.4)continue;
@@ -1575,7 +1578,7 @@ function addRep(n){const before=repTier();S.rep=(S.rep||0)+n;const now=repTier()
 // vendors in settlements
 const VSTOCK={post:{refill:[3,9],vial:[2,9],cloth:[3,5],beans:[2,12],jerky:[2,8]},medic:{medkit:[2,38],tonic:[2,40],cloth:[2,5],rcp_poultice:[1,20],rcp_bandage:[1,24]},
   quarter:{pistol:[1,50],ammo:[4,14],beans:[3,11],jerky:[3,8]},tinker:{vial:[4,7],ammo:[2,15],alcohol:[2,9]},cook:{beans:[4,9],jerky:[4,6],honey:[2,9],rcp_stew:[1,15]}};
-const VBOOST={tinker:{board:1.7,battery:1.6,wire:1.5,scrap:1.3},cook:{meat:2,hide:1.5,fat:1.5},medic:{sage:2,yarrow:2,elder:2,yerba:2}};
+const VBOOST={tinker:{board:1.7,battery:1.6,wire:1.5,scrap:1.3},cook:{meat:2,dfmeat:2,fbmeat:2,antmeat:1.5,hide:1.5,fat:1.5},medic:{sage:2,yarrow:2,elder:2,yerba:2}};
 const VDESC={post:'General goods at the Trading Post.',medic:'Patches people up. Sells med kits and tonics.',quarter:'Keeps the camp fed and armed.',tinker:'Fixes radios and pays well for electronics.',cook:'Feeds the camp. Buys meat and hides.'};
 const VCOL=[[0x7a4a3a,0x2f6f7a,0x4a3626],[0xd8d0c0,0x9a2a2a,0x3a3a3a],[0x4a5a3a,0x8a6a2a,0x2e2a24],[0x6a5a7a,0xc88a30,0x2a2a2a],[0xb08a60,0xffffff,0x6a4a30]];
 Object.keys(MARK).filter(k=>k.startsWith('#Vendor_')).forEach((k,i)=>{const p=MARK[k],ex=EXTRA[k]||{};const key=ex.key||'post';
@@ -1829,8 +1832,9 @@ function openMenu(who,text,choices){talkMenu={choices,i:0};$('talk').style.displ
 function menuFocus(i){if(!talkMenu)return;const b=[...$('talkMenu').children];talkMenu.i=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('focus',k===talkMenu.i));}
 function menuPick(i){if(!talkMenu)return;const c=talkMenu.choices[i];if(!c)return;closeMenu();$('talk').style.display='none';sfx('beep');c.f();}
 $('talkMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(b){e.stopPropagation();menuPick(+b.dataset.c);}});
-function fireMenu(){const raw=S.inv.meat||0;const ch=[];
-  if(raw)ch.push({t:`Cook coyote meat (${raw})`,f:()=>{takeItem('meat',raw);S.inv.cooked=(S.inv.cooked||0)+raw;sfx('fill');log(`Cooked ${raw} meat.`);hud();}});
+const COOKS=[['meat','cooked'],['antmeat','antcooked'],['dfmeat','dfcooked'],['fbmeat','fbcooked']];
+function fireMenu(){let raw=0;const ch=[];
+  for(const [r,c] of COOKS){const n=S.inv[r]||0;if(!n)continue;raw+=n;ch.push({t:`Cook ${ITEMS[r].n.toLowerCase()} (${n})`,f:()=>{takeItem(r,n);S.inv[c]=(S.inv[c]||0)+n;sfx('fill');log(`Cooked ${n} ${ITEMS[r].n.toLowerCase()}.`);hud();}});}
   ch.push({t:isNight()||S.dayT>.66?'Rest by the fire until morning':'Rest here a while (2 hours)',f:()=>restFire()});
   ch.push({t:'Leave',f:()=>{}});
   openMenu('Fire',raw?'The fire is warm. You could cook the meat in your bag, or rest.':'The fire is warm. The Xathrax stay away from the light.',ch);}
@@ -2212,7 +2216,8 @@ function pollPad(){
     else{if(pr(0))jump();if(pr(1))knife();if(pr(2))use();if(pr(6))bomb();if(pr(5)||pr(15))swapWeapon();if(pr(14)){const W=weaponList();setWeapon(W[(W.indexOf(S.weapon)-1+W.length)%W.length]);}
       if(pr(4)||pr(12))quickHeal();if(pr(13))cycleThrow();if(pr(8))openWatch('map');if(pr(11))toggleView();}
   }
-  if(started&&!CUT.on&&!wOpen&&b[10]&&!GP.prev[10])toggleCrouch();GP.prev=b;return {fire:b[7],sprint:false};
+  const mv=Math.hypot(GP.ax[0],GP.ax[1]);if(mv<.25)GP.sprint=false;
+  if(started&&!CUT.on&&!wOpen&&b[10]&&!GP.prev[10]){if(mv>.25){GP.sprint=!GP.sprint;if(GP.sprint&&P.crouch)toggleCrouch();}else toggleCrouch();}GP.prev=b;return {fire:b[7],sprint:GP.sprint};
 }
 addEventListener('gamepadconnected',e=>{GP.lastPad=performance.now();log('Controller connected: '+(e.gamepad.id.split('(')[0].trim()||'gamepad')+'.');});
 addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboard and mouse still work.'));
@@ -2563,7 +2568,7 @@ function frame(){
   if(inWorld()){
     if(K.a||K.arrowleft)ix-=1;if(K.d||K.arrowright)ix+=1;if(K.w||K.arrowup)iy+=1;if(K.s||K.arrowdown)iy-=1;run=!!K.shift;
     if(stick.id!==null){ix=stick.x;iy=-stick.y;run=Math.hypot(ix,iy)>1.05;}
-    if(GP.ax[0]||GP.ax[1]){ix=GP.ax[0];iy=-GP.ax[1];run=run||Math.hypot(GP.ax[0],GP.ax[1])>.97;}
+    if(GP.ax[0]||GP.ax[1]){ix=GP.ax[0];iy=-GP.ax[1];run=run||!!GP.sprint;}
     if(MB.l||pad?.fire){shoot();spray(dt);if(S.weapon==='crowbar'||S.weapon==='fists')knife();}
   }
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;}
@@ -2619,7 +2624,7 @@ function frame(){
   pup.obj.position.copy(P.pos);pup.obj.visible=!FP;
   pup.update(dt,{speed:spd,facing:P.facing,attack:P.atk,throwT:P.thr,shotT:P.shot,climb:!!P.climb||!!P.slopeClimb,air:!P.ground&&!P.climb,camPos:camera.position,pos:P.pos,crouch:!!P.crouch});
   pBlob.position.set(P.pos.x,groundAt(P.pos.x,P.pos.z,P.pos.y)+.04,P.pos.z);pBlob.visible=!P.climb&&P.pos.z<SHORE;
-  if(spd>.1&&P.ground&&Math.random()<dt*(run?14:6))burst(P.pos.clone().setY(P.pos.y+.1),P.pos.z>SHORE?0xd8f0f4:0xcaa77c,1,1,.6,.08,.6,1.2);
+  if(run&&spd>.1&&P.ground&&Math.random()<dt*14)burst(P.pos.clone().setY(P.pos.y+.1),P.pos.z>SHORE?0xd8f0f4:0xcaa77c,1,1,.6,.08,.6,1.2);
   {const L=SHDIR.copy(SUNDIR).normalize(),sc=sun.shadow.camera,tx=(sc.right-sc.left)/sun.shadow.mapSize.x;
     SHR.crossVectors(UPV,L).normalize();SHU.crossVectors(L,SHR);
     const a=Math.round(P.pos.dot(SHR)/tx)*tx,b=Math.round(P.pos.dot(SHU)/tx)*tx,c=P.pos.dot(L);
