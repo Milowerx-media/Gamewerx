@@ -396,7 +396,7 @@ const waterMat=new THREE.ShaderMaterial({fog:true,uniforms:THREE.UniformsUtils.m
       float f=front(w.x,t);float off=w.z-f;
       float near=smoothstep(26.,2.,off);
       float swell=(sin(w.x*.035+t*.7)*.5+sin(w.z*.05-t*.9+w.x*.01)*.5)*.16*(1.-near*.8);
-      w.y=.004+clamp(off,-6.,5.)*.012+swell*(1.-near);
+      w.y=off<0.?.024+max(off,-2.)*.25:.024+min(off,5.)*.012+swell*(1.-near);   // always above the sand except where the wave ends
       wp=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`,
@@ -408,7 +408,7 @@ const waterMat=new THREE.ShaderMaterial({fog:true,uniforms:THREE.UniformsUtils.m
       float r=sin(wp.x*.09+t*.6+sin(wp.z*.05+t*.4)*1.5)*.5+.5;
       vec3 deep=vec3(.11,.32,.45),shal=vec3(.3,.64,.68);
       vec3 c=mix(deep,shal,shore*.85+r*.08);
-      float edge=smoothstep(1.8,.0,off)*smoothstep(-.4,.2,off);
+      float edge=smoothstep(1.8,.0,off)*smoothstep(-.1,.15,off);
       float band=smoothstep(.75,1.,sin(off*.9-t*1.4)*.5+.5)*smoothstep(10.,2.,off)*.5;
       c=mix(c,vec3(.96,.95,.9),clamp(edge*.95+band,0.,1.));
       gl_FragColor=vec4(c*mix(vec3(.25,.32,.5),vec3(1.),lum)*max(lum,.12),1.);
@@ -872,7 +872,7 @@ class Paco3D{
     // ---- big head ----
     const head=this.head=G();head.position.y=.86;head.scale.setScalar(1.12);root.add(head);
     const SK=[.29,.235,.25],SC=.2;   // skull radii and centre height
-    add(head,new THREE.SphereGeometry(1,20,14).scale(...SK),skin,0,SC,0);
+    add(head,new THREE.SphereGeometry(1,20,14).scale(...SK),skin,0,SC,0,false);   // no outline on the face: it read as a black halo
     const surf=(x,y,push=1)=>{const u=x/SK[0],w=(y-SC)/SK[1];return new THREE.Vector3(x,y,SK[2]*Math.sqrt(Math.max(.02,1-u*u-w*w))*push);};
     this.eyes=[];this.brows=[];
     for(const sx of[-1,1]){
@@ -1979,7 +1979,7 @@ const LIP={who:'',text:'',char:0,t0:0,cps:15,started:false,ended:true};
 function sayLine(st){try{if(VO.ok)speechSynthesis.cancel();}catch(_){}
   Object.assign(LIP,{who:st.who,text:st.text||'',char:0,t0:performance.now(),cps:(st.text||'').length/Math.max(1,st.dur-.4),started:false,ended:!st.text});
   if(!st.text||!VO.ok)return;
-  const u=new SpeechSynthesisUtterance(st.text),isP=st.who==='Paco';u.voice=isP?VO.paco:VO.v;u.pitch=isP?1.45:1;u.rate=isP?1.08:1;
+  const u=new SpeechSynthesisUtterance(st.text),isP=st.who==='Paco';u.voice=isP?VO.paco:VO.v;u.pitch=isP?2:1;u.rate=1;
   u.onstart=()=>{LIP.started=true;LIP.t0=performance.now();LIP.char=0;LIP.cps=14.5*u.rate;};
   u.onboundary=e=>{if(e.name&&e.name!=='word')return;LIP.char=e.charIndex;LIP.t0=performance.now();};
   u.onend=u.onerror=()=>{LIP.ended=true;};try{speechSynthesis.speak(u);}catch(_){}}
