@@ -55,9 +55,13 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v2.6</div>
+<div id="verTag" class="ver">v2.7</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+<div id="pauseV"><div class="pbox"><div class="pt">Paused</div><button id="pRes">Resume</button><button id="pSet">Settings</button><div class="pk">Click, tap or press any key to resume</div></div></div>
+<style>#pauseV{display:none;position:fixed;inset:0;z-index:58;background:rgba(10,6,4,.55);place-items:center}#pauseV .pbox{text-align:center;color:#fff;font:700 16px sans-serif}
+#pauseV .pt{font:800 44px "Barlow Condensed",sans-serif;margin-bottom:14px;letter-spacing:.04em}#pauseV button{display:block;margin:10px auto;min-width:200px;padding:12px 20px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(255,138,42,.85);color:#1b120d;font:800 18px sans-serif}
+#pauseV #pSet{background:rgba(255,255,255,.12);color:#fff}#pauseV .pk{opacity:.7;font-size:13px;margin-top:8px}</style>
 <div id="setp"><div class="sbox"><div class="shd">Settings<button id="setx">X</button></div>
 <div class="row"><span>View</span><div class="opts" data-k="view"><button data-v="3">Third person</button><button data-v="1">First person</button></div></div>
 <div class="row"><span>Paco on screen</span><div class="opts" data-k="side"><button data-v="left">Left</button><button data-v="center">Center</button><button data-v="right">Right</button></div></div>
@@ -81,7 +85,7 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.6</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.7</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and a crowbar. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -894,7 +898,8 @@ function charViseme(t,i){const ch=(t[i]||' ').toLowerCase(),nx=(t[i+1]||'').toLo
   if(ch==='t'&&nx==='h')return 'L';
   if('mbp'.includes(ch))return 'MBP';if('fv'.includes(ch))return 'FV';if('wq'.includes(ch))return 'WQ';if(ch==='l')return 'L';
   if(ch==='o')return 'O';if(ch==='u')return 'U';if(ch==='e')return 'E';if('ai'.includes(ch))return 'AI';if(ch==='y')return 'E';return 'etc';}
-const MOCAP={clips:null};const _mqa=new THREE.Quaternion(),_mqb=new THREE.Quaternion(),_mqv=new THREE.Vector3(),_mqe=new THREE.Euler();
+// NAT: natural ground speed of each clip on Paco's legs, m/s at normal playback
+const MOCAP={clips:null,NAT:{walk:.76,run:.76,pistolWalk:1.1,crouchWalk:.47}};const _mqa=new THREE.Quaternion(),_mqb=new THREE.Quaternion(),_mqv=new THREE.Vector3(),_mqe=new THREE.Euler();
 class Paco3D{
   // Built to match Paco's turnaround: big head and hair, small skinny body, big cowboy boots and gloves.
   // Modelled about 1.7 tall, then scaled by S0 so he stands about 2.3 in the world.
@@ -1037,10 +1042,11 @@ class Paco3D{
     else if(o.throwT>0){name='throw';loop=false;t=(1-o.throwT/.45)*C.throw.dur*.6+C.throw.dur*.2;}
     else if(o.shotT>0&&S.weapon==='pistol'){name='shoot';loop=false;t=(1-o.shotT/.22)*.45+.25;}
     else if(talkQ)name='talk';
-    else if(o.crouch){name=sp>.05?'crouchWalk':'crouchIdle';rate=sp>.05?Math.min(2.2,sp/1.4):1;}
-    else if(sp>5.5){name='run';rate=Math.min(1.8,sp/5.6);}
-    else if(sp>.05){name=S.weapon==='pistol'?'pistolWalk':'walk';rate=Math.max(.6,Math.min(2.4,sp/2.1));}
+    else if(o.crouch){name=sp>.05?'crouchWalk':'crouchIdle';}
+    else if(sp>3.5){name='run';}
+    else if(sp>.05){name=S.weapon==='pistol'?'pistolWalk':'walk';}
     else name=S.weapon==='pistol'?'pistolIdle':'idle';
+    if(MOCAP.NAT[name]&&sp>.05){const nat=MOCAP.NAT[name];this.stride=Math.max(1,Math.min(1.55,sp/(nat*1.5)));rate=sp/(nat*this.stride);}else this.stride=1;
     const LOCO={walk:1,run:1,pistolWalk:1,crouchWalk:1};
     if(name!==this.mname){const keep=LOCO[name]&&LOCO[this.mname]&&this.mname?this.mt/C[this.mname].dur:0;this.mname=name;this.mt=name&&keep?keep*C[name].dur:0;}
     this.mw=(this.mw||0)+((name?1:0)-(this.mw||0))*Math.min(1,dt*10);
@@ -1050,6 +1056,7 @@ class Paco3D{
       if(c.loop&&loop)t=((t%c.dur)+c.dur)%c.dur;else t=Math.max(0,Math.min(c.dur,t));
       const fr=Math.min(c.n-1.0001,t*30),i=Math.floor(fr),a=fr-i,j=Math.min(c.n-1,i+1),k=1-Math.exp(-dt*18);
       for(const key in this.J){const arr=c[key];_mqa.fromArray(arr,i*4);_mqb.fromArray(arr,j*4);_mqa.slerp(_mqb,a);
+        if(this.stride>1&&(key==='L0'||key==='L1')){const w0=Math.min(1,Math.abs(_mqa.w)),ang=2*Math.acos(w0),sn=Math.sqrt(1-w0*w0);if(sn>1e-4){const ax=_mqv.set(_mqa.x/sn,_mqa.y/sn,_mqa.z/sn);_mqa.setFromAxisAngle(ax,ang*this.stride*Math.sign(_mqa.w||1));}}
         if(key==='head'&&c.hp){_mqe.setFromQuaternion(_mqa);_mqe.x-=c.hp+(c.bp||0)*0;_mqa.setFromEuler(_mqe);}
         else if(key==='body'&&c.bp){_mqe.setFromQuaternion(_mqa);_mqe.x-=c.bp;_mqa.setFromEuler(_mqe);}
         this.mq[key].slerp(_mqa,k);}
@@ -1112,7 +1119,8 @@ const pup=new Paco3D();scene.add(pup.obj);fetch('paco_anims.json').then(r=>r.jso
   for(const [k,c] of Object.entries(j.clips)){const mean=a=>{let sx=0;const n=a.length/4;for(let i=0;i<n;i++){q.fromArray(a,i*4);sx+=e.setFromQuaternion(q).x;}return sx/n;};
     c.hp=mean(c.head);c.bp=/^(idle|walk|run|pistolIdle|pistolWalk|talk|drink|shoot)$/.test(k)?mean(c.body):0;}
   MOCAP.clips=j.clips;}).catch(()=>{});pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
-let camYaw=0,camPitch=.2,camDist=4.2,FP=false;
+let camYaw=0,camPitch=.2,camDist=4.2,FP=false,PAUSED=false;
+function pauseGame(on){if(on&&(!started||S.dead))return;PAUSED=on;const pv=document.getElementById('pauseV');if(pv)pv.style.display=on?'grid':'none';if(on){for(const k in K)K[k]=false;try{speechSynthesis.pause();}catch(_){}}else{try{speechSynthesis.resume();}catch(_){}}}
 function toggleCrouch(){if(typeof P==='undefined'||P.climb)return;P.crouch=!P.crouch;const b=document.getElementById('bCrouch');if(b)b.classList.toggle('sel',P.crouch);}
 function toggleView(){FP=!FP;log(FP?'First person view.':'Third person view.');try{localStorage.setItem('xathraxFP',FP?'1':'0');}catch(_){}}
 try{FP=localStorage.getItem('xathraxFP')==='1';}catch(_){}
@@ -1863,9 +1871,10 @@ addEventListener('keydown',e=>{if(!started)return;const k=e.key.toLowerCase();
     else if(k==='e'||k==='enter'||k===' ')menuPick(talkMenu.i);else if(/^[1-9]$/.test(k))menuPick(+k-1);else if(k==='escape')menuPick(talkMenu.choices.length-1);return;}
   K[k]=true;if(!inWorld())return;if(k==='e'){use();return;}
   if(k===' '){e.preventDefault();jump();}
-  if(k==='f')knife();if(k==='h')quickHeal();if(k==='g')cycleThrow();if(k==='v')toggleView();if(k==='c'||k==='control')toggleCrouch();if(k==='m'){AMB.muteMusic=!AMB.muteMusic;log(AMB.muteMusic?'Music off.':'Music on.');}if(k==='q')swapWeapon();if(k==='1')setWeapon('crowbar');if(k==='2')setWeapon('soaker');if(k==='3')setWeapon('pistol');});
+  if(k==='f')knife();if(k==='h')quickHeal();if(k==='g')cycleThrow();if(k==='v')toggleView();if(k==='p')pauseGame(true);if(k==='c'||k==='control')toggleCrouch();if(k==='m'){AMB.muteMusic=!AMB.muteMusic;log(AMB.muteMusic?'Music off.':'Music on.');}if(k==='q')swapWeapon();if(k==='1')setWeapon('crowbar');if(k==='2')setWeapon('soaker');if(k==='3')setWeapon('pistol');});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false;});
-addEventListener('blur',()=>{for(const k in K)K[k]=false;MB.l=false;});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;MB.l=false;pauseGame(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(true);});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{
@@ -2251,11 +2260,13 @@ document.addEventListener('fullscreenchange',fsSync);document.addEventListener('
   const cur=k=>k==='view'?(FP?'1':'3'):k==='music'?(AMB.muteMusic?'off':'on'):SET[k];
   const paint=()=>sp.querySelectorAll('.opts').forEach(o=>o.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===cur(o.dataset.k))));
   window.__paintSet=paint;
-  const open=()=>{paint();sp.classList.add('on');try{document.exitPointerLock&&document.exitPointerLock();}catch(_){}};
+  const open=()=>{paint();sp.classList.add('on');PAUSED=true;try{document.exitPointerLock&&document.exitPointerLock();}catch(_){}};window.__openSet=open;
   fb.addEventListener('click',e=>{e.stopPropagation();open();});fb.addEventListener('pointerdown',e=>e.stopPropagation());
-  $('setx').addEventListener('click',e=>{e.stopPropagation();sp.classList.remove('on');});sp.addEventListener('pointerdown',e=>e.stopPropagation());
-  sp.addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b){if(e.target===sp)sp.classList.remove('on');return;}const k=b.parentElement.dataset.k,v=b.dataset.v;
+  $('setx').addEventListener('click',e=>{e.stopPropagation();sp.classList.remove('on');pauseGame(false);});sp.addEventListener('pointerdown',e=>e.stopPropagation());
+  sp.addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b){if(e.target===sp){sp.classList.remove('on');pauseGame(false);}return;}const k=b.parentElement.dataset.k,v=b.dataset.v;
     if(k==='view'){if((v==='1')!==FP)toggleView();}else if(k==='music'){AMB.muteMusic=v==='off';}else{SET[k]=v;saveSet();if(k==='shadows')applyShadows();}paint();});}
+{const pv=$('pauseV');pv.addEventListener('click',e=>{e.stopPropagation();if(e.target.id==='pSet'){pv.style.display='none';window.__openSet();return;}pauseGame(false);});pv.addEventListener('pointerdown',e=>e.stopPropagation());
+  addEventListener('keydown',e=>{if(PAUSED&&!$('setp').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();pauseGame(false);}},true);}
 $('start').onclick=()=>{started=true;document.body.classList.add('playing');$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
   startCut();};
 hud();
@@ -2279,6 +2290,7 @@ function lighting(t){const a=(S.dayT-.25)*Math.PI*2,el=Math.sin(a);const day=Mat
   if(started)ambUpdate(1-day,ENEMIES.some(e=>e.type==='x'&&!e.dead&&!e.under&&e.pos.distanceTo(P.pos)<25)?1:0);
   const h=Math.floor(S.dayT*24),m=Math.floor((S.dayT*24-h)*60/6)*6;$('clock').textContent=`Day ${S.day} · ${((h+11)%12)+1}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}${isNight()?' · night':''}`;}
 function frame(){
+  if(PAUSED){clock.getDelta();try{const gp=[...(navigator.getGamepads?.()||[])].find(Boolean);const any=gp&&gp.buttons.some(b=>b.pressed);if(any&&!window.__pHeld&&!$('setp').classList.contains('on'))pauseGame(false);window.__pHeld=any;}catch(_){}renderer.render(scene,camera);requestAnimationFrame(frame);return;}
   const dt=Math.min(clock.getDelta(),.05);const t=performance.now()/1000;
   waterMat.uniforms.t.value=t;
   const pad=pollPad();
@@ -2303,7 +2315,7 @@ function frame(){
     if(MB.l||pad?.fire){shoot();spray(dt);if(S.weapon==='crowbar'||S.weapon==='fists')knife();}
   }
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;}
-  if(started&&!S.dead&&!CUT.on){const pt=S.dayT;S.dayT+=dt/600;if(S.dayT>=1){S.dayT-=1;S.day++;}
+  if(started&&!S.dead&&!CUT.on){const pt=S.dayT;S.dayT+=dt/1800;if(S.dayT>=1){S.dayT-=1;S.day++;}
     if(pt<.72&&S.dayT>=.72)log('The sun is going down. Find a fire or a settlement before dark.');
     if(pt<.77&&S.dayT>=.77)log('Night. The Xathrax are coming up all over.');
     if(pt<.25&&S.dayT>=.25)log('Morning. The diggers are going back down.');
@@ -2324,7 +2336,7 @@ function frame(){
     if(P.pos.y>=L.top){P.pos.y=L.top;P.pos.x=L.x-L.ox*.9;P.pos.z=L.z-L.oz*.9;P.climb=null;P.ground=true;}
     else if(P.pos.y<=0){P.pos.y=0;P.climb=null;P.ground=true;}}
   else{
-    const busy=P.atk>0||P.thr>0;const wade=P.pos.z>SHORE?.55:1;const held=ENEMIES.some(e=>e.tongue&&e.tongue.latched)?.3:1;if(P.crouch&&run)P.crouch=false;spd=(run?7.4:P.crouch?2:4.4)*(busy?.5:1)*wade*held*Math.min(1,il);
+    const busy=P.atk>0||P.thr>0;const wade=P.pos.z>SHORE?.55:1;const held=ENEMIES.some(e=>e.tongue&&e.tongue.latched)?.3:1;if(P.crouch&&run)P.crouch=false;spd=(run?4.2:P.crouch?1.1:2.8)*(busy?.5:1)*wade*held*Math.min(1,il);
     const mx=fwx*iy+rtx*ix,mz=fwz*iy+rtz*ix,ml=Math.hypot(mx,mz);
     // steep ground: Paco climbs it, slower, hands and feet
     {const was=P.slopeClimb;P.slopeClimb=false;if(ml>.05&&P.ground){const g0=terrH(P.pos.x,P.pos.z),g1=terrH(P.pos.x+mx/ml*.7,P.pos.z+mz/ml*.7),gr=(g1-g0)/.7;
