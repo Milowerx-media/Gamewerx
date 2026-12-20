@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.2</div>
+<div id="verTag" class="ver">v3.3</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.2</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.3</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -676,7 +676,9 @@ function shapeTerrain(){if(!TERR.ok)return;const {nx,nz,H}=TERR,T=new Float32Arr
     const amp=Math.min(1,h/8);H[k]=Math.max(0,h*(1+.18*n)+amp*(rid*rid*3.2+n*1.6)*Math.min(1,h/25+.3));}
   // the coastal bluffs behind Pacific Coast Highway: steep sandstone faces with a gap where Topanga Canyon Blvd heads inland
   for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){const wx=TERR.x0+x*TERR.R,wz=TERR.z0+z*TERR.R;if(wz<640||wz>694)continue;const gap=Math.min(1,Math.max(0,(Math.abs(wx-2)-14)/10));if(gap<=0)continue;
-    const face=Math.min(1,Math.max(0,(692-wz)/9)),hb=(13+7*tnoise(wx*1.7,wz)+4*Math.sin(wx*.05))*face*face*(3-2*face)*gap;const k=z*nx+x;H[k]=Math.max(H[k],hb+(H[k]>hb?0:Math.max(0,(680-wz)*.25)*gap));}}
+    const face=Math.min(1,Math.max(0,(692-wz)/9)),hb=(13+7*tnoise(wx*1.7,wz)+4*Math.sin(wx*.05))*face*face*(3-2*face)*gap;const k=z*nx+x;H[k]=Math.max(H[k],hb+(H[k]>hb?0:Math.max(0,(680-wz)*.25)*gap));}
+  // ease every edge of the height grid down to the valley floor so no hill ends in a floating sheet
+  const FD=40;for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){const d=Math.min(x,nx-1-x,z,nz-1-z)*TERR.R;if(d>=FD)continue;const t=d/FD;H[z*nx+x]*=t*t*(3-2*t);}}
 function buildTerrainMesh(){if(!TERR.ok)return;const {nx,nz,H,x0,z0,R}=TERR,st=isTouch?3:2;const gx=Math.floor((nx-1)/st)+1,gz=Math.floor((nz-1)/st)+1;
   const pos=[],col=[],idx=[],map=new Int32Array(gx*gz).fill(-1);const c=new THREE.Color(),gr=new THREE.Color(0x6f8c3a),gr2=new THREE.Color(0x4f6e2c),dry=new THREE.Color(0xa89458),rock=new THREE.Color(0x857868),rock2=new THREE.Color(0x5f574e),dirt=new THREE.Color(0x8a6e4a),sandst=new THREE.Color(0xc9a46c),sandst2=new THREE.Color(0xb08a58);
   const hAt=(i,j)=>H[Math.min(nz-1,j*st)*nx+Math.min(nx-1,i*st)];
@@ -697,7 +699,7 @@ function buildTerrainMesh(){if(!TERR.ok)return;const {nx,nz,H,x0,z0,R}=TERR,st=i
   for(let i=0;i<5200;i++){const x=r2()*256,y=r2()*256,v=150+r2()*105|0;cx.strokeStyle=`rgb(${v},${v},${v})`;cx.lineWidth=.6+r2();cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+(r2()-.5)*3,y-2-r2()*5);cx.stroke();}
   for(let i=0;i<260;i++){const v=120+r2()*90|0;cx.fillStyle=`rgb(${v},${v},${v})`;cx.beginPath();cx.ellipse(r2()*256,r2()*256,1+r2()*2.5,.8+r2()*1.6,r2()*3,0,7);cx.fill();}
   const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:tex,roughness:.96,metalness:0,color:0xffffff}));m.receiveShadow=true;m.castShadow=true;scene.add(m);TERR.mesh=m;
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:tex,roughness:.96,metalness:0,color:0xffffff,side:THREE.DoubleSide}));m.receiveShadow=true;m.castShadow=true;scene.add(m);TERR.mesh=m;
   // boulders and rock outcrops on the steeper ground
   const rocks=[];let sd=11;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
   for(let t=0;t<40000&&rocks.length<(isTouch?350:900);t++){const x=x0+rnd()*(nx-1)*R,z=z0+rnd()*(nz-1)*R,h=terrH(x,z);if(h<1.5)continue;
@@ -1132,9 +1134,10 @@ class Paco3D{
   mocap(dt,o){const C=MOCAP.clips;if(!C||this.custom){return;}
     const sp=o.speed;let name=null,t=null,rate=1,loop=true;
     if(this.one&&(sp>.6||o.attack>0||o.air))this.one=null;
+    if(!o.air)this.airT=0;
     if(S.dead){name='die';loop=false;}
     else if(this.one){name=this.one.name;loop=false;this.one.t+=dt;t=this.one.t;if(this.one.t>=this.one.len)this.one=null;}
-    else if(o.air)name=null;
+    else if(o.air){name='jump';loop=false;this.airT=(this.airT||0)+dt;t=Math.min(1.12,.5+this.airT*.9);}
     else if(o.climb){name='climb';rate=sp>.05?1.3:0;}
     else if(o.attack>0){const k=P.akind||'bar';name=k==='bar'?'melee':k;loop=false;const len=P.alen||ATK;const c0=C[name];t=k==='bar'?(1-o.attack/len)*c0.dur:(.15+.7*(1-o.attack/len))*c0.dur;}
     else if(o.throwT>0){name='throw';loop=false;t=(1-o.throwT/.45)*C.throw.dur*.6+C.throw.dur*.2;}
@@ -1159,7 +1162,7 @@ class Paco3D{
         if(key==='head'&&c.hp){_mqe.setFromQuaternion(_mqa);_mqe.x-=c.hp+(c.bp||0)*0;_mqa.setFromEuler(_mqe);}
         else if(key==='body'&&c.bp){_mqe.setFromQuaternion(_mqa);_mqe.x-=c.bp;_mqa.setFromEuler(_mqe);}
         this.mq[key].slerp(_mqa,k);}
-      const ox=c.loop?0:(c.rootP[i*3]*(1-a)+c.rootP[j*3]*a),oy=c.rootP[i*3+1]*(1-a)+c.rootP[j*3+1]*a,oz=c.loop?0:(c.rootP[i*3+2]*(1-a)+c.rootP[j*3+2]*a);
+      const noRoot=name==='jump'&&!this.fullJump;const ox=c.loop||noRoot?0:(c.rootP[i*3]*(1-a)+c.rootP[j*3]*a),oy=noRoot?0:c.rootP[i*3+1]*(1-a)+c.rootP[j*3+1]*a,oz=c.loop||noRoot?0:(c.rootP[i*3+2]*(1-a)+c.rootP[j*3+2]*a);
       this.mp.lerp(_mqv.set(ox,oy,oz).multiplyScalar(.507),k);}
     const w=this.mw;if(w<.002)return;
     for(const key in this.J)this.J[key].quaternion.slerp(this.mq[key],w);
@@ -2251,39 +2254,47 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(.1,.075),mouthMat());m.position.set(0,-.09,.166);m.rotation.x=-.35;vh.add(m);CUT.drV.mouth=m;}
 }
 const SUBZ=754;
-const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),hullD=toon(0x56625e),trim=toon(0xc8a040),dk=toon(0x2a3230),inside=toon(0x3a4440,{side:THREE.BackSide}),glass=toon(0x9fd4e0);
-  // a small research sub: rounded bow, long tapered stern with a prop, an oval sail
-  const tube=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,8,28,1,true),hull);tube.rotation.x=Math.PI/2;g.add(tube);
-  const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.32,1.32,7.9,28,1,true),inside);
-  {const lip=new THREE.Mesh(new THREE.RingGeometry(1.32,1.5,28),hullD);lip.position.z=-3.99;lip.rotation.y=Math.PI;g.add(lip);}   // the hull's thickness, seen at the open bowinner.rotation.x=Math.PI/2;g.add(inner);
-  {const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new THREE.Vector2(Math.max(.04,1.5*Math.pow(1-t,.7)*(1-.15*t)),t*3.6));}
-   const st=new THREE.Mesh(new THREE.LatheGeometry(pts,28),hull);st.rotation.x=Math.PI/2;st.position.z=4;g.add(st);}
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,8),dk);floor.position.set(0,-.96,0);g.add(floor);
-  // stern: cross fins and a four blade prop
-  for(const r of[0,Math.PI/2,Math.PI,Math.PI*1.5]){const f=new THREE.Mesh(new THREE.BoxGeometry(.08,1.1,1.1),hullD);f.position.set(Math.sin(r)*.75,Math.cos(r)*.75,6.6);f.rotation.z=-r;g.add(f);}
-  const prop=new THREE.Group();prop.position.z=7.65;g.add(prop);
-  prop.add(new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),trim));
-  for(let i=0;i<4;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.14,.75,.04),trim);bl.position.y=.38;const h=new THREE.Group();h.rotation.z=i*Math.PI/2;bl.rotation.y=.5;h.add(bl);prop.add(h);}
-  // oval sail with a hatch and periscope, dive planes
-  {const sg=new THREE.CylinderGeometry(.6,.7,1.3,24);sg.scale(1,1,1.9);const sail=new THREE.Mesh(sg,hull);sail.position.set(0,1.95,.8);g.add(sail);
-   const top=new THREE.Mesh(new THREE.SphereGeometry(.6,24,8,0,Math.PI*2,0,Math.PI/2).scale(1,.25,1.9),hull);top.position.set(0,2.6,.8);g.add(top);
-   for(const sx of[-1,1]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.9,.06,.45),hullD);pl.position.set(sx*.95,2.0,.4);g.add(pl);}}
-  const hatch=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.1,16),trim);hatch.position.set(0,2.75,1.2);g.add(hatch);
-  const scope=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.1,8),dk);scope.position.set(0,3.2,.5);g.add(scope);
-  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.53,.35,28,1,true),trim);stripe.rotation.x=Math.PI/2;stripe.position.z=3.2;g.add(stripe);
-  for(const sx of[-1,1])for(const z of[-2.2,-.6,1,2.6]){const ph=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.08,16),trim);ph.rotation.z=Math.PI/2;ph.position.set(sx*1.5,.25,z);g.add(ph);
-    const gl=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.1,16),glass);gl.rotation.z=Math.PI/2;gl.position.set(sx*1.51,.25,z);g.add(gl);}
-  const lamp=new THREE.PointLight(0xffc27a,0,9,1.4);lamp.position.set(0,.6,-1);g.add(lamp);
-  // bow: the rounded nose is the door. It is hinged at the floor and swings forward and down; its flat inner face becomes the ramp.
-  const door=new THREE.Group();door.position.set(0,-.9,-4);g.add(door);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(1.5,28,14,0,Math.PI*2,0,Math.PI/2).scale(1,1.25,1),hull);nose.rotation.x=-Math.PI/2;nose.position.set(0,.9,0);door.add(nose);
-  const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.44,1.44,.1,28),hullD);plate.rotation.x=Math.PI/2;plate.position.set(0,.9,-.05);door.add(plate);
-  const treads=new THREE.Mesh(new THREE.BoxGeometry(1.6,2.2,.04),dk);treads.position.set(0,1.0,.02);door.add(treads);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.5,.07,8,28),trim);rim.position.set(0,.9,-.02);door.add(rim);
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.38,16,10),glass);eye.position.set(0,1.3,-1.7);door.add(eye);   // the bow viewport
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.position.set(-10,-3,SUBZ);scene.add(g);
-  g.userData={door,lamp,prop};return g;})();
-function subPose(y,open){SUB.position.y=y;if(open<1)SUB.userData.prop.rotation.z=performance.now()*.008;SUB.userData.door.rotation.x=-1.62*open;SUB.userData.lamp.intensity=open>0?2.2:0;}
+// the sub: a small two-seat personal submersible. White body with swept side panels, a big clear acrylic dome in front,
+// black battery pods and skids underneath, ducted thrusters at the back. The dome lifts up like a car trunk.
+const SUB=(()=>{const g=new THREE.Group(),wht=new THREE.MeshStandardMaterial({color:0xfafcff,roughness:.28,metalness:.02}),blk=new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.6}),
+    grey=new THREE.MeshStandardMaterial({color:0x8d9196,roughness:.4,metalness:.6}),org=toon(0xe8602a),seatM=new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:.8}),
+    glass=new THREE.MeshStandardMaterial({color:0xcfe6f5,roughness:.05,metalness:.1,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+  const mk=(par,geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=mat!==glass;par.add(m);return m;};
+  const DC=new THREE.Vector3(0,.95,-.7),DR=.92;   // dome centre and radius; the sub faces -z
+  // solid white body behind the dome
+  mk(g,new RoundedBoxGeometry(1.9,1.55,2.3,4,.32),wht,0,1.0,1.05);
+  mk(g,new RoundedBoxGeometry(1.5,.35,1.6,3,.15),wht,0,1.85,1.0);                                  // raised top deck
+  // swept C-shaped side panels wrapping round the dome, like the real thing
+for(const sx of[-1,1]){const sh=new THREE.Shape(),R1=DR+.16,R0=DR+.03,A=1.85;   // flat crescent panel wrapping round the dome
+    for(let k=0;k<=30;k++){const t=-A+k/30*2*A;const u=R1*Math.cos(t),v=R1*Math.sin(t);k?sh.lineTo(u,v):sh.moveTo(u,v);}
+    sh.lineTo(-.9,R1*Math.sin(A)*.95);sh.lineTo(-.9,R0*Math.sin(A)*.8);
+    for(let k=30;k>=0;k--){const t=-A*.92+k/30*2*A*.92;sh.lineTo(R0*Math.cos(t),R0*Math.sin(t));}
+    sh.lineTo(-.9,-R0*Math.sin(A)*.8);sh.lineTo(-.9,-R1*Math.sin(A)*.95);
+    const eg=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:2,curveSegments:8});eg.translate(0,0,-.06);
+    const m=mk(g,eg,wht,sx*.9,DC.y,DC.z);m.rotation.y=Math.PI/2;
+    mk(g,new THREE.BoxGeometry(.04,.06,1.6),blk,sx*.97,1.62,1.1);mk(g,new THREE.BoxGeometry(.02,.5,.02),blk,sx*.97,.8,1.9);}   // grab rail and a black accent
+  mk(g,new THREE.BoxGeometry(1.92,.22,2.0),blk,0,.32,1.05);                                         // dark band low on the body
+  // the clear dome, hinged at its top back edge so it lifts like a trunk lid
+  const lid=new THREE.Group();lid.position.set(0,DC.y+DR,DC.z+.2);g.add(lid);
+  mk(lid,new THREE.SphereGeometry(DR,40,28,0,Math.PI*2,0,Math.PI),glass,0,-DR,-.2);
+  const ring=mk(lid,new THREE.TorusGeometry(DR*.92,.035,8,40),blk,0,-DR,.38);
+  // cockpit inside: floor, two seats, a lit console
+  mk(g,new THREE.BoxGeometry(1.5,.1,1.5),blk,0,.22,-.7);
+  for(const sx of[-.38,.38]){mk(g,new THREE.BoxGeometry(.46,.14,.48),seatM,sx,.42,-.5);const bk=mk(g,new THREE.BoxGeometry(.46,.7,.12),seatM,sx,.8,-.22);bk.rotation.x=-.18;}
+  mk(g,new THREE.BoxGeometry(1.0,.3,.24),blk,0,.45,-1.3);for(let i=0;i<5;i++)mk(g,new THREE.BoxGeometry(.08,.03,.03),new THREE.MeshBasicMaterial({color:[0x3ad0ff,0x50ff8a,0xffd040,0x3ad0ff,0xff5040][i]}),-.3+i*.15,.61,-1.2);
+  // underneath: battery pods, skids, bumpers
+  for(const sx of[-1,1]){const pod=mk(g,new THREE.CylinderGeometry(.22,.22,3.0,20),blk,sx*.6,-.25,.75);pod.rotation.x=Math.PI/2;for(let i=0;i<4;i++)mk(g,new THREE.TorusGeometry(.225,.02,6,20),grey,sx*.6,-.25,-.5+i*.8);
+    mk(g,new THREE.CylinderGeometry(.16,.19,.2,16),grey,sx*.6,-.25,2.3).rotation.x=Math.PI/2;
+    mk(g,new RoundedBoxGeometry(.32,.3,.95,2,.08),blk,sx*.8,-.35,-1.55);const st=mk(g,new THREE.BoxGeometry(.06,.55,.06),grey,sx*.72,-.05,-1.4);st.rotation.x=.35;}
+  // ducted thrusters at the back corners, an orange hatch and a light bar on top
+  const props=[];for(const sx of[-1,1]){const th=new THREE.Group();th.position.set(sx*1.12,.7,2.35);g.add(th);mk(th,new THREE.TorusGeometry(.2,.05,10,24),blk);
+    mk(th,new THREE.CylinderGeometry(.05,.05,.2,10),grey).rotation.x=Math.PI/2;const p=new THREE.Group();th.add(p);for(let i=0;i<3;i++){const h=new THREE.Group();h.rotation.z=i*2.09;p.add(h);mk(h,new THREE.BoxGeometry(.05,.17,.015),grey,0,.08,0);}props.push(p);
+    mk(g,new THREE.BoxGeometry(.25,.08,.08),blk,sx*.98,.7,2.35);}
+  mk(g,new THREE.BoxGeometry(.9,.08,.5),org,0,2.06,1.1);mk(g,new THREE.BoxGeometry(1.0,.1,.12),blk,0,2.06,.55);mk(g,new THREE.BoxGeometry(.1,.1,.1),toon(0xffd030),.55,2.04,1.7);
+  const lamp=new THREE.PointLight(0xbfe6ff,0,7,1.4);lamp.position.set(0,1.1,-.8);g.add(lamp);
+  g.position.set(-10,-3,SUBZ);scene.add(g);g.userData={door:lid,lamp,prop:props[0],props};return g;})();
+const SEAT=new THREE.Vector3(.38,.36,-.5);   // Paco's seat, in the sub's own space
+function subPose(y,open){SUB.position.y=y;if(open<1)for(const p of SUB.userData.props)p.rotation.z=performance.now()*.012;SUB.userData.door.rotation.x=-1.25*open;SUB.userData.lamp.intensity=y>-1?1.6:0;}
 // Dialogue for the opening (draft text, edit freely). shot: sea | climb | base | beach | attack
 const OPENING=[
   ['sea','','',4.5,'Topanga Beach · Pacific Coast Highway'],
@@ -2364,7 +2375,7 @@ function startCut(){CUT.on=true;CUT.i=0;CUT.t=0;CUT.attackT=0;const used={};let 
     return {shot,who,text,cap,dur,subs};});
   try{if(VO.ok){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}
   document.body.classList.add('cineon');$('cine').style.display='block';
-  P.pos.set(-10,.1,SUBZ-1);subPose(-3,0);
+  P.pos.set(-10+SEAT.x,-3+SEAT.y,SUBZ+SEAT.z);subPose(-3,0);CUT.jumped=false;
   // the doomed merchant on PCH and the Xathrax that takes him
   const m=makePerson(0x6a4a3a,0x2a6a8a,0x3a2a1a),mule=makeMule(),x=makeXathrax();
   m.position.set(55,0,698);mule.g.position.set(57.5,0,698);x.g.position.set(24.5,-3,697.5);x.g.visible=false;scene.add(m,mule.g,x.g);
@@ -2391,16 +2402,21 @@ function endCut(){if(!CUT.on)return;CUT.on=false;try{if(VO.ok)speechSynthesis.ca
   const A=CUT.actors;scene.remove(A.x.g);if(A.tongue)scene.remove(A.tongue);
   A.m.position.set(27,.3,698.5);A.m.rotation.set(0,0,Math.PI/2);A.mule.g.position.set(33,0,697);
   dropPile(new THREE.Vector3(28.5,0,700.5),{jerky:2,cloth:1,vial:2},8);
-  subPose(1,1);P.pos.set(-10,0,Math.min(P.pos.z,738));if(P.pos.z>738)P.pos.z=738;P.pos.y=0;P.vy=0;camYaw=0;camPitch=.2;
+  subPose(0,1);pup.one=null;pup.fullJump=false;P.pos.set(-10,0,Math.min(P.pos.z,738));if(P.pos.z>738)P.pos.z=738;P.pos.y=0;P.vy=0;camYaw=0;camPitch=.2;
   $('cross').style.display='block';if(!isTouch){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch(_){}}
   hud();placeCheck();log('The sub gave you a pistol, 60 rounds, 3 bombs, a sticky bomb, med kits, food and a bag of beach glass.');setTimeout(()=>log('That merchant\'s pack is still on the highway. Then head north up Topanga Canyon.'),2500);}
 const _lk=new THREE.Vector3();
 function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   // Paco's path: climb out of the hatch, wade in, walk up the beach
   let spd=0,face=Math.PI;
-  if(st.shot==='sea'){const y=Math.min(1,-3+CUT.t*1.05);subPose(y,0);if(y<1&&Math.random()<dt*30)burst(new THREE.Vector3(-10+(Math.random()-.5)*3.4,.1,SUBZ+(Math.random()-.5)*9),0xe8f6ff,1,1.4,1,.2,1.5,-2);P.pos.set(-10,-5,SUBZ);}
-  else if(st.shot==='climb'){const k=CUT.t/st.dur;const o=Math.min(1,k/.3);subPose(1,o*o*(3-2*o));
-    if(k<.34){P.pos.set(-10,.1,SUBZ-1);}else{const z=SUBZ-1-(k-.34)/.66*20;const y=z>SUBZ-4?.1:z>SUBZ-6.7?.1-(SUBZ-4-z)/2.7*.13:0;P.pos.set(-10,y,z);spd=1;}}
+  if(st.shot==='sea'){const y=Math.min(0,-3+CUT.t*1.05);subPose(y,0);if(y<0&&Math.random()<dt*30)burst(new THREE.Vector3(-10+(Math.random()-.5)*2.4,.1,SUBZ+(Math.random()-.5)*5),0xe8f6ff,1,1.4,1,.2,1.5,-2);
+    P.pos.set(-10+SEAT.x,y+SEAT.y,SUBZ+SEAT.z);if(!pup.one||pup.one.name!=='sit')pup.play1('sit',99);}
+  else if(st.shot==='climb'){const T=CUT.t,o=Math.min(1,T/1.6);subPose(0,o*o*(3-2*o));const x0=-10+SEAT.x,z0=SUBZ+SEAT.z;
+    if(T<1.6){P.pos.set(x0,SEAT.y,z0);if(!pup.one||pup.one.name!=='sit')pup.play1('sit',99);}          // still seated while the lid lifts
+    else if(T<2.3){pup.one=null;P.pos.set(x0,.26,z0);}                                                     // stands up on the cockpit floor
+    else if(T<4.2){if(!CUT.jumped){CUT.jumped=true;pup.fullJump=true;pup.play1('jump',1.9);}const q=Math.min(1,Math.max(0,(T-2.85)/.6));   // hops out over the front
+      P.pos.set(x0-q*.2,.26*(1-q)+(q>=1?0:0),z0-q*2.6);}
+    else{pup.fullJump=false;const z=z0-2.6-(T-4.2)*1.9;P.pos.set(x0-.2,0,z);spd=1.9;}}
   else{if(P.pos.z>712){P.pos.z-=dt*1.1;P.pos.y=0;spd=.45;}}
   if(st.shot==='attack'||CUT.attackT>0)attackEvent(dt);
   // cameras
@@ -2408,7 +2424,7 @@ function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
   if(si!==CUT.sub){CUT.sub=si;$('shotno').textContent=SHOW_SHOT_NUMBERS?'SHOT '+sub.num+'  '+describeCam(st,sub):'';}
   CUT.lamp.intensity=st.shot==='base'?3.2:0;
   if(st.shot==='sea'){camera.position.set(14,4,728);camera.lookAt(-10,.4,758);setFov(50);}   // extreme wide from up the beach
-  else if(st.shot==='climb'){const z=Math.min(P.pos.z,SUBZ-3);camera.position.set(-5.5,1.8,z-5);camera.lookAt(-10,.9,z);setFov(55);} // front right, tracking
+  else if(st.shot==='climb'){const z=Math.min(P.pos.z,SUBZ-2.5);camera.position.set(-6.2,1.7,z-4.8);camera.lookAt(-9.6,.9,z+.3);setFov(55);} // front right, tracking
   else if(st.shot==='base'){const w=Math.sin(CUT.t*.4)*2;orbit(BASE.x,BASE.z-1.4,0,1,cm[0]+w,cm[1],BASE.y+cm[2],BASE.y+cm[3],cm[4]);
     CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
   else if(st.shot==='attack'){const tx=27,tz=698;face=Math.atan2(tx-P.pos.x,tz-P.pos.z);spd=0;
