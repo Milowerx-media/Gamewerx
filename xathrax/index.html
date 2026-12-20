@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v4.0</div>
+<div id="verTag" class="ver">v4.1</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.0</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.1</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -1957,10 +1957,10 @@ const _o=new THREE.Vector3(),_d=new THREE.Vector3();
 
 // creatures pick open ground to wander to, and when something blocks them they turn and go around it
 function pickWander(e,rad){if(Math.random()<.25){e.wander.set(e.pos.x,0,e.pos.z);return;}   // sometimes just stop and look around
-  const R2=Math.max(rad*4,30);for(let k=0;k<10;k++){const a=Math.random()*6.28,r=4+Math.random()*R2,b=Math.random()<.7?e.pos:e.home,x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r;
+  const R2=Math.max(rad*4,30);for(let k=0;k<10;k++){const a=Math.random()*6.28,r=4+Math.random()*R2,b=Math.random()<.88?e.pos:e.home,x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r;
     if(z>SHORE-6||x<BND[0]+5||x>BND[2]-5||z<BND[1]+5||z>BND[3]-5)continue;const h=terrH(x,z);if(Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h)>1.6)continue;
     let blocked=false;for(const c of COLS)if(x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.y1>h+.5){blocked=true;break;}if(blocked)continue;
-    e.wander.set(x,0,z);if(Math.random()<.3)e.home.lerp(e.wander,.6);return;}e.wander.set(e.home.x,0,e.home.z);}
+    e.wander.set(x,0,z);return;}e.wander.set(e.home.x,0,e.home.z);}
 
 // the dead merchant's mule wanders and grazes near where he fell
 const MULE={t:0,goal:null,wait:2};
