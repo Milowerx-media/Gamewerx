@@ -55,6 +55,8 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
+<div id="verTag" class="ver">v2.0</div>
+<style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="fpBtn" title="First or third person" aria-label="Switch view">1P</button>
 <button id="fsBtn" title="Full screen" aria-label="Full screen"><svg class="fo" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><svg class="fi" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
 <style>#fpBtn{position:fixed;right:62px;top:10px;z-index:40;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);color:#fff;font:800 14px sans-serif;cursor:pointer;touch-action:manipulation}body.cineon #fpBtn,body:not(.playing) #fpBtn{display:none!important}
@@ -66,7 +68,7 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype</h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.0</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs, a crowbar and a soaker of fresh water. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -833,7 +835,7 @@ class Paco3D{
       const p=g.attributes.position,c=new THREE.Vector3(),v=new THREE.Vector3();
       for(let i=0;i<p.count;i++){const t=Math.floor(i/(rad+1))/segs;cv.getPointAt(t,c);v.fromBufferAttribute(p,i).sub(c).multiplyScalar(r0*Math.pow(1-t,pow)+.002).add(c);p.setXYZ(i,v.x,v.y,v.z);}
       g.computeVertexNormals();return g;};
-    const S0=1.35;
+    const S0=.905;   // about 4 feet to the top of his head
     const root=this.root=G();root.scale.setScalar(S0);this.obj.add(root);
     // ---- legs: thigh, knee, big cowboy boot ----
     this.legs=[];
@@ -992,7 +994,7 @@ class Paco3D{
   }
 }
 const pup=new Paco3D();scene.add(pup.obj);pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
-let camYaw=0,camPitch=.2,camDist=5.2,FP=false;
+let camYaw=0,camPitch=.2,camDist=4.2,FP=false;
 function toggleView(){FP=!FP;log(FP?'First person view.':'Third person view.');try{localStorage.setItem('xathraxFP',FP?'1':'0');}catch(_){}}
 try{FP=localStorage.getItem('xathraxFP')==='1';}catch(_){}
 
@@ -1312,7 +1314,7 @@ QUEST.forEach((q,i)=>{if(!PILES.some(p=>p.quest===q)){const free=PILES.filter(p=
 // line of sight: trees and buildings hide Paco
 const _o=new THREE.Vector3(),_d=new THREE.Vector3();
 function canSee(e,d,dt){e.los=(e.los||0)-dt;if(e.los<=0){e.los=.35+Math.random()*.2;
-  _o.set(e.pos.x,1.6,e.pos.z);_d.set(P.pos.x-e.pos.x,P.pos.y+1.3-1.6,P.pos.z-e.pos.z);const L=_d.length();_d.multiplyScalar(1/L);
+  _o.set(e.pos.x,1.6,e.pos.z);_d.set(P.pos.x-e.pos.x,P.pos.y+.9-1.6,P.pos.z-e.pos.z);const L=_d.length();_d.multiplyScalar(1/L);
   const vis=worldRay(_o,_d,L)>=L-1;if(vis)e.mem=3;else e.mem=(e.mem||0)-.4;}return (e.mem||0)>0;}
 // ---------- weapons ----------
 const FL=[];const flaskGeo=new THREE.CylinderGeometry(.08,.11,.3,8),flaskMat=new THREE.MeshBasicMaterial({color:0x58c8f0});
@@ -1323,7 +1325,7 @@ function enemyRay(o,d){let best=null,bt=Infinity;
     for(const [h,r] of pts){const cx=e.pos.x-o.x,cy=e.pos.y+h-o.y,cz=e.pos.z-o.z;const tc=cx*d.x+cy*d.y+cz*d.z;if(tc<0)continue;
       const d2=cx*cx+cy*cy+cz*cz-tc*tc;if(d2>r*r)continue;const t=tc-Math.sqrt(r*r-d2);if(t<bt){bt=t;best=e;}}}
   return [best,bt];}
-function handPos(){const rx=Math.cos(camYaw),rz=-Math.sin(camYaw);return new THREE.Vector3(P.pos.x+rx*.35,P.pos.y+1.25,P.pos.z+rz*.35);}
+function handPos(){const rx=Math.cos(camYaw),rz=-Math.sin(camYaw);return new THREE.Vector3(P.pos.x+rx*.25,P.pos.y+.85,P.pos.z+rz*.25);}
 let warned=false;
 function shoot(){
   if(S.weapon!=='pistol'||!S.hasPistol)return;
@@ -1348,7 +1350,7 @@ function spray(dt){
   if(sprayT>.03){sprayT=0;const m=new THREE.Mesh(pGeo,new THREE.MeshBasicMaterial({color:sea?0x7fd6f5:0xd8f2ff,transparent:true}));m.position.copy(hand);m.scale.setScalar(.07);scene.add(m);
     parts.push({m,v:d.clone().multiplyScalar(17).add(new THREE.Vector3((Math.random()-.5)*.8,1.2+(Math.random()-.5)*.6,(Math.random()-.5)*.8)),life:.6,t:0,s:.07,grav:-9,y0:-5});}
   if(Math.random()<dt*8)sfx('spray');
-  for(const e of ENEMIES){if(e.dead||e.under)continue;const vx=e.pos.x-P.pos.x,vy=e.pos.y+1.2-(P.pos.y+1.3),vz=e.pos.z-P.pos.z,dist=Math.hypot(vx,vy,vz);
+  for(const e of ENEMIES){if(e.dead||e.under)continue;const vx=e.pos.x-P.pos.x,vy=e.pos.y+1.2-(P.pos.y+.9),vz=e.pos.z-P.pos.z,dist=Math.hypot(vx,vy,vz);
     if(dist>10)continue;const dd=Math.hypot(d.x,d.z)||1,ad=(vx*d.x+vz*d.z)/(Math.hypot(vx,vz)*dd||1);if(ad<.9)continue;
     if(e.type==='x'){
       if(Math.random()<dt*14)burst(e.pos.clone().setY(1.6),0xeef6ff,1,1,1,.15,1,1.5);
@@ -1382,7 +1384,7 @@ function bomb(){
   let to=o.clone().addScaledVector(d,t);const fl=Math.hypot(to.x-P.pos.x,to.z-P.pos.z);
   if(fl>20){to.sub(P.pos).multiplyScalar(20/fl).add(P.pos);to.y=groundAt(to.x,to.z,50);}
   if(e&&et<=t+.01)to=e.pos.clone();
-  const from=handPos().setY(P.pos.y+1.6);const T=Math.max(.35,Math.min(1,fl/18));
+  const from=handPos().setY(P.pos.y+1.1);const T=Math.max(.35,Math.min(1,fl/18));
   const v=new THREE.Vector3((to.x-from.x)/T,(to.y-from.y+.5*14*T*T)/T,(to.z-from.z)/T);
   const m=kind==='flask'?new THREE.Mesh(flaskGeo,flaskMat):new THREE.Mesh(bombGeo,kind==='sticky'?stickyMat:bombMat);m.position.copy(from);scene.add(m);FL.push({m,v,delay:.18,life:T+.6,kind});
 }
@@ -1442,7 +1444,7 @@ function breakTongue(e,how){const T=e.tongue;if(!T)return;scene.remove(T.mesh,T.
   e.tongue=null;if(e.mdl.tongue)e.mdl.tongue.visible=true;e.tcd=6;e.stun=Math.max(e.stun,1);e.upT=Math.max(e.upT||0,99);}
 const headPos=new THREE.Vector3();
 function updateTongue(e,dt){const T=e.tongue;if(!T)return;T.t+=dt;
-  e.mdl.head.getWorldPosition(headPos);const tgt=P.pos.clone().setY(P.pos.y+1.2);
+  e.mdl.head.getWorldPosition(headPos);const tgt=P.pos.clone().setY(P.pos.y+.85);
   const reach=Math.min(1,T.t/.3),dist=headPos.distanceTo(tgt);
   if(!T.latched&&T.t>=.3){if(dist<9.5&&!inSettle(P.pos)){T.latched=true;log('A tongue has you! Hit it with the crowbar or shoot it!');rumble(1,1,400);}else{breakTongue(e,'miss');return;}}
   const end=headPos.clone().lerp(tgt,reach);const mid=headPos.clone().add(end).multiplyScalar(.5);const L=headPos.distanceTo(end);
@@ -1867,26 +1869,38 @@ const CUT={on:false,i:0,t:0,steps:[],attackT:0,actors:{}};
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(.1,.075),mouthMat());m.position.set(0,-.09,.166);m.rotation.x=-.35;vh.add(m);CUT.drV.mouth=m;}
 }
 const SUBZ=762;
-const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),trim=toon(0xc8a040),dk=toon(0x2a3230),inside=toon(0x3a4440,{side:THREE.BackSide});
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,8,20,1,true),hull);body.rotation.x=Math.PI/2;g.add(body);
-  const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.42,1.42,7.9,20,1,true),inside);inner.rotation.x=Math.PI/2;g.add(inner);
-  const tail=new THREE.Mesh(new THREE.SphereGeometry(1.5,20,12,0,Math.PI*2,0,Math.PI/2),hull);tail.rotation.x=Math.PI/2;tail.position.z=4;g.add(tail);
+const SUB=(()=>{const g=new THREE.Group(),hull=toon(0x6f7d78),hullD=toon(0x56625e),trim=toon(0xc8a040),dk=toon(0x2a3230),inside=toon(0x3a4440,{side:THREE.BackSide}),glass=toon(0x9fd4e0);
+  // a small research sub: rounded bow, long tapered stern with a prop, an oval sail
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,8,28,1,true),hull);tube.rotation.x=Math.PI/2;g.add(tube);
+  const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.44,1.44,7.9,28,1,true),inside);inner.rotation.x=Math.PI/2;g.add(inner);
+  {const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new THREE.Vector2(Math.max(.04,1.5*Math.pow(1-t,.7)*(1-.15*t)),t*3.6));}
+   const st=new THREE.Mesh(new THREE.LatheGeometry(pts,28),hull);st.rotation.x=Math.PI/2;st.position.z=4;g.add(st);}
   const floor=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,8),dk);floor.position.set(0,-.96,0);g.add(floor);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.5,.12,8,24),trim);rim.position.z=-4;g.add(rim);
-  const tower=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.4),hull);tower.position.set(0,1.9,1);g.add(tower);
-  const hatch=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.15,14),trim);hatch.position.set(0,2.75,1);g.add(hatch);
-  const scope=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.2,6),dk);scope.position.set(.3,3.2,1.5);g.add(scope);
-  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.53,.4,20,1,true),trim);stripe.rotation.x=Math.PI/2;stripe.position.z=2.2;g.add(stripe);
-  for(const z of[-2.5,.5,3]){const l=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xffd27a}));l.position.set(0,1.25,z);g.add(l);}
+  // stern: cross fins and a four blade prop
+  for(const r of[0,Math.PI/2,Math.PI,Math.PI*1.5]){const f=new THREE.Mesh(new THREE.BoxGeometry(.08,1.1,1.1),hullD);f.position.set(Math.sin(r)*.75,Math.cos(r)*.75,6.6);f.rotation.z=-r;g.add(f);}
+  const prop=new THREE.Group();prop.position.z=7.65;g.add(prop);
+  prop.add(new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),trim));
+  for(let i=0;i<4;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.14,.75,.04),trim);bl.position.y=.38;const h=new THREE.Group();h.rotation.z=i*Math.PI/2;bl.rotation.y=.5;h.add(bl);prop.add(h);}
+  // oval sail with a hatch and periscope, dive planes
+  {const sg=new THREE.CylinderGeometry(.6,.7,1.3,24);sg.scale(1,1,1.9);const sail=new THREE.Mesh(sg,hull);sail.position.set(0,1.95,.8);g.add(sail);
+   const top=new THREE.Mesh(new THREE.SphereGeometry(.6,24,8,0,Math.PI*2,0,Math.PI/2).scale(1,.25,1.9),hull);top.position.set(0,2.6,.8);g.add(top);
+   for(const sx of[-1,1]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.9,.06,.45),hullD);pl.position.set(sx*.95,2.0,.4);g.add(pl);}}
+  const hatch=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.1,16),trim);hatch.position.set(0,2.75,1.2);g.add(hatch);
+  const scope=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.1,8),dk);scope.position.set(0,3.2,.5);g.add(scope);
+  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.53,.35,28,1,true),trim);stripe.rotation.x=Math.PI/2;stripe.position.z=3.2;g.add(stripe);
+  for(const sx of[-1,1])for(const z of[-2.2,-.6,1,2.6]){const ph=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.08,16),trim);ph.rotation.z=Math.PI/2;ph.position.set(sx*1.5,.25,z);g.add(ph);
+    const gl=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.1,16),glass);gl.rotation.z=Math.PI/2;gl.position.set(sx*1.51,.25,z);g.add(gl);}
   const lamp=new THREE.PointLight(0xffc27a,0,9,1.4);lamp.position.set(0,.6,-1);g.add(lamp);
-  // bow door: hinged at the floor, swings forward and down into a ramp
+  // bow: the rounded nose is the door. It is hinged at the floor and swings forward and down; its flat inner face becomes the ramp.
   const door=new THREE.Group();door.position.set(0,-.9,-4);g.add(door);
-  const plate=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.8,.14),hull);plate.position.set(0,1.4,-.07);door.add(plate);
-  const treads=new THREE.Mesh(new THREE.BoxGeometry(2.1,2.4,.05),dk);treads.position.set(0,1.4,.02);door.add(treads);
-  const band=new THREE.Mesh(new THREE.BoxGeometry(2.52,.25,.16),trim);band.position.set(0,2.2,-.07);door.add(band);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(1.5,28,14,0,Math.PI*2,0,Math.PI/2).scale(1,1.25,1),hull);nose.rotation.x=-Math.PI/2;nose.position.set(0,.9,0);door.add(nose);
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.44,1.44,.1,28),hullD);plate.rotation.x=Math.PI/2;plate.position.set(0,.9,-.05);door.add(plate);
+  const treads=new THREE.Mesh(new THREE.BoxGeometry(1.6,2.2,.04),dk);treads.position.set(0,1.0,.02);door.add(treads);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.5,.07,8,28),trim);rim.position.set(0,.9,-.02);door.add(rim);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.38,16,10),glass);eye.position.set(0,1.3,-1.7);door.add(eye);   // the bow viewport
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.position.set(-10,-3,SUBZ);scene.add(g);
-  g.userData={door,lamp};return g;})();
-function subPose(y,open){SUB.position.y=y;SUB.userData.door.rotation.x=-1.62*open;SUB.userData.lamp.intensity=open>0?2.2:0;}
+  g.userData={door,lamp,prop};return g;})();
+function subPose(y,open){SUB.position.y=y;if(open<1)SUB.userData.prop.rotation.z=performance.now()*.008;SUB.userData.door.rotation.x=-1.62*open;SUB.userData.lamp.intensity=open>0?2.2:0;}
 // Dialogue for the opening (draft text, edit freely). shot: sea | climb | base | beach | attack
 const OPENING=[
   ['sea','','',4.5,'Topanga Beach · Pacific Coast Highway'],
@@ -1919,9 +1933,9 @@ const COVER={
   base:[[-25,5,2.6,1.25,60],[-70,3.2,1.8,1.5,55],[-20,2.4,1.72,1.6,50],[-65,1.9,1.7,1.66,45],[-20,1.6,1.7,1.7,42],[-65,1.5,1.7,1.7,40],[-20,1.45,1.7,1.7,40],[-65,1.4,1.7,1.7,40]],
   beach:[[20,6.5,2.2,1.1,50],[65,4,1.9,1.35,50],[20,2.8,1.75,1.5,45],[70,2.2,1.72,1.58,42],[25,1.8,1.72,1.62,42],[70,1.5,1.72,1.66,40],[20,1.4,1.72,1.68,40],[65,1.4,1.72,1.68,40]],
   attack:['side','ots','react']};   // the attack sets up a new line: a wide from the side, then over Paco's shoulder, then his reaction
-const PACO_EYE=1.38;   // Paco's eye height in the world
+const PACO_EYE=.93;   // Paco's eye height in the world
 COVER.base=COVER.base.map(r=>[r[0],r[1]*1.1,r[2]+.18,r[3]+.2,r[4]]);
-COVER.beach=COVER.beach.map(r=>[r[0],r[1],r[2]*PACO_EYE/1.68+.1,r[3]*PACO_EYE/1.68,r[4]]);
+COVER.beach=COVER.beach.map(r=>[r[0],Math.max(1.1,r[1]*.75),r[2]*PACO_EYE/1.68+.1,r[3]*PACO_EYE/1.68,r[4]]);
 const CUT_EVERY=4;   // seconds, roughly, between cuts
 // Shot numbers show in the top left of the cutscene while SHOW_SHOT_NUMBERS is true.
 const SHOW_SHOT_NUMBERS=true;
@@ -2016,8 +2030,8 @@ function cutFrame(dt,t){const st=CUT.steps[CUT.i];CUT.t+=dt;
     CUT.drV.head.rotation.x=Math.sin(CUT.t*7)*.05;CUT.drV.head.rotation.y=Math.sin(CUT.t*1.3)*.15;}
   else if(st.shot==='attack'){const tx=27,tz=698;face=Math.atan2(tx-P.pos.x,tz-P.pos.z);spd=0;
     if(cm==='side'){const mx=(P.pos.x+tx)/2,mz=(P.pos.z+tz)/2,dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);const fs=ed&&ed.flop?-1:1;camera.position.set(mx-dz/l*34*fs,4,mz+dx/l*34*fs);camera.lookAt(mx,1,mz);setFov(55);}
-    else if(cm==='react'){const dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);orbit(P.pos.x,P.pos.z,dx/l,dz/l,ed&&ed.flop?-30:30,1.6,PACO_EYE+.05,PACO_EYE,40);}
-    else ots(P.pos.x,P.pos.z,tx,tz,ed&&ed.flop?-1:1,4.6,1.45,1.45,1.1,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
+    else if(cm==='react'){const dx=tx-P.pos.x,dz=tz-P.pos.z,l=Math.hypot(dx,dz);orbit(P.pos.x,P.pos.z,dx/l,dz/l,ed&&ed.flop?-30:30,1.2,PACO_EYE+.05,PACO_EYE,40);}
+    else ots(P.pos.x,P.pos.z,tx,tz,ed&&ed.flop?-1:1,3.4,1.05,1.05,.95,22,1.5);}   // Paco 3/4 in the foreground, the Xathrax beyond him
   else if(cm==='otsR'||cm==='otsL')ots(P.pos.x,P.pos.z,P.pos.x-2,P.pos.z-30,cm==='otsR'?1:-1,2.2,.95,1.8,1.3,45,-2.5); // only if a shot edit asks for it
   else orbit(P.pos.x,P.pos.z,0,-1,cm[0],cm[1],P.pos.y+cm[2],P.pos.y+cm[3],cm[4]);
   if(ed&&ed.dutch)camera.rotateZ(ed.dutch*Math.PI/180);
@@ -2141,7 +2155,7 @@ function frame(){
   // camera
   if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE,P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
   else{
-  const tgt=tmp.set(P.pos.x+rtx*.42,P.pos.y+1.45,P.pos.z+rtz*.42);
+  const tgt=tmp.set(P.pos.x+rtx*.35,P.pos.y+1.1,P.pos.z+rtz*.35);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
   {const cx=camera.position.x-tgt.x,cy=camera.position.y-tgt.y,cz=camera.position.z-tgt.z;
     outer:for(let k=1;k<=16;k++){const q=k/16,px=tgt.x+cx*q,py=tgt.y+cy*q,pz=tgt.z+cz*q;
@@ -2254,7 +2268,7 @@ function frame(){
     c.blobs[0].position.set(c.pos.x,.04,c.pos.z);c.blobs[1].position.set(mp.x,.04,mp.z);c.blobs[2].position.set(gp.x+.6,.04,gp.z);
   }
   for(const m of MERCH){m.rs=(m.rs||0)+dt;if(m.rs>240){m.rs=0;for(const k in m.sell)if(m.sell[k].n<m.sell[k].max){m.sell[k].n++;break;}}}
-  for(let i=FL.length-1;i>=0;i--){const f=FL[i];if(f.delay>0){f.delay-=dt;f.m.position.copy(handPos()).setY(P.pos.y+1.7);continue;}
+  for(let i=FL.length-1;i>=0;i--){const f=FL[i];if(f.delay>0){f.delay-=dt;f.m.position.copy(handPos()).setY(P.pos.y+1.15);continue;}
     f.v.y-=14*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=dt*12;f.life-=dt;
     const g=groundAt(f.m.position.x,f.m.position.z,f.m.position.y+.2);
     const hitE=ENEMIES.some(e=>!e.dead&&Math.hypot(e.pos.x-f.m.position.x,e.pos.z-f.m.position.z)<.7&&f.m.position.y<2.6);
