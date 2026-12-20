@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v2.3</div>
+<div id="verTag" class="ver">v2.4</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 <div id="setp"><div class="sbox"><div class="shd">Settings<button id="setx">X</button></div>
@@ -81,7 +81,7 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.3</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.4</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and a crowbar. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -854,6 +854,7 @@ function charViseme(t,i){const ch=(t[i]||' ').toLowerCase(),nx=(t[i+1]||'').toLo
   if(ch==='t'&&nx==='h')return 'L';
   if('mbp'.includes(ch))return 'MBP';if('fv'.includes(ch))return 'FV';if('wq'.includes(ch))return 'WQ';if(ch==='l')return 'L';
   if(ch==='o')return 'O';if(ch==='u')return 'U';if(ch==='e')return 'E';if('ai'.includes(ch))return 'AI';if(ch==='y')return 'E';return 'etc';}
+const MOCAP={clips:null};const _mqa=new THREE.Quaternion(),_mqb=new THREE.Quaternion(),_mqv=new THREE.Vector3();
 class Paco3D{
   // Built to match Paco's turnaround: big head and hair, small skinny body, big cowboy boots and gloves.
   // Modelled about 1.7 tall, then scaled by S0 so he stands about 2.3 in the world.
@@ -985,6 +986,39 @@ class Paco3D{
     this.eyes.forEach(e=>e.scale.y=k);}
   play(name){const C=this.custom;if(!C?.mixer)return false;const clip=C.clips.find(c=>c.name.toLowerCase().includes(name));if(!clip)return false;
     if(C.cur===clip)return true;const a=C.acts[clip.name]||(C.acts[clip.name]=C.mixer.clipAction(clip));a.reset().fadeIn(.15).play();if(C.cur)C.acts[C.cur.name]?.fadeOut(.15);C.cur=clip;return true;}
+  // ---- motion capture (Mixamo clips retargeted onto Paco's joints, see paco_anims.json) ----
+  play1(name,len){const c=MOCAP.clips?.[name];if(!c)return;this.one={name,t:0,len:Math.min(len||c.dur,c.dur)};}
+  mocap(dt,o){const C=MOCAP.clips;if(!C||this.custom){return;}
+    const sp=o.speed;let name=null,t=null,rate=1,loop=true;
+    if(this.one&&(sp>.6||o.attack>0||o.air))this.one=null;
+    if(S.dead){name='die';loop=false;}
+    else if(this.one){name=this.one.name;loop=false;this.one.t+=dt;t=this.one.t;if(this.one.t>=this.one.len)this.one=null;}
+    else if(o.air)name=null;
+    else if(o.climb){name='climb';rate=sp>.05?1.3:0;}
+    else if(o.attack>0){name='melee';loop=false;t=(1-o.attack/ATK)*C.melee.dur;}
+    else if(o.throwT>0){name='throw';loop=false;t=(1-o.throwT/.45)*C.throw.dur*.6+C.throw.dur*.2;}
+    else if(o.shotT>0&&S.weapon==='pistol'){name='shoot';loop=false;t=(1-o.shotT/.22)*.45+.25;}
+    else if(talkQ)name='talk';
+    else if(o.crouch){name=sp>.05?'crouchWalk':'crouchIdle';rate=sp>.05?Math.min(2.2,sp/1.4):1;}
+    else if(sp>5.5){name='run';rate=Math.min(1.8,sp/5.6);}
+    else if(sp>.05){name=S.weapon==='pistol'?'pistolWalk':'walk';rate=Math.max(.6,Math.min(2.4,sp/2.1));}
+    else name=S.weapon==='pistol'?'pistolIdle':'idle';
+    const LOCO={walk:1,run:1,pistolWalk:1,crouchWalk:1};
+    if(name!==this.mname){const keep=LOCO[name]&&LOCO[this.mname]&&this.mname?this.mt/C[this.mname].dur:0;this.mname=name;this.mt=name&&keep?keep*C[name].dur:0;}
+    this.mw=(this.mw||0)+((name?1:0)-(this.mw||0))*Math.min(1,dt*10);
+    if(!this.mq){this.mq={};this.J={root:this.root,body:this.body,head:this.head,A0:this.arms[0].A,F0:this.arms[0].F,A1:this.arms[1].A,F1:this.arms[1].F,
+      L0:this.legs[0].L,K0:this.legs[0].K,B0:this.legs[0].B,L1:this.legs[1].L,K1:this.legs[1].K,B1:this.legs[1].B};for(const k in this.J)this.mq[k]=this.J[k].quaternion.clone();this.mp=new THREE.Vector3();}
+    if(name){const c=C[name];if(t===null){this.mt+=dt*rate;t=this.mt;}
+      if(c.loop&&loop)t=((t%c.dur)+c.dur)%c.dur;else t=Math.max(0,Math.min(c.dur,t));
+      const fr=Math.min(c.n-1.0001,t*30),i=Math.floor(fr),a=fr-i,j=Math.min(c.n-1,i+1),k=1-Math.exp(-dt*18);
+      for(const key in this.J){const arr=c[key];_mqa.fromArray(arr,i*4);_mqb.fromArray(arr,j*4);_mqa.slerp(_mqb,a);this.mq[key].slerp(_mqa,k);}
+      const ox=c.loop?0:(c.rootP[i*3]*(1-a)+c.rootP[j*3]*a),oy=c.rootP[i*3+1]*(1-a)+c.rootP[j*3+1]*a,oz=c.loop?0:(c.rootP[i*3+2]*(1-a)+c.rootP[j*3+2]*a);
+      this.mp.lerp(_mqv.set(ox,oy,oz).multiplyScalar(.507),k);}
+    const w=this.mw;if(w<.002)return;
+    for(const key in this.J)this.J[key].quaternion.slerp(this.mq[key],w);
+    const hp=_mqv.set(0,.507,0).applyQuaternion(this.root.quaternion);   // the hips are the pivot, not the feet
+    const tx=this.mp.x-hp.x,ty=this.mp.y+.507-hp.y,tz=this.mp.z-hp.z;
+    this.root.position.x+=(tx-this.root.position.x)*w;this.root.position.z+=(tz-this.root.position.z)*w;this.root.position.y+=(ty-this.root.position.y)*w;}
   update(dt,{speed,facing,attack,throwT,shotT,climb,air,crouch}){
     this.faceTick(dt);
     let df=facing-this.obj.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));this.obj.rotation.y+=df*Math.min(1,dt*14);
@@ -1028,11 +1062,12 @@ class Paco3D{
       this.body.rotation.x=s*.09+(attack>0?(this.bodyLean||0):0)+idle*Math.sin(t*2.2)*.012+(this.cr||0)*.35;this.root.position.y-=(this.cr||0)*.19;
       this.head.rotation.y=-.12*sw*s;this.head.rotation.x=-s*.06+.035*Math.cos(2*p+.6)*s+idle*Math.sin(t*1.1)*.02;this.head.rotation.z=.03*sw*s;
     }
+    this.mocap(dt,{speed,attack,throwT,shotT,climb,air,crouch});
     for(const w in this.weap)this.weap[w].visible=(w===S.weapon);
     if(this.flashT>0)this.flashT-=dt;const hot=this.flashT>0;for(const m of this.mats)m.emissive.setHex(hot?0x991a10:0x000000);
   }
 }
-const pup=new Paco3D();scene.add(pup.obj);pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
+const pup=new Paco3D();scene.add(pup.obj);fetch('paco_anims.json').then(r=>r.json()).then(j=>{MOCAP.clips=j.clips;}).catch(()=>{});pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
 let camYaw=0,camPitch=.2,camDist=4.2,FP=false;
 function toggleCrouch(){if(typeof P==='undefined'||P.climb)return;P.crouch=!P.crouch;const b=document.getElementById('bCrouch');if(b)b.classList.toggle('sel',P.crouch);}
 function toggleView(){FP=!FP;log(FP?'First person view.':'Third person view.');try{localStorage.setItem('xathraxFP',FP?'1':'0');}catch(_){}}
@@ -1519,7 +1554,7 @@ function updateTongue(e,dt){const T=e.tongue;if(!T)return;T.t+=dt;
 const LIGHTS=()=>[...FIRES,...(FIRE?[FIRE]:[])];
 const nearFire=(p,r=14)=>LIGHTS().some(f=>f.distanceTo(p)<r);
 const isNight=()=>S.dayT<.24||S.dayT>.76;
-function hurtPlayer(dmg,inf){
+function hurtPlayer(dmg,inf){if(dmg>=3&&!pup.one)pup.play1('hit',.9);
   if(S.dead||P.inv>0)return;rumble(.8,.4,180);S.hp-=dmg;S.inf+=inf;P.inv=.5;pup.flashT=.25;sfx('hurt');
   $('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,180);
   if(inf&&S.inf>=60&&S.inf-inf<60)log('Infection is spreading. A purge tonic will help.');
@@ -1540,18 +1575,18 @@ function use(){
   if(near?.type==='merch'){merchTalk(near.m);return;}
   if(near?.type==='fire'){fireMenu();return;}
   if(near?.type==='plant'){const p=near.p,inf=PLANTINFO[p.k];const n=inf.get[0]+Math.floor(Math.random()*(inf.get[1]-inf.get[0]+1));
-    if(!addItem(p.k,n)){log('Your bag is too heavy.');return;}p.ready=false;p.t=240;setPlant(p,false);sfx('pick');log(`Picked ${n} ${inf.n}.`);hud();return;}
+    if(!addItem(p.k,n)){log('Your bag is too heavy.');return;}p.ready=false;p.t=240;setPlant(p,false);sfx('pick');pup.play1('pickup',1.6);log(`Picked ${n} ${inf.n}.`);hud();return;}
   if(near?.type==='npc'){talk(near.who);return;}
   if(near?.type==='settler'){near.st.wait=6;say([['Settler',rumor()]]);return;}
   if(near?.type==='sea'){const n=S.inv.vial||0;if(!S.hasSoaker&&!n){log('You have nothing to carry sea water in.');return;}if(S.hasSoaker){S.tank=100;S.tankType='sea';}if(n){takeItem('vial',n);S.inv.flask=(S.inv.flask||0)+n;}sfx('fill');burst(P.pos.clone().setY(.3),0x9fe3ff,14,3,.8,.08,2);
     log((S.hasSoaker?'Soaker filled with sea water.':'Filled with sea water.')+(n?` ${n} vial${n>1?'s':''} filled.`:''));hud();return;}
   if(near?.type==='fresh'){if(!S.hasSoaker){log('You have nothing to carry water in.');return;}if(S.tankType==='sea'&&S.tank>5){log('Your soaker still holds sea water. Use it up first.');return;}S.tank=100;S.tankType='fresh';sfx('fill');log('Soaker filled with fresh water.');hud();return;}
-  if(near?.type==='pile'&&near.p.drop){const pl=near.p;const got=[];if(pl.scrip){S.scrip+=pl.scrip;got.push(pl.scrip+' beach glass');}
+  if(near?.type==='pile'&&near.p.drop){pup.play1('pickup',1.6);const pl=near.p;const got=[];if(pl.scrip){S.scrip+=pl.scrip;got.push(pl.scrip+' beach glass');}
     for(const [k,n] of Object.entries(pl.items||{})){if(ITEMS[k].weapon){S.hasPistol=true;got.push('an old pistol');setTimeout(()=>log('Press 3 or Q to switch to the pistol. You need rounds for it.'),1200);continue;}
       if(ITEMS[k].recipe){if(!S.recipes.includes(ITEMS[k].recipe)){S.recipes.push(ITEMS[k].recipe);got.push(ITEMS[k].n);}continue;}
       if(addItem(k,n))got.push((n>1?n+' ':'')+ITEMS[k].n);}
     log(got.length?'Took back: '+got.join(', ')+'.':'The sack is empty.');if(got.length&&pl.scrip>5)addRep(0);scene.remove(pl.g);PILES.splice(PILES.indexOf(pl),1);sfx('pick');hud();return;}
-  if(near?.type==='pile'){const pl=near.p;pl.ready=false;pl.spark.visible=false;sfx('pick');const got=[];let full=false;
+  if(near?.type==='pile'){pup.play1('pickup',1.6);const pl=near.p;pl.ready=false;pl.spark.visible=false;sfx('pick');const got=[];let full=false;
     if(pl.quest&&!S.inv[pl.quest]){addItem(pl.quest);got.push(ITEMS[pl.quest].n);log('Tower part found: '+ITEMS[pl.quest].n+'!');addRep(1);pl.quest=null;}
     if(pl.bonus){if(addItem(pl.bonus))got.push(ITEMS[pl.bonus].n);pl.bonus=null;}
     const n=Math.random()<.6?1:2;
@@ -1577,7 +1612,7 @@ function fireMenu(){const raw=S.inv.meat||0;const ch=[];
   ch.push({t:isNight()||S.dayT>.66?'Rest by the fire until morning':'Rest here a while (2 hours)',f:()=>restFire()});
   ch.push({t:'Leave',f:()=>{}});
   openMenu('Fire',raw?'The fire is warm. You could cook the meat in your bag, or rest.':'The fire is warm. The Xathrax stay away from the light.',ch);}
-function restFire(){const toMorning=isNight()||S.dayT>.66;const before=S.dayT;
+function restFire(){pup.play1('sit',3);const toMorning=isNight()||S.dayT>.66;const before=S.dayT;
   if(toMorning){if(S.dayT>.5)S.day++;S.dayT=.27;S.food=Math.max(0,S.food-22);S.hp=Math.min(100,S.hp+40);}
   else{S.dayT+=2/24;S.food=Math.max(0,S.food-6);S.hp=Math.min(100,S.hp+12);}
   $('flash').style.background='#000';$('flash').style.opacity=1;setTimeout(()=>{$('flash').style.opacity=0;setTimeout(()=>$('flash').style.background='',400);},700);
@@ -1822,7 +1857,7 @@ function quickHeal(){if(S.hp>=100){log('Health is full.');return;}
   const opts=Object.keys(S.inv).filter(k=>ITEMS[k].heal).sort((a,b)=>ITEMS[a].heal-ITEMS[b].heal);
   const need=100-S.hp;const k=opts.find(o=>ITEMS[o].heal>=need)||opts[opts.length-1];
   if(!k){log('Nothing to heal with. Craft remedies on the Craft screen.');sfx('click');return;}
-  takeItem(k);const i=ITEMS[k];S.hp=Math.min(100,S.hp+i.heal);if(i.food)S.food=Math.min(100,S.food+i.food);if(i.purge)S.inf=Math.max(0,S.inf-i.purge);sfx('pick');log('Used '+i.n+'.');hud();}
+  takeItem(k);pup.play1('drink',2.4);const i=ITEMS[k];S.hp=Math.min(100,S.hp+i.heal);if(i.food)S.food=Math.min(100,S.food+i.food);if(i.purge)S.inf=Math.max(0,S.inf-i.purge);sfx('pick');log('Used '+i.n+'.');hud();}
 // ---- Xbox One controller over USB, read directly with WebUSB (Chrome) because macOS has no USB driver for it ----
 const USBPAD={live:false,id:'Xbox One controller (USB)',mapping:'standard',connected:true,buttons:[...Array(17)].map(()=>({pressed:false,value:0})),axes:[0,0,0,0],dev:null,seq:1,msg:''};
 function usbParse(d){
