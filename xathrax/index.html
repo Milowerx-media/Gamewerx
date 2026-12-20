@@ -55,9 +55,22 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v2.0</div>
+<div id="verTag" class="ver">v2.1</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
-<button id="fpBtn" title="First or third person" aria-label="Switch view">1P</button>
+<button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+<div id="setp"><div class="sbox"><div class="shd">Settings<button id="setx">X</button></div>
+<div class="row"><span>View</span><div class="opts" data-k="view"><button data-v="3">Third person</button><button data-v="1">First person</button></div></div>
+<div class="row"><span>Paco on screen</span><div class="opts" data-k="side"><button data-v="left">Left</button><button data-v="center">Center</button><button data-v="right">Right</button></div></div>
+<div class="row"><span>Music</span><div class="opts" data-k="music"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+<div class="row"><span>Shadows</span><div class="opts" data-k="shadows"><button data-v="high">High</button><button data-v="low">Low</button><button data-v="off">Off</button></div></div>
+<div class="row"><span>View distance</span><div class="opts" data-k="far"><button data-v="far">Far</button><button data-v="near">Near</button></div></div>
+<div class="tip">Keyboard: V switches view, M music. Controller: click the right stick to switch view.</div></div></div>
+<style>#setp{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);place-items:center}#setp.on{display:grid}
+#setp .sbox{background:rgba(24,17,12,.95);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:14px 18px;min-width:min(520px,92vw);color:#fff;font:600 15px sans-serif}
+#setp .shd{font:800 20px sans-serif;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#setx{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:#5a2a14;color:#fff;font:800 18px sans-serif}
+#setp .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}
+#setp .opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#setp .opts button{padding:8px 12px;border-radius:9px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font:700 14px sans-serif}
+#setp .opts button.sel{background:#ff8a2a;border-color:#ffb070;color:#1b120d}#setp .tip{font-size:12px;opacity:.7;margin-top:8px}</style>
 <button id="fsBtn" title="Full screen" aria-label="Full screen"><svg class="fo" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><svg class="fi" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
 <style>#fpBtn{position:fixed;right:62px;top:10px;z-index:40;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);color:#fff;font:800 14px sans-serif;cursor:pointer;touch-action:manipulation}body.cineon #fpBtn,body:not(.playing) #fpBtn{display:none!important}
 #fsBtn{position:fixed;right:10px;top:10px;z-index:40;width:44px;height:44px;padding:8px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,10,.55);cursor:pointer;touch-action:manipulation}
@@ -68,7 +81,7 @@ body #obj{right:114px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.0</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v2.1</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs, a crowbar and a soaker of fresh water. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -85,7 +98,7 @@ body #obj{right:114px!important}</style>
 <b>Quick heal</b><span>H</span><i>LB or D-pad up</i>
 <b>Map</b><span>Tab, then Map</span><i>View button</i>
 <b>Sprint</b><span>Shift</span><i>Left stick click</i>
-<b>First / third person</b><span>V</span><i>Right stick click</i>
+<b>First / third person</b><span>V, or the settings button</span><i>Right stick click</i>
 <b>Music on / off</b><span>M</span><i></i>
 </div>
 <div id="bar"><i></i></div>
@@ -290,10 +303,14 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 }
 const hemi=new THREE.HemisphereLight(0xffe2bd,0x6b4f3a,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.4);
-sun.castShadow=true;sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);
-Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:300});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
+const SET={side:'left',shadows:'high',far:'far'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
+function saveSet(){try{localStorage.setItem('xathraxSet',JSON.stringify(SET));}catch(_){}}
+function applyShadows(){const q=SET.shadows;sun.castShadow=q!=='off';const m=q==='high'?2048:1024,e=q==='high'?65:40;
+  if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+  Object.assign(sun.shadow.camera,{left:-e,right:e,top:e,bottom:-e,near:1,far:320});sun.shadow.camera.updateProjectionMatrix();}
+applyShadows();sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
-const SUNDIR=new THREE.Vector3(60,90,-110).normalize();
+const SUNDIR=new THREE.Vector3(60,90,-110).normalize();const SHDIR=new THREE.Vector3(),SHR=new THREE.Vector3(),SHU=new THREE.Vector3(),SHC=new THREE.Vector3(),UPV=new THREE.Vector3(0,1,0);
 const ramp=new THREE.DataTexture(new Uint8Array([90,90,90,255,170,170,170,255,255,255,255,255]),3,1);
 ramp.minFilter=ramp.magFilter=THREE.NearestFilter;ramp.needsUpdate=true;
 const toon=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:ramp,...o});
@@ -583,8 +600,21 @@ const BND=MAP.bounds||[-280,-280,280,280];const SHORE=MAP.shore||1e9;
 // ---------- world ----------
 const COLS=[];const HILLS=[];const MARK={};const EXTRA={};const LADDERS=[];const SIGNS=[];
 const NOCOLLIDE=/^(Ground|Road|Sidewalk|Hill|OatMountain|RadioTower|Brush|Rubble|Ladder|Beach|Ocean)/i;
+// ---------- walkable hills: a height grid made from the hill and mountain meshes ----------
+const TERR={ok:false};
+function buildTerrain(list){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const a of list)for(let i=0;i<a.length;i+=3){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);z0=Math.min(z0,a[i+2]);z1=Math.max(z1,a[i+2]);}
+  if(!list.length)return;const R=2,nx=Math.ceil((x1-x0)/R)+2,nz=Math.ceil((z1-z0)/R)+2,H=new Float32Array(nx*nz);
+  for(const a of list)for(let i=0;i<a.length;i+=9){const ax=(a[i]-x0)/R,ay=a[i+1],az=(a[i+2]-z0)/R,bx=(a[i+3]-x0)/R,by=a[i+4],bz=(a[i+5]-z0)/R,cx=(a[i+6]-x0)/R,cy=a[i+7],cz=(a[i+8]-z0)/R;
+    const den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-9)continue;
+    const ix0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),ix1=Math.min(nx-1,Math.ceil(Math.max(ax,bx,cx))),iz0=Math.max(0,Math.floor(Math.min(az,bz,cz))),iz1=Math.min(nz-1,Math.ceil(Math.max(az,bz,cz)));
+    for(let iz=iz0;iz<=iz1;iz++)for(let ix=ix0;ix<=ix1;ix++){const w1=((bz-cz)*(ix-cx)+(cx-bx)*(iz-cz))/den,w2=((cz-az)*(ix-cx)+(ax-cx)*(iz-cz))/den,w3=1-w1-w2;
+      if(w1<-.02||w2<-.02||w3<-.02)continue;const y=w1*ay+w2*by+w3*cy;const k=iz*nx+ix;if(y>H[k])H[k]=y;}}
+  Object.assign(TERR,{ok:true,x0,z0,R,nx,nz,H});}
+function terrH(x,z){if(!TERR.ok)return 0;const fx=(x-TERR.x0)/TERR.R,fz=(z-TERR.z0)/TERR.R;if(fx<0||fz<0||fx>=TERR.nx-1||fz>=TERR.nz-1)return 0;
+  const ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,H=TERR.H,n=TERR.nx,k=iz*n+ix;
+  return (H[k]*(1-tx)+H[k+1]*tx)*(1-tz)+(H[k+n]*(1-tx)+H[k+n+1]*tx)*tz;}
 const NOSHADOW=/^(Hill|OatMountain|RadioTower|Ground|Ocean|Beach)/i;
-const byMat=new Map();const CARSPOTS=[];
+const byMat=new Map();const CARSPOTS=[];const TERR_TRIS=[];
 gltf.scene.updateMatrixWorld(true);
 for(const node of gltf.scene.children){
   let hasMesh=false;
@@ -596,6 +626,7 @@ for(const node of gltf.scene.children){
     let g=o.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);
     if(!g.attributes.normal)g.computeVertexNormals();
     g.applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();
+    if(node.userData&&node.userData.hill||/^(Hill|OatMountain|Mountain)/i.test(node.name))TERR_TRIS.push(g.attributes.position.array);
     const m=Array.isArray(o.material)?o.material[0]:o.material;
     const far=NOSHADOW.test(node.name);const key=(m.name||'m')+(far?'|far':'');
     if(!byMat.has(key))byMat.set(key,{color:m.color?m.color.clone():new THREE.Color(0x999999),far,geos:[],name:m.name||''});
@@ -622,7 +653,7 @@ for(const [,d] of byMat){
   if(!/sand|road|walk|grass|beach|wet|water|stripe/i.test(d.name)&&!(d.far&&/chap|mountain/.test(d.name)))scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,32),INKMAT));
   else if(d.far&&/chap|mountain/.test(d.name))scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,50),new THREE.LineBasicMaterial({color:0x24160e,transparent:true,opacity:.35})));
 }
-buildCars(CARSPOTS);
+buildTerrain(TERR_TRIS);buildCars(CARSPOTS);
 // street signs
 for(const s of SIGNS){
   const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');
@@ -634,8 +665,14 @@ for(const s of SIGNS){
   const plate=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.45),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));plate.position.y=3.05;g.add(plate);
   g.rotation.y=Math.PI/2*(Math.abs(s.p.x)<12?1:0);scene.add(g);COLS.push({x0:s.p.x-.08,y0:0,z0:s.p.z-.08,x1:s.p.x+.08,y1:3.2,z1:s.p.z+.08});
 }
-// forest (instanced trees from the map data)
-const TREES=(MAP.trees||[]).map(([x,z,s,k])=>({x,z,s,k,r:k===2?0:.38*s,top:k===1?6.6*s:k===0?5*s:1.8*s,cy:k===1?5.6*s:k===0?3.4*s:.8*s,cr:k===1?2.2*s:k===0?2.6*s:1.4*s}));
+
+// forest (instanced trees from the map data), plus trees grown on the hills
+
+const TREE_SRC=(MAP.trees||[]).slice();
+{let sd=7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
+  const budget=isTouch?1800:3500,tot=HILLS.reduce((q,h)=>q+h.r*h.r,0)||1;for(const h of HILLS){const n=Math.min(80,Math.round(budget*h.r*h.r/tot));for(let i=0;i<n;i++){const a=rnd()*6.283,r=Math.sqrt(rnd())*h.r*1.1,x=h.x+Math.cos(a)*r,z=h.z+Math.sin(a)*r;
+    const y=terrH(x,z);if(y<1.2)continue;const k=rnd()<.6?0:rnd()<.5?1:2;TREE_SRC.push([x,z,.7+rnd()*.6,k]);}}}
+const TREES=TREE_SRC.map(([x,z,s,k])=>{const y=terrH(x,z);return {x,z,y,s,k,r:k===2?0:.38*s,top:y+(k===1?6.6*s:k===0?5*s:1.8*s),cy:y+(k===1?5.6*s:k===0?3.4*s:.8*s),cr:k===1?2.2*s:k===0?2.6*s:1.4*s};});
 const TG=new Map();const tkey=(x,z)=>(Math.floor(x/8)+500)*2000+(Math.floor(z/8)+500);
 TREES.forEach(t=>{const k=tkey(t.x,t.z);if(!TG.has(k))TG.set(k,[]);TG.get(k).push(t);});
 function treesNear(x,z,f){const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=TG.get((cx+i+500)*2000+(cz+j+500));if(a)for(const t of a)f(t);}}
@@ -651,7 +688,7 @@ function treesNear(x,z,f){const cx=Math.floor(x/8),cz=Math.floor(z/8);for(let i=
   kinds.forEach((K,ki)=>{const list=TREES.filter(t=>t.k===ki);if(!list.length)return;
     const leaf=new THREE.InstancedMesh(K.leaf,toon(0xffffff),list.length);leaf.castShadow=true;leaf.receiveShadow=true;
     const trunk=K.trunk?new THREE.InstancedMesh(K.trunk,toon(K.bark),list.length):null;if(trunk){trunk.castShadow=true;}
-    list.forEach((t,i)=>{dummy.position.set(t.x,0,t.z);dummy.rotation.set(0,(t.x*13.7+t.z*7.1)%6.28,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();
+    list.forEach((t,i)=>{dummy.position.set(t.x,t.y-.15,t.z);dummy.rotation.set(0,(t.x*13.7+t.z*7.1)%6.28,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();
       leaf.setMatrixAt(i,dummy.matrix);if(trunk)trunk.setMatrixAt(i,dummy.matrix);t.inst={leaf,trunk,i,m:dummy.matrix.clone()};col.setHex(K.cols[Math.abs(Math.floor(t.x*3+t.z*7))%K.cols.length]);leaf.setColorAt(i,col);});
     scene.add(leaf);if(trunk)scene.add(trunk);});
 }
@@ -708,10 +745,9 @@ function pushOut(p,r,y=0,h=1.6){
       else{p.x=cx+dx/d*r;p.z=cz+dz/d*r;}}
   }
   treesNear(p.x,p.z,t=>{if(!t.r)return;const dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz),m=t.r+r;if(d<m&&d>0){p.x=t.x+dx/d*m;p.z=t.z+dz/d*m;}});
-  for(const hl of HILLS){const dx=p.x-hl.x,dz=p.z-hl.z,d=Math.hypot(dx,dz),m=hl.r*1.12+r;if(d<m&&d>0){p.x=hl.x+dx/d*m;p.z=hl.z+dz/d*m;}}
   p.x=Math.max(BND[0],Math.min(BND[2],p.x));p.z=Math.max(BND[1],Math.min(Math.min(BND[3],SHORE+7),p.z));
 }
-function groundAt(x,z,y,r=.22){let g=0;for(const c of COLS){if(c.y1>y+STEP||c.y1<=g)continue;if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)g=c.y1;}return g;}
+function groundAt(x,z,y,r=.22){let g=terrH(x,z);for(const c of COLS){if(c.y1>y+STEP||c.y1<=g)continue;if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)g=c.y1;}return g;}
 function rayBox(o,d,c){let t0=0,t1=1e9;for(const [a,lo,hi] of [['x',c.x0,c.x1],['y',c.y0,c.y1],['z',c.z0,c.z1]]){
   const inv=1/d[a];let ta=(lo-o[a])*inv,tb=(hi-o[a])*inv;if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return Infinity;}return t0;}
 function worldRay(o,d,max=200){let t=treeRay(o,d,Math.min(max,80));if(d.y<-1e-4)t=Math.min(t,-o.y/d.y);
@@ -1313,8 +1349,27 @@ QUEST.forEach((q,i)=>{if(!PILES.some(p=>p.quest===q)){const free=PILES.filter(p=
 
 // line of sight: trees and buildings hide Paco
 const _o=new THREE.Vector3(),_d=new THREE.Vector3();
+
+// creatures pick open ground to wander to, and when something blocks them they turn and go around it
+function pickWander(e,rad){for(let k=0;k<8;k++){const a=Math.random()*6.28,r=2+Math.random()*rad,x=e.home.x+Math.cos(a)*r,z=e.home.z+Math.sin(a)*r;
+    if(terrH(x,z)>3)continue;let blocked=false;for(const c of COLS)if(x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.y1>.5){blocked=true;break;}if(blocked)continue;
+    e.wander.set(x,0,z);return;}e.wander.set(e.home.x,0,e.home.z);}
+
+// the dead merchant's mule wanders and grazes near where he fell
+const MULE={t:0,goal:null,wait:2};
+function muleWander(dt){const A=CUT.actors;if(CUT.on||!A||!A.mule||!A.dead)return;const g=A.mule.g;
+  MULE.wait-=dt;if(!MULE.goal||MULE.wait<-12){if(MULE.wait<=0){const a=Math.random()*6.28,r=4+Math.random()*16;MULE.goal=new THREE.Vector3(33+Math.cos(a)*r,0,Math.min(SHORE-4,697+Math.sin(a)*r*.6));MULE.wait=0;}}
+  if(MULE.goal){const dx=MULE.goal.x-g.position.x,dz=MULE.goal.z-g.position.z,d=Math.hypot(dx,dz);
+    if(d<.4){MULE.goal=null;MULE.wait=3+Math.random()*6;A.mule.legs.forEach(L=>L.rotation.x*=.8);}
+    else{const sp=1.1;g.position.x+=dx/d*sp*dt;g.position.z+=dz/d*sp*dt;let df=Math.atan2(dx,dz)-g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));g.rotation.y+=df*Math.min(1,dt*3);
+      MULE.t+=dt*6;A.mule.legs.forEach((L,j)=>L.rotation.x=(j%3===0?1:-1)*Math.sin(MULE.t)*.45);}}
+  g.position.y=terrH(g.position.x,g.position.z);}
+function unstick(e,ox,oz,sp,dt){if(sp<=0){e.stuckT=0;return;}const moved=Math.hypot(e.pos.x-ox,e.pos.z-oz),want=sp*dt;
+  if(moved<want*.35){e.stuckT=(e.stuckT||0)+dt;if(e.stuckT>.5){e.stuckT=0;const a=Math.atan2(e.pos.x-ox,e.pos.z-oz)||Math.random()*6.28,side=Math.random()<.5?1:-1;
+      e.dvx=Math.cos(e.face)*side;e.dvz=-Math.sin(e.face)*side;e.detour=1.2;if(e.wander&&!e.seen){pickWander(e,9);e.wt=4;}}}
+  else e.stuckT=Math.max(0,(e.stuckT||0)-dt);}
 function canSee(e,d,dt){e.los=(e.los||0)-dt;if(e.los<=0){e.los=.35+Math.random()*.2;
-  _o.set(e.pos.x,1.6,e.pos.z);_d.set(P.pos.x-e.pos.x,P.pos.y+.9-1.6,P.pos.z-e.pos.z);const L=_d.length();_d.multiplyScalar(1/L);
+  const _eg=terrH(e.pos.x,e.pos.z)+1.6;_o.set(e.pos.x,_eg,e.pos.z);_d.set(P.pos.x-e.pos.x,P.pos.y+.9-_eg,P.pos.z-e.pos.z);const L=_d.length();_d.multiplyScalar(1/L);
   const vis=worldRay(_o,_d,L)>=L-1;if(vis)e.mem=3;else e.mem=(e.mem||0)-.4;}return (e.mem||0)>0;}
 // ---------- weapons ----------
 const FL=[];const flaskGeo=new THREE.CylinderGeometry(.08,.11,.3,8),flaskMat=new THREE.MeshBasicMaterial({color:0x58c8f0});
@@ -1565,7 +1620,7 @@ function updateDog(dt,t){if(!DOG)return;
     barkCD-=dt;const dig=ENEMIES.find(e=>!e.dead&&e.under&&e.pos.distanceTo(P.pos)<26);
     if(dig){DOG.face=Math.atan2(dig.pos.x-DOG.pos.x,dig.pos.z-DOG.pos.z);if(barkCD<=0){barkCD=1.1;sfx('bark');DOG.bark=.25;}$('bark').style.display='block';}else $('bark').style.display='none';
   }else{DOG.face+=dt*.3;}
-  DOG.ph+=dt*(moving?14:2);DOG.g.position.set(DOG.pos.x,DOG.bark>0?.08:0,DOG.pos.z);DOG.g.rotation.y=DOG.face;DOG.b.position.set(DOG.pos.x,.04,DOG.pos.z);
+  DOG.ph+=dt*(moving?14:2);DOG.g.position.set(DOG.pos.x,terrH(DOG.pos.x,DOG.pos.z)+(DOG.bark>0?.08:0),DOG.pos.z);DOG.g.rotation.y=DOG.face;DOG.b.position.set(DOG.pos.x,.04,DOG.pos.z);
   DOG.legs.forEach((L,j)=>L.rotation.x=moving?(j%3===0?1:-1)*Math.sin(DOG.ph)*.7:0);DOG.tail.rotation.z=Math.sin(t*(S.hasJessie?14:4))*.5;DOG.head.rotation.x=DOG.bark>0?-.3:0;DOG.bark=Math.max(0,DOG.bark-dt);}
 
 // ---------- radar (motion tracker) ----------
@@ -1805,7 +1860,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;}};
+window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
@@ -2072,7 +2127,15 @@ document.addEventListener('fullscreenchange',fsSync);document.addEventListener('
 {const fb=$('fsBtn');let last=0;const go=e=>{e.preventDefault();e.stopPropagation();const n=performance.now();if(n-last<700)return;last=n;toggleFull();};
   fb.addEventListener('touchend',go,{passive:false});fb.addEventListener('click',go);
   ['touchstart','pointerdown','pointerup','mousedown'].forEach(t=>fb.addEventListener(t,e=>e.stopPropagation(),{passive:true}));}
-{const fb=$('fpBtn');const lab=()=>fb.textContent=FP?'3P':'1P';lab();let t0=0;fb.addEventListener('touchend',e=>{e.preventDefault();t0=performance.now();toggleView();lab();},{passive:false});fb.addEventListener('click',()=>{if(performance.now()-t0>600){toggleView();lab();}});fb.addEventListener('pointerdown',e=>e.stopPropagation());}
+{const fb=$('fpBtn'),sp=$('setp');
+  const cur=k=>k==='view'?(FP?'1':'3'):k==='music'?(AMB.muteMusic?'off':'on'):SET[k];
+  const paint=()=>sp.querySelectorAll('.opts').forEach(o=>o.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===cur(o.dataset.k))));
+  window.__paintSet=paint;
+  const open=()=>{paint();sp.classList.add('on');try{document.exitPointerLock&&document.exitPointerLock();}catch(_){}};
+  fb.addEventListener('click',e=>{e.stopPropagation();open();});fb.addEventListener('pointerdown',e=>e.stopPropagation());
+  $('setx').addEventListener('click',e=>{e.stopPropagation();sp.classList.remove('on');});sp.addEventListener('pointerdown',e=>e.stopPropagation());
+  sp.addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b){if(e.target===sp)sp.classList.remove('on');return;}const k=b.parentElement.dataset.k,v=b.dataset.v;
+    if(k==='view'){if((v==='1')!==FP)toggleView();}else if(k==='music'){AMB.muteMusic=v==='off';}else{SET[k]=v;saveSet();if(k==='shadows')applyShadows();}paint();});}
 $('start').onclick=()=>{started=true;document.body.classList.add('playing');$('title').style.display='none';try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}ambStart();
   startCut();};
 hud();
@@ -2083,7 +2146,7 @@ let targetE=null,hungerWarn=false,nightT=10;
 const NIGHTFOG=new THREE.Color(0x0c1018),DAYFOG=new THREE.Color(0xd8b48a),DUSKFOG=new THREE.Color(0xc0705a);
 const pacoLight=new THREE.PointLight(0xfff0d0,0,12,1.6);scene.add(pacoLight);
 const fireLights=[new THREE.PointLight(0xff9a40,0,16,1.5),new THREE.PointLight(0xff9a40,0,16,1.5)];fireLights.forEach(l=>scene.add(l));
-function lighting(t){const a=(S.dayT-.25)*Math.PI*2,el=Math.sin(a);const day=Math.max(0,Math.min(1,el*2.2+.35));
+function lighting(t){const a=Math.round((S.dayT-.25)*Math.PI*2/.0035)*.0035,el=Math.sin(a);const day=Math.max(0,Math.min(1,el*2.2+.35));
   scene.userData.sky.material.uniforms.day.value=Math.max(0,Math.min(1,el+.3));
   const sd=new THREE.Vector3(Math.cos(a)*.6,Math.max(.08,el),-.8).normalize();SUNDIR.copy(sd);scene.userData.sky.material.uniforms.sun.value.copy(sd);const U=scene.userData.sky.material.uniforms;U.t.value=t;U.moon.value.set(-Math.cos(a)*.55,Math.max(.12,-el*.9+.1),.55).normalize();
   sun.intensity=2.4*Math.max(0,Math.min(1,el*3));sun.color.setHSL(.09,.6,.5+.4*Math.min(1,Math.max(0,el*2)));
@@ -2155,13 +2218,13 @@ function frame(){
   // camera
   if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE,P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
   else{
-  const tgt=tmp.set(P.pos.x+rtx*.35,P.pos.y+1.1,P.pos.z+rtz*.35);
+  const sk=SET.side==='left'?.85:SET.side==='right'?-.85:0;const tgt=tmp.set(P.pos.x+rtx*sk,P.pos.y+1.1,P.pos.z+rtz*sk);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
   {const cx=camera.position.x-tgt.x,cy=camera.position.y-tgt.y,cz=camera.position.z-tgt.z;
     outer:for(let k=1;k<=16;k++){const q=k/16,px=tgt.x+cx*q,py=tgt.y+cy*q,pz=tgt.z+cz*q;
       if(py<.25){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break;}
       for(const c of COLS){if(px>c.x0-.2&&px<c.x1+.2&&pz>c.z0-.2&&pz<c.z1+.2&&py<c.y1+.2&&py>c.y0-.2){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}
-      for(const h of HILLS){const dd=Math.hypot(px-h.x,pz-h.z);if(dd<h.r*1.25+.5&&py<h.r*.7*(1-dd/(h.r*1.35))+1.5){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}}}
+      {if(py<terrH(px,pz)+.6){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}}}
   {const dc=camera.position.distanceTo(tgt);if(dc<2.4){camera.position.y+=(2.4-dc)*.9;}}
   clearCameraTrees();}
   camera.lookAt(tmp.x-Math.sin(camYaw)*10,tmp.y-Math.sin(camPitch)*9,tmp.z-Math.cos(camYaw)*10);
@@ -2169,7 +2232,12 @@ function frame(){
   pup.update(dt,{speed:spd,facing:P.facing,attack:P.atk,throwT:P.thr,shotT:P.shot,climb:!!P.climb,air:!P.ground&&!P.climb,camPos:camera.position,pos:P.pos});
   pBlob.position.set(P.pos.x,groundAt(P.pos.x,P.pos.z,P.pos.y)+.04,P.pos.z);pBlob.visible=!P.climb&&P.pos.z<SHORE;
   if(spd>.1&&P.ground&&Math.random()<dt*(run?14:6))burst(P.pos.clone().setY(P.pos.y+.1),P.pos.z>SHORE?0xd8f0f4:0xcaa77c,1,1,.6,.08,.6,1.2);
-  sun.position.copy(P.pos).addScaledVector(SUNDIR,120);sun.target.position.copy(P.pos);
+  {const L=SHDIR.copy(SUNDIR).normalize(),sc=sun.shadow.camera,tx=(sc.right-sc.left)/sun.shadow.mapSize.x;
+    SHR.crossVectors(UPV,L).normalize();SHU.crossVectors(L,SHR);
+    const a=Math.round(P.pos.dot(SHR)/tx)*tx,b=Math.round(P.pos.dot(SHU)/tx)*tx,c=P.pos.dot(L);
+    SHC.copy(SHR).multiplyScalar(a).addScaledVector(SHU,b).addScaledVector(L,c);sun.target.position.copy(SHC);sun.position.copy(SHC).addScaledVector(L,150);}
+  scene.fog.density=(SET.far==='far'?.0012:.0024)*(1-Math.min(.6,Math.max(0,camera.position.y-terrH(camera.position.x,camera.position.z)*.3-2)/70));
+  muleWander(dt);
   lighting(t);scene.userData.sky.position.copy(camera.position);dust.position.set(Math.round(P.pos.x/60)*60,0,Math.round(P.pos.z/60)*60);
   // enemies
   targetE=null;let tdist=1e9;
@@ -2177,7 +2245,7 @@ function frame(){
     if(e.dead){e.dead+=dt;M.g.position.y=e.type==='x'?-e.dead*.9:0;M.g.rotation.z=e.type==='x'?0:Math.min(1.5,e.dead*5);M.g.scale.setScalar(e.type==='x'?Math.max(.01,1-e.dead*.35):1);
       if(e.type==='x'&&Math.random()<dt*20)burst(e.pos.clone().setY(1+Math.random()),0xe0f4ff,1,1,1.6,.2,1.5,1.2);
       if(e.dead>(e.type==='x'?2.8:6)){scene.remove(M.g,e.blob);ENEMIES.splice(i,1);}continue;}
-    const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,d=Math.hypot(dx,dz),high=P.pos.y>1.4;
+    const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,d=Math.hypot(dx,dz),high=P.pos.y-terrH(P.pos.x,P.pos.z)>1.4,eg=terrH(e.pos.x,e.pos.z);
     if(e.under){ // digging underground toward the player
       if(started&&!S.dead&&!CUT.on&&d<(isNight()?34:24)&&e.flee<=0&&!inSettle(P.pos)&&!nearFire(P.pos)){const sp2=d>12?5.5:3.2;e.pos.x+=dx/d*sp2*dt;e.pos.z+=dz/d*sp2*dt;
         if(Math.random()<dt*3)burst(e.pos.clone().setY(.05),0x8a6a48,1,.6,.6,.12,.4,-3);
@@ -2204,12 +2272,12 @@ function frame(){
         if(!e.seen){e.seen=true;log(['Raider: Hand it over, carrot top!','Raider: Nice bag, kid. Mine now.','Raider: Hey, red! Empty your pockets!'][Math.floor(Math.random()*3)]);}
         e.face=Math.atan2(dx,dz);if(d>1.2+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed;}
         e.cd-=dt;if(!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.5;e.lunge=.3;stealFrom(e);}}
-      else{e.wt-=dt;if(e.wt<=0){e.wt=3+Math.random()*4;const a=Math.random()*6.28;e.wander.set(e.home.x+Math.cos(a)*8,0,e.home.z+Math.sin(a)*8);}
+      else{e.wt-=dt;if(e.wt<=0){e.wt=3+Math.random()*4;const a=Math.random()*6.28;pickWander(e,8);}
         const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){mvx=wx/wl;mvz=wz/wl;sp=1.6;e.face=Math.atan2(wx,wz);}}
-      e.pos.x+=mvx*sp*dt;e.pos.z+=mvz*sp*dt;pushOut(e.pos,e.r,0,1.6);if(e.pos.z>SHORE-2)e.pos.z=SHORE-2;
+      {const ox=e.pos.x,oz=e.pos.z;e.pos.x+=mvx*sp*dt;e.pos.z+=mvz*sp*dt;pushOut(e.pos,e.r,0,1.6);if(e.pos.z>SHORE-2)e.pos.z=SHORE-2;unstick(e,ox,oz,sp,dt);}
       for(const st of SETTLE){const ddx=e.pos.x-st.x,ddz=e.pos.z-st.z,dd=Math.hypot(ddx,ddz);if(dd<st.r+3){e.pos.x=st.x+ddx/dd*(st.r+3);e.pos.z=st.z+ddz/dd*(st.r+3);}}
       e.ph+=dt*(sp>0?sp*2:1);let df=e.face-M.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));M.g.rotation.y+=df*Math.min(1,dt*10);
-      M.g.position.set(e.pos.x,Math.abs(Math.sin(e.ph))*.09*(sp>0?1:0),e.pos.z);M.club.rotation.x=e.lunge>0?-1.2:.6;e.lunge=Math.max(0,(e.lunge||0)-dt);
+      M.g.position.set(e.pos.x,terrH(e.pos.x,e.pos.z)+Math.abs(Math.sin(e.ph))*.09*(sp>0?1:0),e.pos.z);M.club.rotation.x=e.lunge>0?-1.2:.6;e.lunge=Math.max(0,(e.lunge||0)-dt);
       e.blob.position.set(e.pos.x,.045,e.pos.z);if(d<tdist&&d<16){tdist=d;targetE=e;}continue;}
     if(e.stun>0||e.rise>.2)e.stun-=dt;
     else if(e.type==='d'&&!isNight()&&!e.angry){sp=0;e.seen=false;e.bask=true;}   // basking in the sun all day
@@ -2221,12 +2289,12 @@ function frame(){
       if(e.type==='x'&&(e.tongue||d<3.5)){mvx=0;mvz=0;sp=0;}
     }else{
       e.seen=d<e.aggro*1.3&&e.seen;e.wt-=dt;
-      if(e.wt<=0){e.wt=2+Math.random()*4;const a=Math.random()*6.28,r=Math.random()*7;e.wander.set(e.home.x+Math.cos(a)*r,0,e.home.z+Math.sin(a)*r);}
+      if(e.wt<=0){e.wt=2+Math.random()*4;pickWander(e,7);}
       const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){mvx=wx/wl;mvz=wz/wl;sp=e.speed*.35;e.face=Math.atan2(wx,wz);}
     }
-    e.pos.x+=mvx*sp*dt;e.pos.z+=mvz*sp*dt;pushOut(e.pos,e.r,0,1.5);if(e.pos.z>SHORE-2)e.pos.z=SHORE-2;
+    {const ox=e.pos.x,oz=e.pos.z;e.pos.x+=mvx*sp*dt;e.pos.z+=mvz*sp*dt;if(e.detour>0){e.detour-=dt;e.pos.x+=e.dvx*sp*dt*.8;e.pos.z+=e.dvz*sp*dt*.8;}pushOut(e.pos,e.r,0,1.5);if(e.pos.z>SHORE-2)e.pos.z=SHORE-2;unstick(e,ox,oz,sp,dt);}
     if(!high&&d<.9+e.r&&d>0){e.pos.x-=dx/d*(.9+e.r-d);e.pos.z-=dz/d*(.9+e.r-d);}
-    M.g.position.set(e.pos.x,(e.hurt>0?.05:0)-(e.rise||0)*2.6,e.pos.z);let df=e.face-M.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));M.g.rotation.y+=df*Math.min(1,dt*8);
+    M.g.position.set(e.pos.x,terrH(e.pos.x,e.pos.z)+(e.hurt>0?.05:0)-(e.rise||0)*2.6,e.pos.z);let df=e.face-M.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));M.g.rotation.y+=df*Math.min(1,dt*8);
     e.ph+=dt*(sp>0?sp*2.2:1);const w=Math.sin(e.ph);
     if(e.type!=='x'){M.legs.forEach((L,j)=>L.rotation.x=(j%3===0?w:-w)*.7*(sp>0?1:0));M.head.rotation.x=e.lunge>0?-.4:Math.sin(t*2+e.ph)*.05;
       if(M.neck)M.neck.rotation.x=e.bask?-.35+Math.sin(t*.8+e.ph)*.03:(e.lunge>0?.5:Math.sin(t*1.5+e.ph)*.06);   // Dayfronger: head tipped up to the sun while basking
