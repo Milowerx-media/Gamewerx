@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.7</div>
+<div id="verTag" class="ver">v3.8</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.7</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.8</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -2023,7 +2023,7 @@ function stealFrom(e){
 let packWarned=0;
 function packAlert(at,r,src){let n=0;for(const o of ENEMIES)if(o.type==='c'&&!o.dead&&!o.pack&&Math.hypot(o.pos.x-at.x,o.pos.z-at.z)<r+(src?50:0)){o.pack=true;o.angry=true;o.seen=true;n++;}
   if(n>1&&performance.now()-packWarned>20000){packWarned=performance.now();sfx('growl');log('The whole coyote pack is coming for you!');}}
-function hurtEnemy(e,dmg,at){if(e.type==='c')packAlert(e.pos,40,true);
+function hurtEnemy(e,dmg,at,npc){if(e.type==='c'&&!npc)packAlert(e.pos,40,true);if(e.enc&&!npc&&ENC.cur)ENC.cur.helped=true;
   if(e.type==='r'){e.hp-=dmg;e.hurt=.2;e.seen=true;sfx('hit');burst(at||e.pos.clone().setY(1.2),0x8b1a10,6,3,.5,.05,2);
     if(e.hp<=0){e.dead=1;const items={...(e.loot?.items||{})};if(Math.random()<.5)items.ammo=(items.ammo||0)+2+Math.floor(Math.random()*3);if(Math.random()<.3)items.jerky=(items.jerky||0)+1;
       if(Math.random()<.5)items.cloth=(items.cloth||0)+1;if(Math.random()<.35)items.alcohol=(items.alcohol||0)+1;
@@ -2031,9 +2031,9 @@ function hurtEnemy(e,dmg,at){if(e.type==='c')packAlert(e.pos,40,true);
       if(Math.random()<.2){const un=Object.keys(RECIPES).filter(r=>!S.recipes.includes(r));if(un.length)items['rcp_'+un[Math.floor(Math.random()*un.length)]]=1;}
       dropPile(e.pos,items,(e.loot?.scrip||0)+Math.floor(Math.random()*5));log(e.thief?'Raider down. Your stuff is in his sack.':'Raider down. Check his sack.');addRep(1);respawnQ.push({type:'r',home:e.base||e.home,t:200});}
     return;}
-  e.hp-=dmg;e.hurt=.2;sfx('hit');burst(at||e.pos.clone().setY(1),e.type==='d'?0x3a8a20:e.type==='a'?0x6a8a10:0x8b1a10,8,3,.5,.06,2);e.seen=true;e.angry=true;
+  e.hp-=dmg;e.hurt=.2;sfx('hit');burst(at||e.pos.clone().setY(1),e.type==='d'?0x3a8a20:e.type==='a'?0x6a8a10:0x8b1a10,8,3,.5,.06,2);if(!npc){e.seen=true;e.angry=true;}
   if(e.hp<=0){e.dead=1;const BT=BEAST[e.type]||BEAST.c,items={};for(const [it,p] of BT.drop)if(Math.random()<p)items[it]=(items[it]||0)+1;if(!Object.keys(items).length&&BT.drop.length)items[BT.drop[0][0]]=1;
-    const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0);log(who+' down. Search it to take what you can.');hud();respawnQ.push({type:e.type,home:e.base||e.home,t:150});}
+    const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0);log(npc?'The traveler brought down the '+who.toLowerCase()+'.':who+' down. Search it to take what you can.');hud();if(!e.temp)respawnQ.push({type:e.type,home:e.base||e.home,t:150});}
 }
 function killX(e){if(e.dead)return;e.dead=1;dropPile(e.pos,{xcore:1},0,true);setTimeout(()=>log('Something glows where it fell. A magma core!'),900);rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
   burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.base||e.home,t:300});}
@@ -2155,6 +2155,60 @@ function merchCalls(dt){if(BUB.t>0){BUB.t-=dt;const m=BUB.m;_bv.copy(m.pos);_bv.
   if(!best)return;const L=DIALOG.call[best.key]||[];if(!L.length)return;best.callT=now+30+Math.random()*30;
   const line=L[Math.floor(Math.random()*L.length)];BUB.m=best;BUB.t=4.5;mBub.textContent=line;
   try{if(VO.ok&&(LIP.ended||!LIP.text)){const u=new SpeechSynthesisUtterance(line);u.voice=VO.paco||VO.v;u.pitch=.7+Math.random()*.5;u.rate=1.05;u.volume=.8;speechSynthesis.speak(u);}}catch(_){}}
+// ---------- encounters: monsters attacking travelers out on the road. Paco can step in and help. ----------
+const ENC={cur:null,next:45};
+const ENC_LINES={help:['Help! Somebody help me!','Get it off me!','Kid! Over here! Help!','Somebody! Anybody!','Back! Get back!'],
+  thanks:['You saved my life, kid. Here, take this.','I thought I was done for. This is for you.','Where did you learn to fight like that? Take this, please.','Bless you, red. I don\'t have much, but it\'s yours.'],
+  broke:['Thank you, kid. I\'d pay you if I had a single thing left.','You\'re a good one. I\'ve got nothing to give but my thanks.'],
+  alone:['Thanks for nothing, kid. Real brave, watching from over there.','I handled it. No thanks to you.']};
+const ENC_TYPES=['c','c','z','a','q','f','d','b'];
+function startEncounter(){
+  let pos=null;for(let k=0;k<12&&!pos;k++){const a=Math.random()*6.283,r=45+Math.random()*20,b=new THREE.Vector3(P.pos.x+Math.cos(a)*r,0,P.pos.z+Math.sin(a)*r);
+    if(b.z>SHORE-12||inSettle(b))continue;const p=scatter(b,0,6);if(p.distanceTo(b)>7)continue;pos=p;}
+  if(!pos)return;
+  const C=[[0x5a6a7a,0xb07a3a,0x3a3028],[0x7a5a3a,0x3a6a5a,0x2a2420],[0x4a5a3a,0x9a3a3a,0x4a3a2a],[0x6a4a5a,0xc8a060,0x2e2a26]][Math.floor(Math.random()*4)];
+  const g=makePerson(C[0],C[1],Math.random()<.6?C[2]:null,{poncho:Math.random()<.5});g.position.copy(pos);scene.add(g);
+  const R=g.userData.rig;R.talky=false;{const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,1.1,6),toon(0x6a4a2a));st.position.y=-.45;const sg=new THREE.Group();sg.position.y=-.06;sg.add(st);sg.rotation.x=-1.4;R.arms[1].H.add(sg);}
+  const t={g,R,pos:pos.clone(),hp:60,max:60,dead:false,face:0,swing:1,mons:[],t:0,state:'fight',helped:false,shout:0,heard:false};
+  const type=ENC_TYPES[Math.floor(Math.random()*ENC_TYPES.length)],n=type==='c'?2+Math.floor(Math.random()*2):1;
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,o=new THREE.Vector3(pos.x+Math.cos(a)*4,0,pos.z+Math.sin(a)*4);o.y=terrH(o.x,o.z);
+    const e=spawn(type,o,true);e.foe=t;e.temp=true;e.enc=true;e.seen=false;e.bask=false;t.mons.push(e);}
+  ENC.cur=t;}
+function encHurt(t,dmg){if(t.dead)return;t.hp-=dmg;burst(t.pos.clone().setY(t.pos.y+1.2),0x8b1a10,5,3,.5,.05,2);if(t.hp>0){t.R.anim='hit';t.animT=.5;}}
+function endEncounter(){const t=ENC.cur;if(!t)return;scene.remove(t.g);
+  for(const e of t.mons){const i=ENEMIES.indexOf(e);if(i>=0&&!e.dead){scene.remove(e.mdl.g,e.blob);ENEMIES.splice(i,1);}}
+  if(BUB.m===t){BUB.t=0;mBub.style.display='none';}ENC.cur=null;ENC.next=80+Math.random()*70;}
+function encSay(t,line,dur=3.5){BUB.m=t;BUB.t=dur;mBub.textContent=line;}
+function updateEncounters(dt){
+  if(!started||CUT.on||S.dead)return;
+  if(!ENC.cur){ENC.next-=dt;if(ENC.next<=0){ENC.next=20;startEncounter();}return;}
+  const t=ENC.cur,dP=Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z);t.t+=dt;
+  if(dP>190||t.t>300&&dP>60){endEncounter();return;}
+  t.pos.y=terrH(t.pos.x,t.pos.z);
+  if(t.animT>0){t.animT-=dt;if(t.animT<=0&&!t.dead)t.R.anim=null;}
+  const alive=t.mons.filter(e=>!e.dead);
+  if(t.state==='fight'){
+    if(!t.heard&&dP<75){t.heard=true;log('You hear someone shouting for help nearby!');sfx('growl');}
+    t.shout-=dt;if(t.shout<=0&&dP<50){t.shout=4+Math.random()*3;encSay(t,ENC_LINES.help[Math.floor(Math.random()*ENC_LINES.help.length)],2.6);}
+    let foe=null,fd=1e9;for(const e of alive){const d=Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z);if(d<fd){fd=d;foe=e;}}
+    if(foe){t.face=Math.atan2(foe.pos.x-t.pos.x,foe.pos.z-t.pos.z);
+      if(fd>2.2&&fd<9){t.pos.x+=Math.sin(t.face)*1.2*dt;t.pos.z+=Math.cos(t.face)*1.2*dt;}
+      t.swing-=dt;if(t.swing<=0&&fd<2.6){t.swing=1.2+Math.random()*.5;t.R.anim='melee';t.animT=.7;setTimeout(()=>{if(!foe.dead&&!t.dead)hurtEnemy(foe,4+Math.random()*3,null,true);},300);}}
+    if(t.hp<=0){t.dead=true;t.state='dead';t.R.anim='die';t.animT=0;sfx('hurt');
+      dropPile(t.pos,Math.random()<.6?{beans:1,cloth:1}:{ammo:3},2+Math.floor(Math.random()*5));
+      log(dP<60?'The traveler didn\'t make it. Their pack is on the ground.':'Somewhere nearby, the shouting stops.');for(const e of alive)e.foe=null;}
+    else if(!alive.length){t.state='saved';t.wait=0;}}
+  else if(t.state==='saved'){t.face=Math.atan2(P.pos.x-t.pos.x,P.pos.z-t.pos.z);t.wait+=dt;
+    if(!t.helped){if(dP<30&&!t.said){t.said=1;encSay(t,ENC_LINES.alone[Math.floor(Math.random()*2)]);}if(t.wait>3){t.state='leave';}}
+    else if(dP<6||t.wait>6&&dP<25){t.state='leave';addRep(1);
+      if(Math.random()<.75){let got;if(Math.random()<.55){const n=4+Math.floor(Math.random()*9);S.scrip+=n;got=n+' beach glass';sfx('coin');}
+        else{const opts=[['ammo',6,'6 pistol rounds'],['medkit',1,'a med kit'],['tonic',1,'a purge tonic'],['beans',2,'2 cans of beans'],['flask',1,'a sea water bomb'],['bandage',1,'a field bandage']],o=opts[Math.floor(Math.random()*opts.length)];
+          if(addItem(o[0],o[1]))got=o[2];else{const n=6;S.scrip+=n;got=n+' beach glass';}sfx('pick');}
+        encSay(t,ENC_LINES.thanks[Math.floor(Math.random()*ENC_LINES.thanks.length)]);log('The traveler gave you '+got+'.');}
+      else encSay(t,ENC_LINES.broke[Math.floor(Math.random()*2)]);hud();}}
+  else if(t.state==='leave'){t.face=Math.atan2(t.pos.x-P.pos.x,t.pos.z-P.pos.z);t.pos.x+=Math.sin(t.face)*2.1*dt;t.pos.z+=Math.cos(t.face)*2.1*dt;pushOut(t.pos,.35,t.pos.y,1.6);if(dP>70){endEncounter();return;}}
+  else if(t.state==='dead'&&dP>120){endEncounter();return;}
+  t.g.position.set(t.pos.x,terrH(t.pos.x,t.pos.z),t.pos.z);let df=t.face-t.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));t.g.rotation.y+=df*Math.min(1,dt*8);}
 function rumor(){const L=DIALOG.news[repTier()];return L[Math.floor(Math.random()*L.length)];}
 function merchTalk(m){
   const T=DIALOG[m.key]||{};const back=()=>merchTalk(m);
@@ -2310,6 +2364,7 @@ function drawRadar(t){const W=RC.width,c=W/2,R=c-8,range=45;RX.clearRect(0,0,W,W
     const px=c+rx/range*R,py=c+rz/range*R;RX.fillStyle=col;RX.beginPath();if(shape==='sq')RX.rect(px-r,py-r,r*2,r*2);else RX.arc(px,py,r,0,7);RX.fill();};
   for(const m of MERCH)dot(m.pos.x,m.pos.z,'#ffb347',7,'sq');
   for(const n of NPCS)if(!(n.who==='jessie'&&S.hasJessie))dot(n.pos.x,n.pos.z,'#9fe3ff',7,'sq');
+  if(ENC.cur&&ENC.cur.state==='fight')dot(ENC.cur.pos.x,ENC.cur.pos.z,Math.sin(t*8)>0?'#ffffff':'#ffd0a0',8);
   for(const e of ENEMIES){if(e.dead||e.hide)continue;if(e.under){if(S.hasJessie&&Math.sin(t*10)>0)dot(e.pos.x,e.pos.z,'rgba(190,120,255,.9)',9);continue;}
     dot(e.pos.x,e.pos.z,e.type==='x'?'#b77cff':e.type==='r'?'#ffd23c':(BEAST[e.type]||BEAST.c).dot,e.type==='x'?9:7);}
   for(const st of SETTLERS)dot(st.pos.x,st.pos.z,'#9fe3ff',4);
@@ -2538,7 +2593,7 @@ addEventListener('gamepaddisconnected',()=>log('Controller disconnected. Keyboar
 try{window.claude?.hot?.snapshot?.(()=>({S,pos:[P.pos.x,P.pos.y,P.pos.z]}));}catch(e){}
 const restore=d=>{if(d&&d.S){Object.assign(S,d.S);S.dead=false;if(Array.isArray(d.pos)&&d.pos.length===3)P.pos.set(d.pos[0],d.pos[1],d.pos[2]);}};
 try{if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(e){}
-window.__game={P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
+window.__game={get ENC(){return ENC;},hurtEnemy,P,ENEMIES,S,PILES,CARAVANS,MERCH,get pup(){return pup;},get cut(){return CUT;},showLine:()=>showCutLine(),setYaw:v=>{camYaw=v;},setPitch:v=>{camPitch=v;},terrH,HILLS,TREES,TERR,NPCS,DOG};
 
 // ---------- places ----------
 const PLACES=[...(MAP.settlements||[]).map(st=>({n:st.n,s:'Settlement · traders and a safe place to rest',test:p=>Math.hypot(p.x-st.x,p.z-st.z)<st.r})),{n:'Topanga Beach',s:'Pacific Coast Highway',test:p=>p.z>660},{n:'Topanga Canyon',s:'Santa Monica Mountains',test:p=>p.z>90&&p.z<=660},
@@ -2992,6 +3047,8 @@ function frame(){
     if(e.stun>0||e.rise>.2)e.stun-=dt;
     else if(e.hide){sp=0;if(started&&!S.dead&&!CUT.on&&(d<4.2||e.angry)){e.sprung=true;e.hide=false;e.seen=true;e.angry=true;e.lunge=.5;e.face=Math.atan2(dx,dz);sfx('growl');sfx('rumble');
       burst(e.pos.clone().setY(.8),0x7a3aba,30,5,1,.12,4,-8);log('That bush has teeth! A Deathflower lunges out!');}}
+    else if(e.foe&&!e.foe.dead&&!(e.angry&&d<14)){const F=e.foe,fx=F.pos.x-e.pos.x,fz=F.pos.z-e.pos.z,fd=Math.hypot(fx,fz)||1;e.face=Math.atan2(fx,fz);e.bask=false;
+      if(fd>1.1+e.r){mvx=fx/fd;mvz=fz/fd;sp=e.speed*.85;}e.cd-=dt;if(fd<1.8+e.r&&e.cd<=0){e.cd=1.4;e.lunge=.3;encHurt(F,BT.bite*.55);}}
     else if(BT.timid&&e.angry){mvx=-dx/d;mvz=-dz/d;sp=e.speed*2.2;e.face=Math.atan2(-dx,-dz);if(d>35)e.angry=false;}       // gentle things run away when hurt
     else if(e.type==='d'&&!isNight()&&!e.angry){sp=0;e.seen=false;e.bask=true;}   // basking in the sun all day
     else if(!BT.passive&&!S.dead&&started&&((e.pack&&d<90)||d<e.aggro*(P.crouch&&!e.seen?.5:1)&&(d<(P.crouch?4:7)||canSee(e,d,dt)))){
@@ -3030,7 +3087,7 @@ function frame(){
       if(gl<.4){st.wait=3+Math.random()*6;const a=Math.random()*6.28,r=Math.random()*(st.home.r-7);st.goal.set(st.home.x+Math.cos(a)*r,0,st.home.z+Math.sin(a)*r);}
       else{st.pos.x+=gx/gl*1.3*dt;st.pos.z+=gz/gl*1.3*dt;st.g.rotation.y=Math.atan2(gx,gz);st.ph+=dt*8;pushOut(st.pos,.4,0,1.6);}}
     st.g.position.set(st.pos.x,st.wait>0?0:Math.abs(Math.sin(st.ph))*.05,st.pos.z);st.b.position.set(st.pos.x,.04,st.pos.z);}
-  updateVents(dt);merchCalls(dt);
+  updateVents(dt);merchCalls(dt);updateEncounters(dt);
   for(const fp of FIRES)if(fp.distanceTo(P.pos)<80&&Math.random()<dt*10)burst(fp.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);if(fireLight){fireLight.intensity=2.4+Math.sin(t*13)*.5+Math.sin(t*7.3)*.4;if(Math.random()<dt*12&&FIRE.distanceTo(P.pos)<80)burst(FIRE.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);}
   if(started)drawRadar(t);
   if(!isNight())for(let i=ENEMIES.length-1;i>=0;i--){const e=ENEMIES[i];if(e.temp&&e.under&&e.pos.distanceTo(P.pos)>40){scene.remove(e.mdl.g,e.blob);ENEMIES.splice(i,1);}}
