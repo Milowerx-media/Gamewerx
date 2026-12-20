@@ -55,7 +55,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v3.8</div>
+<div id="verTag" class="ver">v4.0</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -87,7 +87,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v3.8</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.0</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -253,6 +253,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer:coarse)').matches;
@@ -555,6 +556,13 @@ function buildSounds(){const sr=AC.sampleRate,D=dsp(sr),{N,noise,brown,biq,sweep
     const g=[];for(let k=0;k<10;k++)g.push([env(sine(N(.06),300+Math.random()*500,500+Math.random()*700,.02),.002,.02),.3,Math.random()*.75]);return mix(n,[a,1],...g);});
   return B;}
 const SFXV={shot:.9,swing:.45,hit:.8,splash:.7,spray:.35,hiss:.6,pick:.5,coin:.5,click:.4,beep:.25,jump:.4,step:.28,hurt:.6,growl:.7,shriek:.55,bark:.7,rumble:.8,fill:.5};
+// each creature's roar (the user's recordings), [file, playback rate]
+const ROARS={x:['xathrax',1],b:['grognid',1],f:['forwarder',1],a:['ant',1.05],z:['fozklep',1.15],s:['spider',1],q:['bedrosian',1],d:['dayfronger',1],t:['tree',1],w:['bedrosian',.78],c:['fozklep',1.45]};
+const ROARBUF={};
+function roar(type,pos){const r=ROARS[type];if(!r||!AC)return;sfx('click',0);const d=pos?Math.hypot(pos.x-P.pos.x,pos.z-P.pos.z):0,vol=Math.max(.15,1-d/70);
+  const go=b=>{try{const src=AC.createBufferSource();src.buffer=b;src.playbackRate.value=r[1]*(.96+Math.random()*.08);const g=AC.createGain();g.gain.value=1.15*vol;
+    g.gain.setValueAtTime(1.15*vol,AC.currentTime+2.4);g.gain.linearRampToValueAtTime(0,AC.currentTime+3.2);src.connect(g);g.connect(SND.out);g.connect(SND.rev);src.start(0,0,3.3);}catch(_){}};
+  if(ROARBUF[r[0]])go(ROARBUF[r[0]]);else fetch('sfx/roar_'+r[0]+'.mp3').then(x=>x.arrayBuffer()).then(a=>AC.decodeAudioData(a)).then(b=>{ROARBUF[r[0]]=b;go(b);}).catch(()=>{});}
 // single barks inside sfx/bark.mp3 (start, end in seconds)
 const BARKS=[[2.67,2.94],[5.76,6.03],[7.45,7.74],[7.97,8.57],[6.5,7.12],[0,.93]];
 function sfx(kind,vol=1){
@@ -596,6 +604,7 @@ const ITEMS={
   hsmeat:{n:'Hutasius meat',w:.8,v:2,food:12},hscooked:{n:'Cooked Hutasius meat',w:.6,v:5,food:28,heal:5},
   shell:{n:'Bedrosian shell plate',w:1.5,v:7},blossom:{n:'Deathflower blossom',w:.1,v:9},fhorn:{n:'Forwarder horn',w:2,v:12},
   feather:{n:'Fozklep feather',w:.1,v:4},skull:{n:'Hutasius skull bone',w:.6,v:6},heartwood:{n:'Heartwood',w:2,v:10},
+  spmeat:{n:'Spider beast meat',w:1,v:3,food:16},spcooked:{n:'Cooked spider beast meat',w:.8,v:6,food:34,heal:6},fang:{n:'Spider beast fang',w:.3,v:8},
   tube:{n:'Transmitter tube',w:1,quest:1},coil:{n:'Copper coil',w:2,quest:1},amp:{n:'Signal amplifier',w:2,quest:1}
 };
 // recipes (game recipes, not real medical advice). known:true = Paco starts knowing it
@@ -674,8 +683,8 @@ function takeItem(k,n=1){if(!(S.inv[k]>=n))return false;S.inv[k]-=n;if(!S.inv[k]
 function log(t){const d=document.createElement('div');d.textContent=t;$('log').appendChild(d);setTimeout(()=>d.remove(),6000);while($('log').children.length>4)$('log').firstChild.remove();}
 function hud(){
   $('hpb').style.width=Math.max(0,S.hp)+'%';$('infb').style.width=Math.min(100,S.inf)+'%';$('foodb').style.width=Math.max(0,S.food)+'%';
-  const soak=S.weapon==='soaker';$('wname').textContent=soak?(S.tankType==='sea'?'Soaker (sea)':'Soaker (fresh)'):S.weapon==='pistol'?'Pistol':S.weapon==='fists'?'Fists':'Sword';
-  $('ammo').textContent=soak?Math.round(S.tank)+'%':S.weapon==='pistol'?(S.inv.ammo||0):'';$('ammo').style.color=soak&&S.tankType==='sea'?'var(--sea)':'';
+  const soak=S.weapon==='soaker';$('wname').textContent=soak?(S.tankType==='sea'?'Soaker (sea)':'Soaker (fresh)'):S.weapon==='bone'?'Bone gun':S.weapon==='pistol'?'Pistol':S.weapon==='fists'?'Fists':'Sword';
+  $('ammo').textContent=soak?Math.round(S.tank)+'%':S.weapon==='pistol'?(S.inv.ammo||0):S.weapon==='bone'?(S.boneC||0)+'/6':'';$('ammo').style.color=soak&&S.tankType==='sea'?'var(--sea)':'';
   {const k=curThrow();$('bname').textContent=k?THROWN[k]:'Bombs';$('flasks').textContent=k?S.inv[k]:0;}$('scrip').textContent=S.scrip;
   const got=QUEST.filter(k=>S.inv[k]).length;
   if(!S.metMaurice){$('objt').textContent='Head up Topanga Canyon';$('objs').textContent='Follow the road up into the hills';}
@@ -1215,6 +1224,9 @@ class Paco3D{
     const sk=G();add(sk,new THREE.BoxGeometry(.12,.12,.5),M(0xff8a1a),0,0,.12);add(sk,new THREE.CylinderGeometry(.09,.09,.2,10).rotateZ(Math.PI/2),M(0x3aa8e8),0,.12,.05);add(sk,new THREE.CylinderGeometry(.03,.03,.12,6).rotateX(Math.PI/2),M(0xffd23c),0,0,.42,false);
       sk.position.set(0,-.09,.06);sk.scale.setScalar(WS);RH.add(sk);this.weap.soaker=sk;
     const pi=G();add(pi,new THREE.BoxGeometry(.06,.08,.26),M(0x3a3c40),0,0,.1);add(pi,new THREE.BoxGeometry(.05,.14,.06),M(0x6a4a30),0,-.08,0,false);pi.position.set(0,-.09,.04);pi.scale.setScalar(WS);RH.add(pi);this.weap.pistol=pi;
+    const bg=G();{const bn=M(0xe8dcc0),bd=M(0x9a8a6a),cr=new THREE.MeshBasicMaterial({color:0xb06aff});add(bg,new THREE.CylinderGeometry(.035,.05,.34,8).rotateX(Math.PI/2),bn,0,0,.14);for(let i=0;i<4;i++)add(bg,new THREE.TorusGeometry(.045,.01,5,10),bd,0,0,.02+i*.07,false);
+      add(bg,new THREE.OctahedronGeometry(.05),cr,0,.05,.1,false);add(bg,new THREE.SphereGeometry(.03,8,6),cr,0,0,.32,false);add(bg,new THREE.BoxGeometry(.05,.13,.06),bd,0,-.08,0,false);}
+    bg.position.set(0,-.09,.04);bg.scale.setScalar(WS);RH.add(bg);this.weap.bone=bg;
   }
   async tryCustom(){ // a modeled Paco: paco.glb in the same folder as this page
     try{const r=await fetch('paco.glb',{method:'HEAD'});if(!r.ok)return;
@@ -1250,12 +1262,12 @@ class Paco3D{
     else if(o.climb){name='climb';rate=sp>.05?1.3:0;}
     else if(o.attack>0){const k=P.akind||'bar';name=k==='bar'?'melee':k;loop=false;const len=P.alen||ATK;const c0=C[name];t=k==='bar'?(1-o.attack/len)*c0.dur:(.15+.7*(1-o.attack/len))*c0.dur;}
     else if(o.throwT>0){name='throw';loop=false;t=(1-o.throwT/.45)*C.throw.dur*.6+C.throw.dur*.2;}
-    else if(o.shotT>0&&S.weapon==='pistol'){name='shoot';loop=false;t=(1-o.shotT/.22)*.45+.25;}
+    else if(o.shotT>0&&(S.weapon==='pistol'||S.weapon==='bone')){name='shoot';loop=false;t=(1-o.shotT/.22)*.45+.25;}
     else if(talkQ)name='talk';
     else if(o.crouch){name=sp>.05?'crouchWalk':'crouchIdle';}
     else if(sp>3.5){name='run';}
-    else if(sp>.05){name=S.weapon==='pistol'?'pistolWalk':'walk';}
-    else name=S.weapon==='pistol'?'pistolIdle':'idle';
+    else if(sp>.05){name=(S.weapon==='pistol'||S.weapon==='bone')?'pistolWalk':'walk';}
+    else name=(S.weapon==='pistol'||S.weapon==='bone')?'pistolIdle':'idle';
     if(MOCAP.NAT[name]&&sp>.05){const nat=MOCAP.NAT[name];this.stride=Math.max(1,Math.min(1.55,sp/(nat*1.5)));rate=sp/(nat*this.stride);}else this.stride=1;
     const LOCO={walk:1,run:1,pistolWalk:1,crouchWalk:1};
     if(name!==this.mname){const keep=LOCO[name]&&LOCO[this.mname]&&this.mname?this.mt/C[this.mname].dur:0;this.mname=name;this.mt=name&&keep?keep*C[name].dur:0;}
@@ -1326,7 +1338,7 @@ class Paco3D{
     this.mocap(dt,{speed,attack,throwT,shotT,climb,air,crouch});
     {const hv=_mqv.set(0,.30,0).applyQuaternion(this.body.quaternion);this.head.position.set(this.body.position.x+hv.x,this.body.position.y+hv.y,this.body.position.z+hv.z);}   // head stays on the neck
     for(const w in this.weap)this.weap[w].visible=(w===S.weapon);
-    if(this.weap.pistol)this.weap.pistol.rotation.x=PISTOLC[this.mname]&&this.mw>.5?-1.45:0;   // barrel forward while aiming
+    for(const k of['pistol','bone'])if(this.weap[k])this.weap[k].rotation.x=PISTOLC[this.mname]&&this.mw>.5?-1.45:0;   // barrel forward while aiming
     if(this.flashT>0)this.flashT-=dt;const hot=this.flashT>0;for(const m of this.mats)m.emissive.setHex(hot?0x991a10:0x000000);
   }
 }
@@ -1356,7 +1368,8 @@ function makeCoyote(){const K=monKit(),g=new THREE.Group();
   const head=new THREE.Group();head.position.set(0,1.34,.95);head.scale.setScalar(1.25);g.add(head);
   K.P(head,K.SPH,fur,0,0,0,0,0,0,.15,.14,.17,false);K.P(head,K.SPH,belly,0,-.07,.05,0,0,0,.13,.08,.13,false);                                  // skull and pale cheeks
   K.P(head,K.taper([V3(0,-.01,.1),V3(0,-.04,.26),V3(0,-.06,.36)],.09,.045,10,10),fur,0,0,0,0,0,0,1,1,1,false);                                     // long muzzle
-  K.P(head,K.taper([V3(0,-.1,.08),V3(0,-.11,.22),V3(0,-.1,.31)],.06,.03,8,8),belly,0,0,0,0,0,0,1,1,1,false);                                    // jaw
+  const jaw=new THREE.Group();jaw.position.set(0,-.1,.08);head.add(jaw);K.P(jaw,K.taper([V3(0,0,0),V3(0,-.01,.14),V3(0,0,.23)],.06,.03,8,8),belly,0,0,0,0,0,0,1,1,1,false);
+  for(const sx of[-1,1])K.P(jaw,K.HORN,toon(0xf2ecd8),sx*.03,.02,.17,0,0,0,.008,.035,.008,false);K.P(head,K.SPH,toon(0x5a1a1a),0,-.08,.16,0,0,0,.05,.025,.12,false);                                    // jaw
   K.P(head,K.SPH,nose,0,-.05,.38,0,0,0,.03,.025,.025,false);
   for(const s of[-1,1]){K.P(head,K.FIN,fur,s*.08,.1,-.03,-.15,0,s*-.3,.06,.2,.025,false);K.P(head,K.FIN,toon(0x5a4030),s*.08,.1,-.02,-.15,0,s*-.3,.04,.15,.02,false);
     K.P(head,K.SPH,eyeMat(0xff3b1a),s*.075,.04,.13,0,0,0,.024,.02,.015,false);K.P(head,K.SPH,blk,s*.075,.07,.13,0,0,s*.3,.04,.008,.01,false);}
@@ -1365,13 +1378,15 @@ function makeCoyote(){const K=monKit(),g=new THREE.Group();
   K.P(tail,K.taper([V3(0,0,0),V3(0,-.2,-.2),V3(0,-.45,-.32),V3(0,-.62,-.32)],.07,.1,12,8),fur,0,0,0,0,0,0,1,1,1,false);K.P(tail,K.SPH,blk,0,-.62,-.32,0,0,0,.07,.07,.07,false);
   const legs=[];
   for(const [x,z,bk] of[[-.14,.42,0],[.14,.42,0],[-.14,-.55,1],[.14,-.55,1]]){const L=new THREE.Group();L.position.set(x,.95,z);g.add(L);
+    const kz=bk?.1:-.08,Kn=new THREE.Group();Kn.position.set(0,-.3,kz);L.add(Kn);
     if(!bk){K.P(L,K.taper([V3(0,.05,.04),V3(0,-.3,-.08)],.09,.06,6,8),fur,0,0,0,0,0,0,1,1,1,false);                                            // shoulder and upper arm
-      K.P(L,K.taper([V3(0,-.3,-.08),V3(0,-.75,-.03),V3(0,-.88,.03)],.05,.03,8,8),leg,0,0,0,0,0,0,1,1,1,false);}                                // forearm and pastern
-    else{K.P(L,K.SPH,fur,0,-.12,.03,0,0,0,.11,.2,.13,false);                                                                                   // muscled thigh
-      K.P(L,K.taper([V3(0,-.3,.1),V3(0,-.6,-.1),V3(0,-.88,-.04)],.06,.032,8,8),leg,0,0,0,0,0,0,1,1,1,false);}                                  // shin, hock, long foot
-    K.P(L,K.SPH,leg,0,-.92,.06,0,0,0,.05,.03,.07,false);for(let c=-1;c<=1;c++)K.P(L,K.SPH,blk,c*.025,-.93,.12,0,0,0,.012,.01,.016,false);
+      K.P(Kn,K.taper([V3(0,0,0),V3(0,-.45,.05),V3(0,-.58,.11)],.05,.03,8,8),leg,0,0,0,0,0,0,1,1,1,false);}                                       // forearm and pastern
+    else{K.P(L,K.SPH,fur,0,-.12,.03,0,0,0,.11,.2,.13,false);K.P(L,K.taper([V3(0,-.1,0),V3(0,-.3,.1)],.09,.06,6,8),fur,0,0,0,0,0,0,1,1,1,false);  // muscled thigh
+      K.P(Kn,K.taper([V3(0,0,0),V3(0,-.3,-.2),V3(0,-.58,-.14)],.06,.032,8,8),leg,0,0,0,0,0,0,1,1,1,false);}                                       // shin, hock, long foot
+    K.P(Kn,K.SPH,leg,0,-.62,.06-kz,0,0,0,.05,.03,.07,false);for(let c=-1;c<=1;c++)K.P(Kn,K.SPH,blk,c*.025,-.63,.12-kz,0,0,0,.012,.01,.016,false);
+    L.userData.K=Kn;L.userData.back=!!bk;
     legs.push(L);}
-  K.done();g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head,tail};
+  K.done();g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.scale.setScalar(.68);return {g,legs,head,tail,jaw};
 }
 function makeXathrax(){
   // Built from the Xathrax design sheet: a hulking, hunched lizard beast covered in overlapping bronze armour plates,
@@ -1442,13 +1457,14 @@ function makeXathrax(){
   const head=new THREE.Group();head.position.set(0,1.32,.55);head.scale.setScalar(1.35);torso.add(head);
   P(head,SPH,hide,0,.17,-.05,-.15,0,0,.26,.18,.38);                                  // skull and snout
   P(head,SPH,hide,0,.12,.28,-.1,0,0,.16,.1,.2);                                      // snout tip
-  P(head,SPH,hide,0,-.16,.0,.75,0,0,.22,.08,.32);                                    // lower jaw, dropped open
+  const jaw=new THREE.Group();jaw.position.set(0,-.05,-.15);head.add(jaw);
+  P(jaw,SPH,hide,0,-.11,.15,.75,0,0,.22,.08,.32);                                    // lower jaw, dropped open
   P(head,SPH,mouthIn,0,.02,.05,.2,0,0,.19,.14,.28,false);                            // inside of the mouth
-  P(head,SPH,gum,0,-.1,.05,.75,0,0,.17,.03,.24,false);
+  P(jaw,SPH,gum,0,-.05,.2,.75,0,0,.17,.03,.24,false);
   for(let i=0;i<7;i++){const a=(i/6-.5)*2.2,x=Math.sin(a)*.17,z=.05+Math.cos(a)*.27;
     P(head,HORN,claw,x,.07,z,Math.PI,0,0,.024,.1-Math.abs(i-3)*.01,.024,false);         // upper fangs
-    P(head,HORN,claw,x*.92,-.12,z-.1+.04*(1-Math.abs(a)),.75,0,0,.02,.08,.02,false);}   // lower fangs
-  for(const s of[-1,1])P(head,SPH,eye,s*.17,.25,.12,0,0,0,.03,.02,.03,false);
+    P(jaw,HORN,claw,x*.92,-.07,z+.05+.04*(1-Math.abs(a)),.75,0,0,.02,.08,.02,false);}   // lower fangs
+  const eyes=[];for(const s of[-1,1]){const em=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),eye);em.position.set(s*.17,.25,.12);em.scale.set(.03,.02,.03);head.add(em);eyes.push(em);}   // separate so they can blink
   // spiky crest around the back of the head
   for(let i=0;i<9;i++){const a=(i/8-.5)*2.6;plateAt(head,Math.sin(a)*.24,.25+Math.cos(a)*.08,-.25,-1.2-Math.cos(a)*.3,0,-a*.9,.13,.32,i%2?plate:plateL);}
   for(let i=0;i<4;i++)plateAt(head,0,.33,.22-i*.13,-1.0,0,0,.08,.16-i*.01);          // ridge down the snout
@@ -1456,7 +1472,7 @@ function makeXathrax(){
   const tng=new THREE.Group();head.add(tng);
   {const {geo}=taper([new THREE.Vector3(0,-.02,.1),new THREE.Vector3(0,-.08,.35),new THREE.Vector3(.05,-.3,.45),new THREE.Vector3(.02,-.5,.42)],.07,14);P(tng,geo,tongueM,0,0,0);}
   for(const {par,m,list} of B.values()){const geo=mergeGeometries(list,false);const mesh=new THREE.Mesh(geo,m);mesh.castShadow=m!==OUTX;par.add(mesh);}
-  return {g,legs,arms,torso,head,tongue:tng};
+  return {g,legs,arms,torso,head,tongue:tng,eyes,jaw};
 }
 
 // a hand with a palm, four two-jointed fingers and a thumb, hanging from the wrist (origin), fingers relaxed and curled a little
@@ -1521,7 +1537,7 @@ function updatePeople(dt){const C=MOCAP.clips;if(!C)return;
     const oy=name==='idle'?0:(c.rootP[i*3+1]*(1-a)+c.rootP[j*3+1]*a)*r.hipH,hp=_mqv.set(0,r.hipH,0).applyQuaternion(r.root.quaternion);
     r.root.position.set(-hp.x,oy+r.hipH-hp.y,-hp.z);
     if(r.seat){r.seat.position.set(r.root.position.x,Math.max(.2,r.root.position.y+r.hipH-.24),r.root.position.z-.05);}
-    {const hv=_mqv.set(0,.65,0).applyQuaternion(r.body.quaternion);r.head.position.set(r.body.position.x+hv.x,r.body.position.y+hv.y,r.body.position.z+hv.z);}}}
+    {const hv=_mqv.set(0,r.neckL??.65,0).applyQuaternion(r.body.quaternion);r.head.position.set(r.body.position.x+hv.x,r.body.position.y+hv.y,r.body.position.z+hv.z);}}}
 function makeMule(){
   const g=new THREE.Group(),c=toon(0x7a6656),pack=toon(0x9a7a4a),rope=toon(0x5a4630);
   const body=new THREE.Mesh(new THREE.SphereGeometry(.5,10,8),c);body.scale.set(.8,.75,1.5);body.position.y=1.05;g.add(body);
@@ -1553,12 +1569,15 @@ function monKit(){
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 // four legs on hip groups (front left, front right, back left, back right) so the game can swing them
 function monLegs(K,g,mat,clawM,pts,len,thick,splay=.25){const legs=[];
-  for(const [x,y,z] of pts){const L=new THREE.Group();L.position.set(x,y,z);g.add(L);const s=Math.sign(x);
-    K.P(L,K.SPH,mat,s*.04,-len*.2,0,0,0,s*splay,thick*1.4,len*.3,thick*1.4);
-    K.P(L,K.taper([V3(s*.05,-len*.15,0),V3(s*.12,-len*.55,.06),V3(s*.1,-len*.98,.12)],thick,thick*.7,10),mat,0,0,0);
-    K.P(L,K.SPH,mat,s*.1,-len,.2,0,0,0,thick*1.3,thick*.55,thick*2.2);
-    for(const c of[-1,0,1])K.P(L,K.HORN,clawM,s*.1+c*thick*.8,-len-.01,.2+thick*1.9,1.65,0,c*-.25,thick*.32,thick*1.5,thick*.32,false);
-    legs.push(L);}
+  for(const [x,y,z] of pts){const L=new THREE.Group();L.position.set(x,y,z);g.add(L);const s=Math.sign(x)||1;
+    K.P(L,K.SPH,mat,s*.04,-len*.2,0,0,0,s*splay,thick*1.4,len*.3,thick*1.4);                                        // shoulder or haunch
+    K.P(L,K.taper([V3(s*.05,-len*.15,0),V3(s*.1,-len*.36,.03),V3(s*.12,-len*.55,.06)],thick,thick*.85,8),mat,0,0,0);    // upper leg
+    const Kn=new THREE.Group();Kn.position.set(s*.12,-len*.55,.06);L.add(Kn);                                         // knee joint
+    K.P(Kn,K.SPH,mat,0,0,0,0,0,0,thick*.95,thick*.95,thick*.95,false);
+    K.P(Kn,K.taper([V3(0,0,0),V3(-s*.01,-len*.22,.03),V3(-s*.02,-len*.43,.08)],thick*.82,thick*.68,8),mat,0,0,0);        // lower leg
+    K.P(Kn,K.SPH,mat,-s*.02,-len*.45,.14,0,0,0,thick*1.3,thick*.55,thick*2.2);                                       // foot
+    for(const c of[-1,0,1])K.P(Kn,K.HORN,clawM,-s*.02+c*thick*.8,-len*.46,.14+thick*1.9,1.65,0,c*-.25,thick*.32,thick*1.5,thick*.32,false);
+    L.userData.K=Kn;L.userData.back=z<0;legs.push(L);}
   return legs;}
 
 // Dayfronger: green, hammer-headed, six yellow eyes, fanged mouth on a tall neck, long finned lizard body.
@@ -1587,9 +1606,10 @@ function makeDayfronger(){const K=monKit(),g=new THREE.Group();
   for(const [x,y,_,r] of eyes){K.P(head,K.SPH,yel,x,y,.2,0,0,0,r,r*.85,r*.5,true);K.P(head,K.SPH,blk,x,y,.2+r*.48,0,0,0,r*.28,r*.38,r*.1,false);}
   K.P(head,K.SPH,grn,0,-.32,.1,0,0,0,.3,.3,.28);                                                           // jaw under the hammer
   K.P(head,K.SPH,mouthM,0,-.4,.3,.3,0,0,.24,.14,.08,false);
-  for(let i=0;i<5;i++){const x=(i-2)*.09;K.P(head,K.HORN,tooth,x,-.29,.36,Math.PI+.2,0,0,.04,.17-(i%2)*.05,.03,false);K.P(head,K.HORN,tooth,x+.045,-.52,.33,-.2,0,0,.03,.11,.025,false);}
+  const jaw=new THREE.Group();jaw.position.set(0,-.4,.05);head.add(jaw);K.P(jaw,K.SPH,grn,0,-.08,.12,0,0,0,.26,.08,.26);
+  for(let i=0;i<5;i++){const x=(i-2)*.09;K.P(head,K.HORN,tooth,x,-.29,.36,Math.PI+.2,0,0,.04,.17-(i%2)*.05,.03,false);K.P(jaw,K.HORN,tooth,x+.045,-.06,.3,-.2,0,0,.03,.11,.025,false);}
   const legs=monLegs(K,g,grn,claw,[[-.3,.62,.25],[.3,.62,.25],[-.3,.56,-1.0],[.3,.56,-1.0]],.58,.08,.45);
-  K.done();return {g,legs,head,neck};}
+  K.done();return {g,legs,head,neck,jaw};}
 
 // The fanged beast: pale, spotted, with a huge bulbous head and a mouth full of teeth,
 // and a long thin tail ending in a bulb with three hooked blades.
@@ -1606,9 +1626,9 @@ function makeFangBeast(){const K=monKit(),g=new THREE.Group();
   for(const s of[-1,1]){K.P(head,K.SPH,blk,s*.38,.28,.42,0,0,0,.035,.035,.02,false);K.P(head,K.SPH,skinD,s*.38,.33,.42,0,0,0,.06,.02,.03,false);}
   // the mouth: wide open, rows of teeth top and bottom
   K.P(head,K.SPH,gum,0,-.12,.5,.15,0,0,.4,.2,.38,false);K.P(head,K.SPH,dark,0,-.12,.58,.15,0,0,.32,.12,.3,false);
-  K.P(head,K.SPH,skin,0,-.32,.42,.3,0,0,.42,.12,.45);                                                        // lower jaw
+  const jaw=new THREE.Group();jaw.position.set(0,-.2,.1);head.add(jaw);K.P(jaw,K.SPH,skin,0,-.12,.32,.3,0,0,.42,.12,.45);   // lower jaw
   for(let i=0;i<11;i++){const a=(i/10-.5)*2.4,x=Math.sin(a)*.36,z=.5+Math.cos(a)*.38;
-    K.P(head,K.HORN,tooth,x,.0,z,Math.PI,0,0,.035,.15,.03,false);K.P(head,K.HORN,tooth,x*.9,-.26,z-.05,.25,0,0,.03,.11,.03,false);}
+    K.P(head,K.HORN,tooth,x,.0,z,Math.PI,0,0,.035,.15,.03,false);K.P(jaw,K.HORN,tooth,x*.9,-.06,z-.15,.25,0,0,.03,.11,.03,false);}
   // the tail: thin and ringed, rising up and over, ending in a bulb with three hooked blades
   const tail=new THREE.Group();g.add(tail);
   K.P(tail,K.taper([V3(0,.95,-1.05),V3(0,1.4,-1.35),V3(0,2.1,-1.3),V3(0,2.55,-1.0)],.09,.05,18),skinD,0,0,0);
@@ -1617,7 +1637,7 @@ function makeFangBeast(){const K=monKit(),g=new THREE.Group();
   for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const b=new THREE.Group();b.position.set(Math.cos(a)*.12,Math.sin(a)*.12,0);b.rotation.z=a-Math.PI/2;tip.add(b);
     K.P(b,K.taper([V3(0,0,0),V3(0,.22,0),V3(.12,.35,0),V3(.24,.3,0)],.05,.01,10,6),blade,0,0,0);}
   const legs=monLegs(K,g,skin,tooth,[[-.33,.75,.0],[.33,.75,.0],[-.33,.75,-.8],[.33,.75,-.8]],.72,.1,.3);
-  K.done();return {g,legs,head,tip};}
+  K.done();return {g,legs,head,tip,jaw};}
 
 // Giant red ant: hunched, big glossy eyes, antennae, fanged mandibles, two clawed arms and four legs
 function makeAnt(){const K=monKit(),g=new THREE.Group();
@@ -1626,18 +1646,18 @@ function makeAnt(){const K=monKit(),g=new THREE.Group();
   for(let i=0;i<3;i++)K.P(g,K.CYL,redD,0,.75+i*.28,-.85+i*.1,.4,0,0,.49-Math.abs(i-1)*.05,.02,.49-Math.abs(i-1)*.05,false);
   K.P(g,K.SPH,red,0,1.15,.0,-.3,0,0,.3,.36,.3);                                                            // thorax
   K.P(g,K.CYL,redD,0,1.15,-.35,1.2,0,0,.09,.3,.09);                                                         // waist
-  const head=new THREE.Group();head.position.set(0,1.45,.45);g.add(head);
+  const head=new THREE.Group();head.position.set(0,1.45,.45);g.add(head);const jaw=new THREE.Group();jaw.position.set(0,-.22,.34);head.add(jaw);
   K.P(head,K.SPH,red,0,0,0,0,0,0,.32,.3,.3);
   K.P(head,K.SPH,redL,0,-.12,.28,.4,0,0,.16,.15,.14);                                                       // snout
   for(const s of[-1,1]){K.P(head,K.SPH,blk,s*.2,.08,.2,0,s*.5,0,.11,.13,.08,true);K.P(head,K.SPH,shine,s*.23,.13,.27,0,0,0,.025,.025,.01,false);
     K.P(head,K.taper([V3(s*.08,.25,.15),V3(s*.25,.65,.1),V3(s*.5,.9,-.1),V3(s*.62,.95,-.2)],.025,.012,14,6),redD,0,0,0);    // antennae
-    K.P(head,K.taper([V3(s*.1,-.22,.34),V3(s*.14,-.36,.42),V3(s*.06,-.45,.45)],.035,.008,8,6),redD,0,0,0);                    // mandibles
+    K.P(jaw,K.taper([V3(s*.1,0,0),V3(s*.14,-.14,.08),V3(s*.06,-.23,.11)],.035,.008,8,6),redD,0,0,0);                    // mandibles
     for(let i=0;i<2;i++)K.P(head,K.HORN,fang,s*(.03+i*.04),-.26,.38,Math.PI,0,0,.015,.12,.015,false);}
   // clawed arms reaching forward
   for(const s of[-1,1])K.P(g,K.taper([V3(s*.22,1.2,.1),V3(s*.3,1.05,.4),V3(s*.32,.85,.75),V3(s*.3,.65,.95)],.06,.045,12,7),red,0,0,0);
   for(const s of[-1,1])for(let c=-1;c<=1;c++)K.P(g,K.HORN,redD,s*.3+c*.05,.6,.98,2.6,0,c*.3,.03,.22,.03);
   const legs=monLegs(K,g,red,redD,[[-.25,1.0,-.05],[.25,1.0,-.05],[-.3,.95,-.55],[.3,.95,-.55]],.95,.06,.5);
-  K.done();return {g,legs,head};}
+  K.done();return {g,legs,head,jaw};}
 
 // ---------- the oddities: creatures that crawled up out of the Xathrax holes (from the user's drawings) ----------
 // a smooth organic body: a tube along a curve whose radius follows prof(t); sy squashes it tall or flat
@@ -1666,8 +1686,8 @@ function makeBedrosian(){const K=monKit(),g=new THREE.Group();
   for(const s of[-1,1]){K.P(head,K.SPH,wht,s*.14,.2,.3,0,0,0,.08,.06,.04,false);K.P(head,K.SPH,blk,s*.14,.2,.34,0,0,0,.035,.035,.02,false);
     K.P(head,K.SPH,yelD,s*.15,.28,.31,0,0,s*.3,.11,.03,.04,false);}                                                  // heavy lids
   K.P(head,K.CYL,musL,0,.0,.34,0,0,0,.09,.22,.06);                                                                    // muscle-lined nose ridge
-  K.P(head,K.SPH,mouthM,0,-.2,.3,0,0,0,.22,.12,.1,false);K.P(head,K.SPH,mus,0,-.26,.28,0,0,0,.24,.07,.1);
-  for(const s of[-1,1])K.P(head,K.taper([V3(s*.16,-.3,.3),V3(s*.22,-.5,.45),V3(s*.12,-.62,.55)],.05,.015,10,6),yel,0,0,0);   // mouth pincers
+  K.P(head,K.SPH,mouthM,0,-.2,.3,0,0,0,.22,.12,.1,false);const jaw=new THREE.Group();jaw.position.set(0,-.24,.26);head.add(jaw);K.P(jaw,K.SPH,mus,0,-.02,.02,0,0,0,.24,.07,.1);
+  for(const s of[-1,1])K.P(jaw,K.taper([V3(s*.16,-.06,.04),V3(s*.22,-.26,.19),V3(s*.12,-.38,.29)],.05,.015,10,6),yel,0,0,0);   // mouth pincers
   // two arched arms over the top with big pincers
   for(const s of[-1,1]){const a=new THREE.Group();a.position.set(s*.45,1.1,.4);g.add(a);
     K.P(a,K.taper([V3(0,0,0),V3(s*.2,.6,-.3),V3(s*.5,1.25,-.1),V3(s*.85,1.3,.5),V3(s*1.0,.9,.9)],.1,.07,18,8),yel,0,0,0);
@@ -1676,27 +1696,51 @@ function makeBedrosian(){const K=monKit(),g=new THREE.Group();
     K.P(a,K.taper([V3(s*1.0,.9,.9),V3(s*.85,.62,1.05),V3(s*.78,.45,.95)],.06,.02,8,6),yelD,0,0,0);}
   const legs=monLegs(K,g,yel,mus,[[-.5,.75,.35],[.5,.75,.35],[-.5,.75,-.3],[.5,.75,-.3]],.72,.08,.8);
   for(const s of[-1,1])K.P(g,K.taper([V3(s*.5,.8,0),V3(s*.95,.65,.05),V3(s*1.1,.05,.1)],.07,.03,10,6),yel,0,0,0);   // a middle pair of legs
-  K.done();return {g,legs,head,tail};}
+  K.done();return {g,legs,head,tail,jaw};}
 
-// Beuborn: an upright, long-necked lizard person. Yellow skull cap, pink face, round staring eyes, little teeth.
-function makeBeuborn(){const K=monKit(),g=new THREE.Group();
-  const yel=toon(0xe8b42a),pink=toon(0xd86a6a),skin=toon(0xe8a050),blk=new THREE.MeshBasicMaterial({color:0x111111}),wht=toon(0xf6f0dc),tooth=toon(0xf8f4e0);
-  K.P(g,organic(K,[V3(0,.95,-.05),V3(0,1.25,0),V3(0,1.6,.05)],bumpProf(.24,.26,.22),1),skin,0,0,0);                // pot-bellied torso
-  K.P(g,K.SPH,yel,0,1.18,.12,0,0,0,.2,.18,.12,false);                                                                 // yellow belly
-  const neck=new THREE.Group();neck.position.set(0,1.55,.05);neck.rotation.x=.35;g.add(neck);
-  K.P(neck,K.taper([V3(0,0,0),V3(0,.3,.08),V3(0,.55,.12)],.1,.075,10,8),pink,0,0,0);
-  const head=new THREE.Group();head.position.set(0,.6,.14);head.scale.setScalar(1.6);neck.add(head);
-  K.P(head,K.SPH,yel,0,.12,-.02,-.25,0,0,.2,.27,.22);                                                                 // yellow skull cap
-  K.P(head,K.SPH,pink,0,.02,.08,0,0,0,.17,.22,.17);                                                                   // pink face
-  for(const s of[-1,1]){K.P(head,K.SPH,wht,s*.08,.08,.2,0,0,0,.05,.05,.03,false);K.P(head,K.SPH,blk,s*.08,.08,.23,0,0,0,.02,.02,.01,false);}
-  K.P(head,K.HORN,toon(0x3a2020),0,.0,.23,1.9,0,0,.02,.05,.02,false);                                                 // beak-like nostril
-  K.P(head,K.SPH,toon(0x5a1a14),0,-.12,.19,0,0,0,.09,.03,.03,false);
-  for(let i=0;i<6;i++)K.P(head,K.HORN,tooth,-.07+i*.028,-.1,.21,Math.PI,0,0,.008,.03,.008,false);
-  for(const s of[-1,1]){const A=new THREE.Group();A.position.set(s*.22,1.52,.02);g.add(A);
-    K.P(A,K.taper([V3(0,0,0),V3(s*.12,-.3,.05),V3(s*.14,-.62,.12)],.05,.035,10,6),skin,0,0,0);
-    for(let c=0;c<3;c++)K.P(A,K.HORN,yel,s*.14+(c-1)*.02,-.64,.14,Math.PI,0,0,.012,.07,.012,false);}
-  const legs=monLegs(K,g,skin,toon(0xf2e6c8),[[-.13,.95,0],[.13,.95,0]],.9,.07,.15);
-  K.done();return {g,legs,head,neck};}
+// Spider beast: the user's animated model (models/spiderbeast.gltf). One 5.7 s take holds its moves:
+// 0 to 1.5 s skittering, 1.6 to 4.2 s idle, 4.3 to 5.6 s rearing up to strike.
+const SPIDER={src:null,clip:null,pending:[]};
+new GLTFLoader().load('models/spiderbeast.gltf',g=>{SPIDER.src=g.scene;SPIDER.clip=g.animations[0];for(const M of SPIDER.pending)attachSpider(M);SPIDER.pending=[];},undefined,()=>{});
+function attachSpider(M){const m=skClone(SPIDER.src);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});M.holder.add(m);
+  M.mixer=new THREE.AnimationMixer(m);M.act=M.mixer.clipAction(SPIDER.clip);M.act.play();}
+function makeSpiderBeast(){const g=new THREE.Group(),holder=new THREE.Group();holder.rotation.y=Math.PI;holder.scale.setScalar(.042);g.add(holder);
+  const M={g,legs:[],head:new THREE.Group(),holder,spider:true};if(SPIDER.src)attachSpider(M);else SPIDER.pending.push(M);return M;}
+// Beuborn: an upright, long-necked lizard person on a human skeleton, so it walks, idles and runs with the motion capture.
+// Yellow skull cap, pink face, round staring eyes, little teeth, a pot belly. Gentle; they talk about themselves in the third person.
+const BEU_NAMES=['Glorp','Mubba','Seffi','Ondo','Tull','Wenna','Brisk','Ooma','Pell','Hask','Lu','Dorrit','Yibb','Nessa'];let beuN=0;
+function makeBeuborn(){const skinC=0xe8a050;const g=makePerson(skinC,0xd86a6a,null,{poncho:false,skin:skinC,pants:skinC,headS:1});const R=g.userData.rig;
+  for(const c of R.head.children)c.visible=false;
+  for(const l of R.legs)l.B.traverse(o=>{if(o.isMesh)o.material=toon(0xc88a40);});
+  const K=monKit();const yel=toon(0xe8b42a),pink=toon(0xd86a6a),blk=new THREE.MeshBasicMaterial({color:0x111111}),wht=toon(0xf6f0dc),tooth=toon(0xf8f4e0);
+  const hd=new THREE.Group();hd.position.set(0,.12,.04);hd.scale.setScalar(1.25);R.head.add(hd);
+  K.P(hd,K.SPH,yel,0,.12,-.02,-.25,0,0,.2,.27,.22);K.P(hd,K.SPH,pink,0,.02,.08,0,0,0,.17,.22,.17);
+  for(const s of[-1,1]){K.P(hd,K.SPH,wht,s*.08,.08,.2,0,0,0,.05,.05,.03,false);K.P(hd,K.SPH,blk,s*.08,.08,.23,0,0,0,.02,.02,.01,false);}
+  K.P(hd,K.HORN,toon(0x3a2020),0,.0,.23,1.9,0,0,.02,.05,.02,false);K.P(hd,K.SPH,toon(0x5a1a14),0,-.12,.19,0,0,0,.09,.03,.03,false);
+  for(let i=0;i<6;i++)K.P(hd,K.HORN,tooth,-.07+i*.028,-.1,.21,Math.PI,0,0,.008,.03,.008,false);
+  K.P(R.head,K.taper([V3(0,-.42,-.02),V3(0,-.2,.0),V3(0,.05,.03)],.075,.065,8,8),pink,0,0,0);                     // long neck
+  K.P(R.body,K.SPH,yel,0,.25,.1,0,0,0,.17,.2,.11,false);                                                           // yellow pot belly
+  K.done();R.neckL=.98;R.talky=false;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return {g,legs:[],head:new THREE.Group()};}
+const BEU={greet:['@ sees the small red one. @ is not afraid. Is the small red one afraid?','Ah. The small red one again. @ remembers you.','@ was hoping the small red one would come back.'],
+  who:['@ is @. @ came up the long hole when the shakers dug through the warm dark. Up here is so bright. @ squints all day.','@ is @. @ and @\'s mate sit on logs and watch the sun. The sun is very strange to @.'],
+  deep:['Down below there is no sky. There is the Hum. The Hum is warm and it never stops. @ misses the Hum.','The stones down there glow blue when you sing to them. @ sang to stones every night. Up here the stones just sit.',
+    'Rivers run under your Valley, hot and slow. @ swam in them as a hatchling.','There are cities below. Not like yours. Ours are grown, not built. @ grew a room once. It took four winters.',
+    'The gas from the holes is our air. It is sweet to @. To the small red one it is poison. @ is sorry.','Some of us came up to see the sun. Some came up because the shakers broke our tunnels. @ came for both.',
+    'Deep down, the Grognids are gentle. Up here the light makes them angry. @ does not know why.','Beuborns choose one mate and sit with them on a log for many days. That is how @ knows it is love.',
+    'The deepest place is called the Hollow Heart. Nobody comes back from there, except as a song.','The Deathflowers grow their bushes on their backs down there too. Down there the bushes glow. Up here they just lie.'],
+  xath:['@ hates the shakers. That is what we call them. They shake the tunnels and eat the warm ones.','Salt burns the shakers. There is no salt in the deep. Maybe that is why they came up here.','The shakers do not sing. Everything in the deep sings, except them.'],
+  gift:['@ has something for the small red one. @ carried it up from below. It is a bone gun.','The bone gun sings the one note the shakers cannot stand. They fall apart, and they leave good things behind.','Take it. The small red one was kind to @. It fills itself back up if you wait.'],
+  bye:['@ will be here, under the bright.','Go slowly, small red one.','@ waves. This is waving. @ learned it from you.']};
+let beuTid=Math.floor(Math.random()*10);
+function beuTalk(e){const N=e.bname,f=l=>[N,l.replace(/@/g,N)],pick=a=>a[Math.floor(Math.random()*a.length)];e.talkT=25;const back=()=>beuTalk(e);
+  const ch=[{t:'Who are you?',f:()=>say([f(pick(BEU.who))],back)},
+    {t:'What is it like down below?',f:()=>{S.beuTalk=(S.beuTalk||0)+1;e.chats=(e.chats||0)+1;say([f(BEU.deep[beuTid++%BEU.deep.length])],back);}},
+    {t:'What about the Xathrax?',f:()=>{S.beuTalk=(S.beuTalk||0)+1;e.chats=(e.chats||0)+1;say([f(pick(BEU.xath))],back);}}];
+  if(!S.hasBone&&(e.chats||0)>=2&&(e.gift??(e.gift=Math.random()<.55||(S.beuTalk||0)>=5)))
+    ch.push({t:'What is that you are holding?',f:()=>{S.hasBone=true;S.boneC=6;say(BEU.gift.map(f),()=>{log('You got the bone gun. Switch to it like the pistol. It kills Xathrax and refills itself over time.');hud();});}});
+  ch.push({t:'Goodbye',f:()=>{e.talkT=3;say([f(pick(BEU.bye))]);}});
+  openMenu(N+' the Beuborn',BEU.greet[Math.min(2,(e.met=(e.met||0)+1)-1)].replace(/@/g,N),ch);}
 
 // Deathflower: a fat green crocodile that lies under a purple bush with red flowers on it, still as a plant, until something comes close.
 function makeDeathflower(){const K=monKit(),g=new THREE.Group();
@@ -1714,11 +1758,13 @@ function makeDeathflower(){const K=monKit(),g=new THREE.Group();
   K.P(head,organic(K,[V3(0,0,-.1),V3(0,-.02,.4),V3(0,-.05,.95)],bumpProf(.36,.28,.2),.55),grn,0,0,0);
   for(const s of[-1,1]){K.P(head,K.SPH,yel,s*.2,.22,.05,0,0,0,.13,.15,.12);K.P(head,K.SPH,blk,s*.24,.24,.13,0,0,0,.04,.05,.03,false);}
   for(let i=0;i<8;i++)for(const s of[-1,1])K.P(head,K.HORN,tooth,s*(.16-i*.008),-.12,.15+i*.1,Math.PI,0,0,.025,.09-(i%2)*.03,.02,false);
-  K.P(head,K.taper([V3(.1,-.16,.4),V3(.18,-.4,.45),V3(.14,-.6,.4)],.06,.03,8,6),tng,0,0,0);
+  const jaw=new THREE.Group();jaw.position.set(0,-.12,.05);head.add(jaw);K.P(jaw,K.taper([V3(0,-.02,.0),V3(0,-.05,.45),V3(0,-.03,.9)],.22,.09,10,10),grn,0,0,0);
+  for(let i=0;i<6;i++)for(const s of[-1,1])K.P(jaw,K.HORN,tooth,s*(.13-i*.01),.04,.15+i*.12,0,0,0,.02,.07,.02,false);
+  K.P(jaw,K.taper([V3(.1,-.04,.35),V3(.18,-.28,.4),V3(.14,-.48,.35)],.06,.03,8,6),tng,0,0,0);
   for(let i=0;i<4;i++)K.P(head,K.FIN,purD,-.12+i*.08,-.05,1.0,1.4,0,0,.06,.25,.03,false);                         // purple beard tuft
   K.P(head,K.CYL,grnD,0,.32,0,0,0,0,.01,.3,.01,false);for(let p=0;p<5;p++)K.P(head,K.SPH,red,Math.cos(p*1.26)*.05,.48,Math.sin(p*1.26)*.05,0,0,0,.04,.02,.03,false);
   const legs=monLegs(K,g,grn,tooth,[[-.42,.45,.4],[.42,.45,.4],[-.42,.45,-.7],[.42,.45,-.7]],.42,.1,1.0);
-  K.done();return {g,legs,head,bush};}
+  K.done();return {g,legs,head,bush,jaw};}
 
 // Forwarder: a heavy, pale, round-backed beast with thick elephant legs, a short raised tail and one long horn
 // growing straight forward from a sleepy, droopy face.
@@ -1752,11 +1798,12 @@ function makeFozklep(){const K=monKit(),g=new THREE.Group();
   for(const s of[-1,1]){K.P(head,K.SPH,wht,s*.16,.12,.05,0,0,0,.12,.13,.1);K.P(head,K.SPH,blk,s*.2,.15,.13,0,0,0,.04,.045,.03,false);}
   for(let i=0;i<6;i++)K.P(head,K.FIN,yel,(i-2.5)*.05,.26,-.05,-.4,0,(i-2.5)*.3,.04,.22,.02,false);                  // yellow tuft
   K.P(head,K.taper([V3(0,.0,.15),V3(0,-.02,.45),V3(0,-.12,.62)],.16,.04,10,8),red,0,0,0);                             // upper beak
-  K.P(head,K.taper([V3(0,-.16,.12),V3(0,-.24,.38),V3(0,-.22,.5)],.13,.04,10,8),red,0,0,0);                            // lower beak, open
-  K.P(head,K.SPH,pur,0,-.1,.3,0,0,0,.1,.06,.15,false);
+  const jaw=new THREE.Group();jaw.position.set(0,-.14,.1);head.add(jaw);
+  K.P(jaw,K.taper([V3(0,-.02,.02),V3(0,-.1,.28),V3(0,-.08,.4)],.13,.04,10,8),red,0,0,0);                            // lower beak, open
+  K.P(jaw,K.SPH,pur,0,.04,.2,0,0,0,.1,.06,.15,false);
   for(let i=0;i<7;i++)for(const s of[-1,1])K.P(head,K.HORN,tooth,s*.07,-.06,.2+i*.05,Math.PI,0,0,.012,.05,.012,false);
   const legs=monLegs(K,g,grn,red,[[-.3,.6,.3],[.3,.6,.3],[-.3,.6,-.35],[.3,.6,-.35]],.58,.11,.25);
-  K.done();return {g,legs,head,neck};}
+  K.done();return {g,legs,head,neck,jaw};}
 
 // Hutasius skullonicus: thin, olive and slow, with a bare skull for a face, two ridged horns, a tail ending in an eye,
 // and feet like little hands. Plodding, methodical, gentle, handsy.
@@ -1803,12 +1850,13 @@ function makeTreeMonster(){const K=monKit(),g=new THREE.Group();
 // ---------- enemies ----------
 const ENEMIES=[];
 function makeRaider(){const g=makePerson(0x3a3230,0x7a1a14,0x1e1a18,{poncho:false});const R=g.userData.rig;R.talky=false;
-  const mask=new THREE.Mesh(new THREE.CylinderGeometry(.125,.125,.09,12),toon(0x7a1a14));mask.position.y=.07;R.head.add(mask);
+  const mm=toon(0x7a1a14);const mask=new THREE.Mesh(new THREE.SphereGeometry(.122,16,10,0,Math.PI*2,Math.PI*.53,Math.PI*.35),mm);mask.position.y=.1;mask.scale.set(.97,1.1,1.07);R.head.add(mask);   // bandana over the nose, mouth and chin
+  for(const sx of[-1,1]){const tl=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,4),mm);tl.position.set(sx*.03,.04,-.12);tl.rotation.set(-.4,0,sx*.4);R.head.add(tl);}   // knot tails at the back
   const clubG=new THREE.Group();clubG.position.y=-.06;R.arms[1].H.add(clubG);const club=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.75,6),toon(0x4a3a2a));club.position.y=-.3;club.rotation.x=0;clubG.add(club);clubG.rotation.x=-1.6;
   const sack=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),toon(0x9a8a60));sack.position.set(-.05,.4,-.25);R.body.add(sack);
   return {g,legs:[],club:clubG};}
 // stats for the beasts: hp, speed, body radius, name, how far they notice Paco, bite damage, hit spheres [height, radius], map colour
-const BEAST={c:{hp:30,speed:5.4,r:.5,name:'Mutated coyote',aggro:17,bite:8,pts:[[.85,.6]],dot:'#ff5a3c',make:makeCoyote,drop:[['meat',.5,'coyote meat'],['fat',.45,'fat'],['hide',.3,'a hide']]},
+const BEAST={c:{hp:30,speed:5.4,r:.4,name:'Mutated coyote',aggro:17,bite:8,pts:[[.6,.45]],dot:'#ff5a3c',make:makeCoyote,drop:[['meat',.5,'coyote meat'],['fat',.45,'fat'],['hide',.3,'a hide']]},
   d:{hp:55,speed:4.6,r:.6,name:'Dayfronger',aggro:20,bite:12,pts:[[.7,.55],[1.6,.4],[2.4,.6]],dot:'#5aff3a',make:makeDayfronger,drop:[['dfmeat',.6,'Dayfronger meat'],['hide',.4,'a hide']]},
   b:{hp:70,speed:3.6,r:.65,name:'Grognid',aggro:16,bite:15,pts:[[.85,.6],[1.35,.6]],dot:'#ffb0a0',make:makeFangBeast,drop:[['fbmeat',.7,'Grognid meat'],['fat',.5,'fat']]},
   a:{hp:40,speed:6.2,r:.55,name:'Giant red ant',aggro:22,bite:9,pts:[[1.0,.6],[1.5,.35]],dot:'#ff2a1a',make:makeAnt,drop:[['antmeat',.6,'red ant meat']]},
@@ -1818,24 +1866,25 @@ const BEAST={c:{hp:30,speed:5.4,r:.5,name:'Mutated coyote',aggro:17,bite:8,pts:[
   f:{hp:110,speed:3.0,r:1.0,name:'Forwarder',aggro:14,bite:18,pts:[[1.6,.9],[1.2,.6]],dot:'#f0d89a',make:makeForwarder,cry:'growl',seenLog:'A Forwarder lowers its horn at you.',drop:[['fwmeat',.8,'Forwarder meat'],['fhorn',.5,'its horn']]},
   z:{hp:30,speed:6.0,r:.5,name:'Fozklep',aggro:20,bite:7,pts:[[.9,.5],[1.75,.3]],dot:'#7aff4a',make:makeFozklep,cry:'shriek',seenLog:'A Fozklep screams at you!',drop:[['fzmeat',.6,'Fozklep meat'],['feather',.6,'a feather']]},
   h:{hp:40,speed:1.3,r:.45,name:'Hutasius skullonicus',aggro:0,bite:4,pts:[[1.4,.35],[2.1,.25]],dot:'#c8d890',make:makeHutasius,passive:1,timid:1,handsy:1,drop:[['hsmeat',.5,'Hutasius meat'],['skull',.5,'a skull bone']]},
+  s:{hp:70,speed:5.2,r:.9,name:'Spider beast',aggro:20,bite:13,pts:[[.8,.8]],dot:'#d0d0c8',make:makeSpiderBeast,cry:'shriek',seenLog:'A spider beast comes skittering at you!',drop:[['spmeat',.6,'spider beast meat'],['fang',.5,'a fang']]},
   t:{hp:150,speed:1.8,r:1.0,name:'Tree monster',aggro:14,bite:20,pts:[[1.4,.7],[2.3,.6]],dot:'#ff8a20',make:makeTreeMonster,cry:'growl',seenLog:'That tree is walking. And it has teeth.',drop:[['heartwood',.9,'heartwood']]}};
 // a random spot near a home point, on open ground that isn't too steep, inside a wall or in the sea, so every game starts differently
 function scatter(p,r0=8,r1=35){for(let k=0;k<30;k++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
     if(z>SHORE-6)continue;const h=terrH(x,z);if(Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h)>1.4)continue;
     if(COLS.some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.y1>h+.5))continue;return new THREE.Vector3(x,h,z);}return p.clone();}
-function spawn(type,home,keep){const base=home.clone();home=keep?home.clone():scatter(home);
+function spawn(type,home,keep){const base=home.clone();home=keep?home.clone():scatter(home,8,type==='x'||type==='r'?35:70);
   const BT=BEAST[type];
   const mdl=type==='x'?makeXathrax():type==='r'?makeRaider():BT.make();
   const e={type,mdl,home:home.clone(),pos:home.clone(),hp:type==='x'?100:type==='r'?40:BT.hp,max:type==='x'?100:type==='r'?40:BT.hp,under:type==='x',rise:0,flee:0,face:Math.random()*6.28,cd:0,stun:0,dead:0,wander:new THREE.Vector3(),wt:0,ph:Math.random()*6,hurt:0,
     speed:type==='x'?3.8:type==='r'?5.6:BT.speed,r:type==='x'?.55:type==='r'?.5:BT.r,name:type==='x'?'Xathrax':type==='r'?'Raider':BT.name,aggro:type==='x'?22:type==='r'?24:BT.aggro,seen:false};
-  e.base=base;e.blob=blob(type==='x'?.9:.8);scene.add(mdl.g,e.blob);ENEMIES.push(e);if(e.under){mdl.g.visible=false;e.blob.visible=false;}return e;
+  if(type==='u')e.bname=BEU_NAMES[beuN++%BEU_NAMES.length];e.base=base;e.blob=blob(type==='x'?.9:.8);scene.add(mdl.g,e.blob);ENEMIES.push(e);if(e.under){mdl.g.visible=false;e.blob.visible=false;}return e;
 }
 (MARK.Spawn_Animal||[]).forEach((p,i)=>{spawn('c',p);if(i%2===0)spawn('c',p.clone().add(new THREE.Vector3(3,0,2)));});
 // the new monsters each have their own territory, well away from the coyotes, raiders and Xathrax (x, z)
 const MON_SPOTS={d:[[-25,520],[30,190],[-30,-120]],b:[[25,390],[-35,95],[55,-105]],a:[[-25,300],[25,660],[-20,-170]]};
 for(const t in MON_SPOTS)for(const [x,z] of MON_SPOTS[t])spawn(t,new THREE.Vector3(x,0,z));
 // the oddities that followed the Xathrax up: each lives near the hole it crawled out of
-const ODD_SPOTS={q:[[-30,450],[35,40],[-40,-60]],u:[[20,560],[-25,230],[30,-140]],w:[[-15,610],[25,330],[-20,120],[15,-40]],f:[[40,500],[-45,160],[45,-170]],
+const ODD_SPOTS={s:[[-35,500],[40,300],[-30,60],[35,-120]],q:[[-30,450],[35,40],[-40,-60]],u:[[20,560],[-25,230],[30,-140]],w:[[-15,610],[25,330],[-20,120],[15,-40]],f:[[40,500],[-45,160],[45,-170]],
   z:[[-20,640],[25,420],[-30,280],[20,10],[-25,-100]],h:[[30,600],[-35,350],[25,90]],t:[[-40,540],[45,260],[-45,-20]]};
 const VENT_SEEDS=(MARK.Spawn_Xathrax||[]).map(p=>scatter(p,4,12));
 for(const t in ODD_SPOTS)for(const [x,z] of ODD_SPOTS[t]){const e=spawn(t,new THREE.Vector3(x,0,z));VENT_SEEDS.push(scatter(e.pos,3,10));
@@ -1907,9 +1956,11 @@ QUEST.forEach((q,i)=>{if(!PILES.some(p=>p.quest===q)){const free=PILES.filter(p=
 const _o=new THREE.Vector3(),_d=new THREE.Vector3();
 
 // creatures pick open ground to wander to, and when something blocks them they turn and go around it
-function pickWander(e,rad){for(let k=0;k<8;k++){const a=Math.random()*6.28,r=2+Math.random()*rad,x=e.home.x+Math.cos(a)*r,z=e.home.z+Math.sin(a)*r;
-    if(terrH(x,z)>3)continue;let blocked=false;for(const c of COLS)if(x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.y1>.5){blocked=true;break;}if(blocked)continue;
-    e.wander.set(x,0,z);return;}e.wander.set(e.home.x,0,e.home.z);}
+function pickWander(e,rad){if(Math.random()<.25){e.wander.set(e.pos.x,0,e.pos.z);return;}   // sometimes just stop and look around
+  const R2=Math.max(rad*4,30);for(let k=0;k<10;k++){const a=Math.random()*6.28,r=4+Math.random()*R2,b=Math.random()<.7?e.pos:e.home,x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r;
+    if(z>SHORE-6||x<BND[0]+5||x>BND[2]-5||z<BND[1]+5||z>BND[3]-5)continue;const h=terrH(x,z);if(Math.abs(terrH(x+2,z)-h)+Math.abs(terrH(x,z+2)-h)>1.6)continue;
+    let blocked=false;for(const c of COLS)if(x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.y1>h+.5){blocked=true;break;}if(blocked)continue;
+    e.wander.set(x,0,z);if(Math.random()<.3)e.home.lerp(e.wander,.6);return;}e.wander.set(e.home.x,0,e.home.z);}
 
 // the dead merchant's mule wanders and grazes near where he fell
 const MULE={t:0,goal:null,wait:2};
@@ -1939,11 +1990,12 @@ function enemyRay(o,d){let best=null,bt=Infinity;
 function handPos(){const rx=Math.cos(camYaw),rz=-Math.sin(camYaw);return new THREE.Vector3(P.pos.x+rx*.25,P.pos.y+.85,P.pos.z+rz*.25);}
 let warned=false;
 function shoot(){
-  if(S.weapon!=='pistol'||!S.hasPistol)return;
+  const bone=S.weapon==='bone'&&S.hasBone;if(!bone&&(S.weapon!=='pistol'||!S.hasPistol))return;
   if(P.cd>0||P.climb)return;
-  if(!takeItem('ammo')){sfx('click');log('Out of ammo. Use the knife or find rounds.');P.cd=.5;hud();return;}
+  if(bone){if(!(S.boneC>0)){sfx('click');log('The bone gun is quiet. Give it a moment to fill back up.');P.cd=.6;return;}S.boneC--;}
+  else if(!takeItem('ammo')){sfx('click');log('Out of ammo. Use the knife or find rounds.');P.cd=.5;hud();return;}
   packAlert(P.pos,30);   // gunfire sets off any coyote pack within earshot
-  P.cd=.28;P.shot=.22;sfx('shot');hud();
+  P.cd=bone?.55:.28;P.shot=.22;sfx(bone?'hiss':'shot');hud();
   const [o,d]=aimRay();const skip=o.distanceTo(P.pos)*.85;
   const wt=worldRay(o.clone().addScaledVector(d,skip),d,120)+skip;let [e,et]=enemyRay(o,d);let assist=false;
   if(!e||et>=wt){let best=null,bc=-1;// aim assist: about 4 degrees around the sights
@@ -1952,7 +2004,8 @@ function shoot(){
     if(best){e=best[0];et=best[1]-.4;d.copy(best[2]);assist=true;}}
   const hand=handPos();
   if(e&&(et<wt||assist)&&et>skip*.8){const hit=o.clone().addScaledVector(d,et);tracer(hand,hit);
-    if(e.type==='x'){if(e.tongue)breakTongue(e,'shot');e.stun=.7;e.pos.x+=d.x*.6;e.pos.z+=d.z*.6;burst(hit,0x6a4a7a,6,2,.4,.05);sfx('hit');if(!warned){warned=true;log(S.knowsSea?'Bullets only slow a Xathrax. Use sea water!':'Bullets barely slow it down. Try the soaker!');}}
+    if(bone){burst(hit,0xb06aff,14,3,.6,.08,2);if(e.type==='x'){if(e.tongue)breakTongue(e,'');killX(e,'bone');}else hurtEnemy(e,40,hit);}
+    else if(e.type==='x'){if(e.tongue)breakTongue(e,'shot');e.stun=.7;e.pos.x+=d.x*.6;e.pos.z+=d.z*.6;burst(hit,0x6a4a7a,6,2,.4,.05);sfx('hit');if(!warned){warned=true;log(S.knowsSea?'Bullets only slow a Xathrax. Use sea water!':'Bullets barely slow it down. Try the soaker!');}}
     else hurtEnemy(e,20,hit);$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120);}
   else{const hit=o.clone().addScaledVector(d,Math.min(wt,120));tracer(hand,hit);if(wt<120)burst(hit,0xd8c4a0,5,2,.5,.05,1.5);}
 }
@@ -1978,8 +2031,8 @@ function spray(dt){
   }
   if(Math.floor(S.tank)%5===0)hud();
 }
-const weaponList=()=>['fists','crowbar',...(S.hasSoaker?['soaker']:[]),...(S.hasPistol?['pistol']:[])];
-function setWeapon(w){if(!weaponList().includes(w))return;S.weapon=w;sfx('click');log({fists:'Fists ready: punch, punch, kick.',crowbar:'Motherboard sword ready.',soaker:'Soaker ready.',pistol:'Pistol ready.'}[w]);hud();}
+const weaponList=()=>['fists','crowbar',...(S.hasSoaker?['soaker']:[]),...(S.hasPistol?['pistol']:[]),...(S.hasBone?['bone']:[])];
+function setWeapon(w){if(!weaponList().includes(w))return;S.weapon=w;sfx('click');log({fists:'Fists ready: punch, punch, kick.',crowbar:'Motherboard sword ready.',soaker:'Soaker ready.',pistol:'Pistol ready.',bone:'Bone gun ready. It hums.'}[w]);hud();}
 function swapWeapon(){const L=weaponList();setWeapon(L[(L.indexOf(S.weapon)+1)%L.length]);}
 const THROWN={bomb:'Bombs',sticky:'Sticky',flask:'Sea bombs'},THROW_ORDER=['bomb','sticky','flask'];
 function curThrow(){if(S.inv[S.throwSel])return S.throwSel;return THROW_ORDER.find(k=>S.inv[k])||null;}
@@ -2008,11 +2061,11 @@ function splash(at){
   sfx('splash');burst(at.clone().setY(at.y+.3),0x6fd3ff,28,7,.9,.12,4,-12);
   for(const e of ENEMIES){if(e.dead)continue;if(Math.hypot(e.pos.x-at.x,e.pos.z-at.z)>2.8)continue;if(e.type==='x'){if(!e.under)killX(e);}else hurtEnemy(e,8);}
 }
-function dropPile(pos,items,scrip,glow){const g=new THREE.Group();g.position.set(pos.x,terrH(pos.x,pos.z),pos.z);
+function dropPile(pos,items,scrip,glow,opt={}){const g=new THREE.Group();g.position.set(pos.x,terrH(pos.x,pos.z),pos.z);
   if(glow){const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.18,1),new THREE.MeshBasicMaterial({color:0xff7a20}));core.position.y=.3;g.add(core);const pl=new THREE.PointLight(0xff6a10,2,6,1.6);pl.position.y=.6;g.add(pl);}
-  const m=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),toon(0x9a8a60));m.position.y=.25;m.scale.set(1,.7,1);m.castShadow=true;g.add(m);
+  if(!opt.label){const m=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),toon(0x9a8a60));m.position.y=.25;m.scale.set(1,.7,1);m.castShadow=true;g.add(m);}
   const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.14),new THREE.MeshBasicMaterial({color:0xffd27a}));spark.position.y=1.1;g.add(spark);scene.add(g);
-  PILES.push({g,spark,pos:g.position.clone(),quest:null,bonus:null,ready:true,items,scrip,drop:true});}
+  PILES.push({g,spark,pos:g.position.clone(),quest:null,bonus:null,ready:true,items,scrip,drop:true,label:opt.label||null,body:opt.body||null});}
 function stealFrom(e){
   let what='';
   if(S.scrip>=3){const amt=Math.min(S.scrip,5+Math.floor(Math.random()*11));S.scrip-=amt;e.loot={scrip:amt,items:{}};what=amt+' beach glass';}
@@ -2029,13 +2082,13 @@ function hurtEnemy(e,dmg,at,npc){if(e.type==='c'&&!npc)packAlert(e.pos,40,true);
       if(Math.random()<.5)items.cloth=(items.cloth||0)+1;if(Math.random()<.35)items.alcohol=(items.alcohol||0)+1;
       if(!S.hasPistol&&!S.gotRaiderGun&&Math.random()<.5){items.pistol=1;S.gotRaiderGun=1;}
       if(Math.random()<.2){const un=Object.keys(RECIPES).filter(r=>!S.recipes.includes(r));if(un.length)items['rcp_'+un[Math.floor(Math.random()*un.length)]]=1;}
-      dropPile(e.pos,items,(e.loot?.scrip||0)+Math.floor(Math.random()*5));log(e.thief?'Raider down. Your stuff is in his sack.':'Raider down. Check his sack.');addRep(1);respawnQ.push({type:'r',home:e.base||e.home,t:200});}
+      dropPile(e.pos,items,(e.loot?.scrip||0)+Math.floor(Math.random()*5),false,{label:'the raider',body:e});PILES[PILES.length-1].thief=!!e.thief;if(e.mdl.g.userData.rig)e.mdl.g.userData.rig.anim='die';log(e.thief?'Raider down. Your stuff is on him.':'Raider down. Search him.');addRep(1);respawnQ.push({type:'r',home:e.base||e.home,t:200});}
     return;}
   e.hp-=dmg;e.hurt=.2;sfx('hit');burst(at||e.pos.clone().setY(1),e.type==='d'?0x3a8a20:e.type==='a'?0x6a8a10:0x8b1a10,8,3,.5,.06,2);if(!npc){e.seen=true;e.angry=true;}
   if(e.hp<=0){e.dead=1;const BT=BEAST[e.type]||BEAST.c,items={};for(const [it,p] of BT.drop)if(Math.random()<p)items[it]=(items[it]||0)+1;if(!Object.keys(items).length&&BT.drop.length)items[BT.drop[0][0]]=1;
-    const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0);log(npc?'The traveler brought down the '+who.toLowerCase()+'.':who+' down. Search it to take what you can.');hud();if(!e.temp)respawnQ.push({type:e.type,home:e.base||e.home,t:150});}
+    const who=e.type==='c'?'Coyote':e.name;dropPile(e.pos,items,0,false,{label:'the '+(e.type==='c'?'coyote':e.type==='u'?e.bname:e.name),body:e});if(e.mdl.g.userData.rig)e.mdl.g.userData.rig.anim='die';log(npc?'The traveler brought down the '+who.toLowerCase()+'.':who+' down. Search it to take what you can.');hud();if(!e.temp)respawnQ.push({type:e.type,home:e.base||e.home,t:150});}
 }
-function killX(e){if(e.dead)return;e.dead=1;dropPile(e.pos,{xcore:1},0,true);setTimeout(()=>log('Something glows where it fell. A magma core!'),900);rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
+function killX(e,how){if(e.dead)return;e.dead=1;dropPile(e.pos,{xcore:1},how==='bone'?15+Math.floor(Math.random()*11):0,true,{label:'the Xathrax'});if(how==='bone')setTimeout(()=>log('The bone gun shook it apart. Beach glass glints in what is left.'),1300);setTimeout(()=>log('Something glows where it fell. A magma core!'),900);rumble(.6,.9,350);addRep(3);e.under=false;e.mdl.g.visible=true;sfx('hiss');log('The sea water burns through it. Xathrax destroyed.');S.scrip+=6;hud();
   burst(e.pos.clone().setY(1.2),0xd8f6ff,30,2.5,2.2,.25,2,1.5);if(!e.temp)respawnQ.push({type:'x',home:e.base||e.home,t:300});}
 let warnedKnife=false;
 const ATK=.6,STRIKE=.3;
@@ -2103,6 +2156,7 @@ function use(){
   if(near?.type==='plant'){const p=near.p,inf=PLANTINFO[p.k];const n=inf.get[0]+Math.floor(Math.random()*(inf.get[1]-inf.get[0]+1));
     if(!addItem(p.k,n)){log('Your bag is too heavy.');return;}p.ready=false;p.t=240;setPlant(p,false);sfx('pick');pup.play1('pickup',1.6);log(`Picked ${n} ${inf.n}.`);hud();return;}
   if(near?.type==='npc'){talk(near.who);return;}
+  if(near?.type==='beu'){beuTalk(near.e);return;}
   if(near?.type==='settler'){near.st.wait=6;say([['Settler',rumor()]]);return;}
   if(near?.type==='sea'){const n=S.inv.vial||0;if(!S.hasSoaker&&!n){log('You have nothing to carry sea water in.');return;}if(S.hasSoaker){S.tank=100;S.tankType='sea';}if(n){takeItem('vial',n);S.inv.flask=(S.inv.flask||0)+n;}sfx('fill');burst(P.pos.clone().setY(.3),0x9fe3ff,14,3,.8,.08,2);
     log((S.hasSoaker?'Soaker filled with sea water.':'Filled with sea water.')+(n?` ${n} vial${n>1?'s':''} filled.`:''));hud();return;}
@@ -2111,7 +2165,7 @@ function use(){
     for(const [k,n] of Object.entries(pl.items||{})){if(ITEMS[k].weapon){S.hasPistol=true;got.push('an old pistol');setTimeout(()=>log('Press 3 or Q to switch to the pistol. You need rounds for it.'),1200);continue;}
       if(ITEMS[k].recipe){if(!S.recipes.includes(ITEMS[k].recipe)){S.recipes.push(ITEMS[k].recipe);got.push(ITEMS[k].n);}continue;}
       if(addItem(k,n))got.push((n>1?n+' ':'')+ITEMS[k].n);}
-    log(got.length?'Took back: '+got.join(', ')+'.':'The sack is empty.');if(got.length&&pl.scrip>5)addRep(0);scene.remove(pl.g);PILES.splice(PILES.indexOf(pl),1);sfx('pick');hud();return;}
+    log(got.length?(pl.thief?'Took back: ':'You took ')+got.join(', ')+'.':pl.label?'Nothing useful on '+pl.label+'.':'The bag is empty.');if(pl.body)pl.body.looted=true;if(got.length&&pl.scrip>5)addRep(0);scene.remove(pl.g);PILES.splice(PILES.indexOf(pl),1);sfx('pick');hud();return;}
   if(near?.type==='pile'){pup.play1('pickup',1.6);const pl=near.p;pl.ready=false;pl.spark.visible=false;sfx('pick');const got=[];let full=false;
     if(pl.quest&&!S.inv[pl.quest]){addItem(pl.quest);got.push(ITEMS[pl.quest].n);log('Tower part found: '+ITEMS[pl.quest].n+'!');addRep(1);pl.quest=null;}
     if(pl.bonus){if(addItem(pl.bonus))got.push(ITEMS[pl.bonus].n);pl.bonus=null;}
@@ -2133,7 +2187,7 @@ function openMenu(who,text,choices){talkMenu={choices,i:0};$('talk').style.displ
 function menuFocus(i){if(!talkMenu)return;const b=[...$('talkMenu').children];talkMenu.i=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('focus',k===talkMenu.i));}
 function menuPick(i){if(!talkMenu)return;const c=talkMenu.choices[i];if(!c)return;closeMenu();$('talk').style.display='none';sfx('beep');c.f();}
 $('talkMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(b){e.stopPropagation();menuPick(+b.dataset.c);}});
-const COOKS=[['meat','cooked'],['antmeat','antcooked'],['dfmeat','dfcooked'],['fbmeat','fbcooked'],['bdmeat','bdcooked'],['bbmeat','bbcooked'],['dwmeat','dwcooked'],['fwmeat','fwcooked'],['fzmeat','fzcooked'],['hsmeat','hscooked']];
+const COOKS=[['meat','cooked'],['antmeat','antcooked'],['dfmeat','dfcooked'],['fbmeat','fbcooked'],['bdmeat','bdcooked'],['bbmeat','bbcooked'],['dwmeat','dwcooked'],['fwmeat','fwcooked'],['fzmeat','fzcooked'],['hsmeat','hscooked'],['spmeat','spcooked']];
 function fireMenu(){let raw=0;const ch=[];
   for(const [r,c] of COOKS){const n=S.inv[r]||0;if(!n)continue;raw+=n;ch.push({t:`Cook ${ITEMS[r].n.toLowerCase()} (${n})`,f:()=>{takeItem(r,n);S.inv[c]=(S.inv[c]||0)+n;sfx('fill');log(`Cooked ${n} ${ITEMS[r].n.toLowerCase()}.`);hud();}});}
   ch.push({t:isNight()||S.dayT>.66?'Rest by the fire until morning':'Rest here a while (2 hours)',f:()=>restFire()});
@@ -2195,7 +2249,7 @@ function updateEncounters(dt){
       if(fd>2.2&&fd<9){t.pos.x+=Math.sin(t.face)*1.2*dt;t.pos.z+=Math.cos(t.face)*1.2*dt;}
       t.swing-=dt;if(t.swing<=0&&fd<2.6){t.swing=1.2+Math.random()*.5;t.R.anim='melee';t.animT=.7;setTimeout(()=>{if(!foe.dead&&!t.dead)hurtEnemy(foe,4+Math.random()*3,null,true);},300);}}
     if(t.hp<=0){t.dead=true;t.state='dead';t.R.anim='die';t.animT=0;sfx('hurt');
-      dropPile(t.pos,Math.random()<.6?{beans:1,cloth:1}:{ammo:3},2+Math.floor(Math.random()*5));
+      dropPile(t.pos,Math.random()<.6?{beans:1,cloth:1}:{ammo:3},2+Math.floor(Math.random()*5),false,{label:'the traveler\'s pack'});
       log(dP<60?'The traveler didn\'t make it. Their pack is on the ground.':'Somewhere nearby, the shouting stops.');for(const e of alive)e.foe=null;}
     else if(!alive.length){t.state='saved';t.wait=0;}}
   else if(t.state==='saved'){t.face=Math.atan2(P.pos.x-t.pos.x,P.pos.z-t.pos.z);t.wait+=dt;
@@ -2979,7 +3033,7 @@ function frame(){
   }
   if(P.hitAt>0){P.hitAt-=dt;if(P.hitAt<=0)knifeHit();}P.atk=Math.max(0,P.atk-dt);P.cd2=Math.max(0,(P.cd2||0)-dt);P.thr=Math.max(0,P.thr-dt);P.inv=Math.max(0,P.inv-dt);P.cd=Math.max(0,P.cd-dt);P.shot=Math.max(0,P.shot-dt);
   // camera
-  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+.22-(P.crouch?.3:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
+  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+.42-(P.crouch?.35:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
   else{
   const sk=SET.side==='left'?1.05:SET.side==='right'?-1.05:0;P.camY=(P.camY??1.6)+(((P.crouch?1.25:1.6))-(P.camY??1.6))*Math.min(1,dt*8);const tgt=tmp.set(P.pos.x+rtx*sk,P.pos.y+P.camY,P.pos.z+rtz*sk);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
@@ -3005,6 +3059,9 @@ function frame(){
   // enemies
   targetE=null;let tdist=1e9;
   for(let i=ENEMIES.length-1;i>=0;i--){const e=ENEMIES[i],M=e.mdl;
+    if(e.dead&&e.type!=='x'){e.dead+=dt;const gy=terrH(e.pos.x,e.pos.z);e.blob.visible=false;   // bodies stay where they fall until searched
+      if(!M.g.userData.rig){M.g.rotation.z=Math.min(1.45,e.dead*5);M.g.position.y=gy+.06;}else M.g.position.y=gy;
+      if(e.looted&&e.dead>1||e.dead>300&&Math.hypot(P.pos.x-e.pos.x,P.pos.z-e.pos.z)>60){scene.remove(M.g,e.blob);ENEMIES.splice(i,1);}continue;}
     if(e.dead){e.dead+=dt;M.g.position.y=e.type==='x'?-e.dead*.9:0;M.g.rotation.z=e.type==='x'?0:Math.min(1.5,e.dead*5);M.g.scale.setScalar(e.type==='x'?Math.max(.01,1-e.dead*.35):1);
       if(e.type==='x'&&Math.random()<dt*20)burst(e.pos.clone().setY(1+Math.random()),0xe0f4ff,1,1,1.6,.2,1.5,1.2);
       if(e.dead>(e.type==='x'?2.8:6)){scene.remove(M.g,e.blob);ENEMIES.splice(i,1);}continue;}
@@ -3013,7 +3070,7 @@ function frame(){
       if(started&&!S.dead&&!CUT.on&&d<(isNight()?34:24)&&e.flee<=0&&!inSettle(P.pos)&&!nearFire(P.pos)){const sp2=d>12?5.5:3.2;e.pos.x+=dx/d*sp2*dt;e.pos.z+=dz/d*sp2*dt;
         if(Math.random()<dt*3)burst(e.pos.clone().setY(.05),0x8a6a48,1,.6,.6,.12,.4,-3);
         if(d<7&&!high){e.under=false;e.rise=1;e.upT=0;e.tcd=1.2;M.g.visible=true;e.blob.visible=true;e.seen=true;e.face=Math.atan2(dx,dz);e.cd=.8;
-          burst(e.pos.clone().setY(.2),0x7a5a3a,26,6,1,.18,5,-10);sfx('shriek');sfx('rumble');log('A Xathrax bursts out of the ground!');addVent(e.pos.x,e.pos.z);}}
+          burst(e.pos.clone().setY(.2),0x7a5a3a,26,6,1,.18,5,-10);sfx('shriek');sfx('rumble');log('A Xathrax bursts out of the ground!');addVent(e.pos.x,e.pos.z);roar('x',e.pos);}}
       else{e.flee=Math.max(0,e.flee-dt);e.wt-=dt;if(e.wt<=0){e.wt=3+Math.random()*5;const a=Math.random()*6.28;e.wander.set(e.home.x+Math.cos(a)*10,0,e.home.z+Math.sin(a)*10);}
         const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){e.pos.x+=wx/wl*2*dt;e.pos.z+=wz/wl*2*dt;}}
       pushOut(e.pos,e.r,0,1.5);continue;}
@@ -3052,30 +3109,45 @@ function frame(){
     else if(BT.timid&&e.angry){mvx=-dx/d;mvz=-dz/d;sp=e.speed*2.2;e.face=Math.atan2(-dx,-dz);if(d>35)e.angry=false;}       // gentle things run away when hurt
     else if(e.type==='d'&&!isNight()&&!e.angry){sp=0;e.seen=false;e.bask=true;}   // basking in the sun all day
     else if(!BT.passive&&!S.dead&&started&&((e.pack&&d<90)||d<e.aggro*(P.crouch&&!e.seen?.5:1)&&(d<(P.crouch?4:7)||canSee(e,d,dt)))){
-      e.bask=false;if(!e.seen){e.seen=true;sfx(e.type==='x'?'shriek':BT.cry||'growl');if(BT.seenLog)log(BT.seenLog);if(e.type==='d')log('A Dayfronger is hunting you!');if(e.type==='x')log('A Xathrax has spotted you!');}
+      e.bask=false;if(!e.seen){e.seen=true;roar(e.type,e.pos);if(e.type!=='x'){e.roarT=1.5;e.face=Math.atan2(dx,dz);}if(BT.seenLog)log(BT.seenLog);if(e.type==='d')log('A Dayfronger is hunting you!');if(e.type==='x')log('A Xathrax has spotted you!');}
       e.face=Math.atan2(dx,dz);
-      if(d>1.35+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed*(high&&d<3?0:1);}
-      e.cd-=dt;if(e.type!=='x'&&!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.1;e.lunge=.3;hurtPlayer((BEAST[e.type]||BEAST.c).bite,0);}
-      if(e.type==='x'&&(e.tongue||d<3.5)){mvx=0;mvz=0;sp=0;}
+      if(d>1.35+e.r){mvx=dx/d;mvz=dz/d;sp=e.speed*(high&&d<3?0:1)*((e.chargeT||0)>0?1.4:1);}e.chargeT=Math.max(0,(e.chargeT||0)-dt);
+      if(e.roarT>0){e.roarT-=dt;mvx=0;mvz=0;sp=0;e.face=Math.atan2(dx,dz);if(e.roarT<=0)e.chargeT=2.5;}
+      else{e.gr=(e.gr??2+Math.random()*3)-dt;if(e.gr<=0){e.gr=3+Math.random()*4;sfx('growl',Math.max(.2,1-d/40)*.7);}}   // growls while it hunts you
+      e.cd-=dt;if(e.type!=='x'&&!(e.roarT>0)&&!high&&d<1.6+e.r&&e.cd<=0){e.cd=1.1;e.lunge=.3;hurtPlayer((BEAST[e.type]||BEAST.c).bite,0);}
+      if(e.type==='x'&&(e.tongue||d<2.1)){mvx=0;mvz=0;sp=0;}
+      if(e.type==='x'&&!e.tongue&&d>=2.1&&d<6&&e.cd>.4){const sd=(e.ph%2<1?1:-1);mvx=mvx*.4+(-dz/d)*sd*.8;mvz=mvz*.4+(dx/d)*sd*.8;sp=e.speed*.7;}   // circles you before it strikes
+      if(e.type==='x'&&!e.tongue&&!high&&e.rise<=.2&&d<2.9&&e.cd<=0){e.cd=1.6+Math.random()*.6;e.lunge=.5;e.swatArm=Math.random()<.5?0:1;sfx('swing');
+        setTimeout(()=>{if(!e.dead&&!e.under&&Math.hypot(P.pos.x-e.pos.x,P.pos.z-e.pos.z)<3.3){hurtPlayer(9,3);log('A Xathrax claw rakes you!');}},230);}
     }else{
       e.seen=d<e.aggro*1.3&&e.seen;if(e.pack&&d>=90)e.pack=false;e.wt-=dt;
-      if(e.wt<=0){e.wt=2+Math.random()*4;pickWander(e,7);}
+      if(e.wt<=0){e.wt=5+Math.random()*9;pickWander(e,7);}
       const wx=e.wander.x-e.pos.x,wz=e.wander.z-e.pos.z,wl=Math.hypot(wx,wz);if(wl>.6){mvx=wx/wl;mvz=wz/wl;sp=e.speed*.35;e.face=Math.atan2(wx,wz);}
     }
+    if(e.talkT>0){e.talkT-=dt;mvx=0;mvz=0;sp=0;e.face=Math.atan2(dx,dz);}
     if(BT.handsy&&!e.angry&&started&&!CUT.on){if(d<9&&d>1.8){mvx=dx/d;mvz=dz/d;sp=e.speed;e.face=Math.atan2(dx,dz);}else if(d<=1.8){sp=0;e.face=Math.atan2(dx,dz);e.pat=(e.pat??1)-dt;
       if(e.pat<=0){e.pat=7+Math.random()*6;e.lunge=.6;log(['The Hutasius pats your hair with one of its little hand feet.','The Hutasius feels your boots, very carefully.','The Hutasius taps your goggles. Tap. Tap.','The Hutasius pokes at your bag, then thinks better of it.'][Math.floor(Math.random()*4)]);}}}
     {const ox=e.pos.x,oz=e.pos.z;e.pos.x+=mvx*sp*dt;e.pos.z+=mvz*sp*dt;if(e.detour>0){e.detour-=dt;e.pos.x+=e.dvx*sp*dt*.8;e.pos.z+=e.dvz*sp*dt*.8;}pushOut(e.pos,e.r,0,1.5);if(e.pos.z>SHORE-2)e.pos.z=SHORE-2;unstick(e,ox,oz,sp,dt);}
     if(!high&&d<.9+e.r&&d>0){e.pos.x-=dx/d*(.9+e.r-d);e.pos.z-=dz/d*(.9+e.r-d);}
     M.g.position.set(e.pos.x,terrH(e.pos.x,e.pos.z)+(e.hurt>0?.05:0)-(e.rise||0)*2.6-(e.hide?.62:0),e.pos.z);let df=e.face-M.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));M.g.rotation.y+=df*Math.min(1,dt*8);
     e.ph+=dt*(sp>0?sp*2.2:1);const w=Math.sin(e.ph);
-    if(e.type!=='x'){M.legs.forEach((L,j)=>L.rotation.x=(j%3===0?w:-w)*.7*(sp>0?1:0));M.head.rotation.x=e.lunge>0?-.4:Math.sin(t*2+e.ph)*.05;
+    if(e.type!=='x'){{const mv=sp>0?Math.min(1,.35+sp/4):0;M.legs.forEach((L,j)=>{const ph=e.ph+(j%3===0?0:Math.PI)+(L.userData.back?.6:0),sw=Math.sin(ph);L.rotation.x=sw*.55*mv;
+        const Kn=L.userData.K;if(Kn)Kn.rotation.x=(L.userData.back?-1:1)*Math.max(0,Math.cos(ph))*.85*mv;});
+        if(mv>0&&M.legs.length>=4)M.g.position.y+=Math.abs(Math.sin(e.ph))*.05*mv;if(M.body)M.body.rotation.z=Math.sin(e.ph)*.03*mv;}M.head.rotation.x=e.roarT>0?-.45+Math.sin(t*38)*.035:e.lunge>0?-.4:Math.sin(t*2+e.ph)*.05;if(M.jaw)M.jaw.rotation.x=e.roarT>0?.6+Math.sin(t*25)*.06:e.lunge>0?.45:.04+Math.sin(t*1.7+e.ph)*.03;
+      if(e.roarT>0&&M.mixer)e.atkT=.5;if(e.roarT>0&&M.arms&&e.type==='t')e.lunge=.1;
       if(M.neck)M.neck.rotation.x=e.bask?-.35+Math.sin(t*.8+e.ph)*.03:(e.lunge>0?.5:Math.sin(t*1.5+e.ph)*.06);   // Dayfronger: head tipped up to the sun while basking
       if(M.tip)M.tip.rotation.y=t*(e.seen?9:2);
+      if(M.mixer){if(e.lunge>.25)e.atkT=1.2;e.atkT=Math.max(0,(e.atkT||0)-dt);const seg=e.atkT>0?[4.3,5.6]:sp>0?[0,1.5]:[1.6,4.2];
+        if(e.seg!==seg[0]){e.seg=seg[0];e.st=seg[0];}e.st+=dt*(sp>0?Math.min(2,.6+sp/4):1);if(e.st>seg[1])e.st=seg[0];M.act.time=e.st;M.mixer.update(0);}
       if(M.tail)M.tail.rotation.x=Math.sin(t*1.4+e.ph)*.08;if(M.bush)M.bush.rotation.y=e.hide?Math.sin(t*.7+e.ph)*.05:0;
       if(M.roots)M.roots.forEach((L,j)=>L.rotation.x=(j%2?w:-w)*.35*(sp>0?1:0));
       if(M.arms&&e.type==='t')M.arms.forEach((A,j)=>A.rotation.z=(j?-1:1)*(e.lunge>0?-.6:Math.sin(t*.9+e.ph+j)*.08));}                                                                  // fang beast: the bladed tail tip spins
     else{M.legs[0].rotation.x=w*.5*(sp>0?1:0);M.legs[1].rotation.x=-w*.5*(sp>0?1:0);M.torso.rotation.x=.25+(e.stun>0?-.5:0)+(e.lunge>0?.4:0);
-      M.arms.forEach((a,j)=>{a.A.rotation.x=e.lunge>0?-2.2:(j?w:-w)*.4-.2;a.fa.rotation.x=-.5;});M.head.rotation.y=Math.sin(t*1.7+e.ph)*.25;}
+      M.arms.forEach((a,j)=>{const sw=e.lunge>0&&(e.swatArm===undefined||e.swatArm===j);a.A.rotation.x=sw?-2.6+(.5-e.lunge)*6:(j?w:-w)*.4-.2+(sp===0?Math.sin(t*2.1+j*2+e.ph)*.15:0);
+        a.A.rotation.z=(j?-1:1)*(sw?.6:.12);a.fa.rotation.x=sw?-.2:-.5;});
+      if(M.jaw)M.jaw.rotation.x=e.rise>0||e.lunge>0?.45:Math.sin(t*1.9+e.ph)*.05;
+      M.head.rotation.y=Math.sin(t*1.7+e.ph)*.25;M.torso.rotation.z=Math.sin(t*1.3+e.ph)*.07;                       // sways while it watches you
+      if(M.eyes){e.blink=(e.blink??1.5+Math.random()*3)-dt;const k=e.blink<0?.12:1;if(e.blink<-.13)e.blink=1.2+Math.random()*3.5;for(const m of M.eyes)m.scale.y=.02*k;}}
     e.lunge=Math.max(0,(e.lunge||0)-dt);e.hurt=Math.max(0,e.hurt-dt);
     e.blob.position.set(e.pos.x,.045,e.pos.z);
     if(d<tdist&&d<16&&!e.hide){tdist=d;targetE=e;}
@@ -3088,6 +3160,7 @@ function frame(){
       else{st.pos.x+=gx/gl*1.3*dt;st.pos.z+=gz/gl*1.3*dt;st.g.rotation.y=Math.atan2(gx,gz);st.ph+=dt*8;pushOut(st.pos,.4,0,1.6);}}
     st.g.position.set(st.pos.x,st.wait>0?0:Math.abs(Math.sin(st.ph))*.05,st.pos.z);st.b.position.set(st.pos.x,.04,st.pos.z);}
   updateVents(dt);merchCalls(dt);updateEncounters(dt);
+  if(S.hasBone&&S.boneC<6){S.boneT=(S.boneT||0)+dt;if(S.boneT>5){S.boneT=0;S.boneC++;hud();}}
   for(const fp of FIRES)if(fp.distanceTo(P.pos)<80&&Math.random()<dt*10)burst(fp.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);if(fireLight){fireLight.intensity=2.4+Math.sin(t*13)*.5+Math.sin(t*7.3)*.4;if(Math.random()<dt*12&&FIRE.distanceTo(P.pos)<80)burst(FIRE.clone().setY(.4),Math.random()<.5?0xffb040:0xff6a20,1,.4,.7,.12,1.2,1.5);}
   if(started)drawRadar(t);
   if(!isNight())for(let i=ENEMIES.length-1;i>=0;i--){const e=ENEMIES[i];if(e.temp&&e.under&&e.pos.distanceTo(P.pos)>40){scene.remove(e.mdl.g,e.blob);ENEMIES.splice(i,1);}}
@@ -3137,12 +3210,13 @@ function frame(){
   if(!near)for(const fp of LIGHTS())if(fp.distanceTo(P.pos)<2.8){near={type:'fire'};break;}
   for(const st of SETTLERS){if(st.pos.distanceTo(P.pos)<2.6){near={type:'settler',st};break;}}
   for(const n of NPCS){if((n.who==='jessie'&&S.hasJessie))continue;if(n.pos.distanceTo(P.pos)<3.2){near={type:'npc',who:n.who,name:n.name};break;}}
+  if(!near)for(const e of ENEMIES)if(e.type==='u'&&!e.dead&&!e.angry&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<3.2){near={type:'beu',e,name:e.bname+' the Beuborn'};break;}
   if(!near)for(const w of (MARK.FreshWater||[]))if(w.distanceTo(P.pos)<2.6){near={type:'fresh'};break;}
   if(!near&&atShore()&&S.knowsSea)near={type:'sea'};
   $('log').style.visibility=(talkQ||talkMenu)?'hidden':'';
   const pr=$('prompt');const key=isTouch&&!padMode()?'Use':(padMode()?'X':'E');
   if(inWorld()&&(near||(ladderNear&&!P.climb))){pr.style.display='block';
-    pr.innerHTML=near?`<b>${key}</b>  ${near.type==='merch'?'Talk to the '+esc(near.m.name.toLowerCase()):near.type==='npc'?'Talk to '+esc(near.name):near.type==='fire'?'Use the fire (cook, rest)':near.type==='settler'?'Talk to the settler':near.type==='plant'?'Pick '+PLANTINFO[near.p.k].n:near.type==='pile'&&near.p.drop?'Search the raider\'s sack':near.type==='sea'?'Fill the soaker with sea water':near.type==='fresh'?'Fill the soaker with fresh water':'Search salvage'}`:`<b>${isTouch?'Stick':'W / S'}</b>  Climb ladder`;}
+    pr.innerHTML=near?`<b>${key}</b>  ${near.type==='merch'?'Talk to the '+esc(near.m.name.toLowerCase()):near.type==='npc'||near.type==='beu'?'Talk to '+esc(near.name):near.type==='fire'?'Use the fire (cook, rest)':near.type==='settler'?'Talk to the settler':near.type==='plant'?'Pick '+PLANTINFO[near.p.k].n:near.type==='pile'&&near.p.drop?'Search '+esc(near.p.label||'the bag'):near.type==='sea'?'Fill the soaker with sea water':near.type==='fresh'?'Fill the soaker with fresh water':'Search salvage'}`:`<b>${isTouch?'Stick':'W / S'}</b>  Climb ladder`;}
   else pr.style.display='none';
   $('lockhint').style.display=(!isTouch&&!padMode()&&inWorld()&&!document.pointerLockElement)?'block':'none';
   $('padhint').style.display=padMode()&&inWorld()?'block':'none';
