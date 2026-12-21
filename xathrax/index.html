@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v5.1</div>
+<div id="verTag" class="ver">v5.2</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -92,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.1</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.2</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -968,24 +968,75 @@ function buildStreets(){let sd=77;const rnd=()=>{sd=(sd*9301+49297)%233280;retur
   // debris on the roads: trash bags, tires, cans, paper, boxes, rubble, pipes, and the skeletons of people who never made it home
   const segs=[[[0,86],[0,-300],9],[[-75,-10],[75,-10],7.6],[[-160,-150],[160,-150],7.6],[[-160,-230],[160,-230],7.6],[[-440,700],[440,700],11.5],...XSTREETS.map(s=>[[s.x0??-160,s.z],[s.x1??160,s.z],7.6])];
   for(let i=0;i<CANYON_PTS.length-1;i++)segs.push([CANYON_PTS[i],CANYON_PTS[i+1],6.6]);
-  const kinds={bag:[],tire:[],can:[],paper:[],box:[],rubble:[],pipe:[],skel:[]};const KN=Object.keys(kinds),KW=[16,8,14,14,8,12,5,7];const tot=KW.reduce((a,b)=>a+b);
-  const count=isTouch?260:560;
+  const kinds={tire:[],can:[],bottle:[],paper:[],crate:[],wood:[],rock:[],asphalt:[],brick:[],glass:[],pipe:[],skel:[]};
+  const KN=Object.keys(kinds),KW=[7,12,10,7,5,9,8,11,7,7,3,6],CLUSTER={brick:[3,8],glass:[2,4],can:[1,3],bottle:[1,2],asphalt:[1,4],rock:[1,3],wood:[1,2]};const tot=KW.reduce((a,b)=>a+b);
+  const count=isTouch?300:640;
   for(let i=0;i<count;i++){const sg=segs[Math.floor(rnd()*segs.length)],[a,b,hw]=sg,t=rnd(),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
     const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L,off=(rnd()*2-1)*(hw+1.5);
-    let r=rnd()*tot,k=0;while(r>KW[k]){r-=KW[k];k++;}kinds[KN[k]].push([x+nx*off,z+nz*off,rnd(),rnd()]);}
-  const bone=new THREE.MeshStandardMaterial({color:0xd8cfb8,roughness:.8});
-  const geos={bag:new THREE.SphereGeometry(.38,9,7).scale(1,.62,1.2),tire:new THREE.TorusGeometry(.33,.12,8,16).rotateX(Math.PI/2),can:new THREE.CylinderGeometry(.04,.04,.13,8).rotateZ(Math.PI/2),
-    paper:new THREE.PlaneGeometry(.3,.22).rotateX(-Math.PI/2),box:new THREE.BoxGeometry(.6,.4,.5),rubble:new THREE.DodecahedronGeometry(.35,0).scale(1,.55,1),pipe:new THREE.CylinderGeometry(.05,.05,1.6,7).rotateZ(Math.PI/2),skel:skeletonGeo()};
-  const mats={bag:new THREE.MeshStandardMaterial({color:0x151515,roughness:.4}),tire:toon(0x1c1c1c),can:new THREE.MeshStandardMaterial({color:0xb8b8b0,metalness:.6,roughness:.4}),
-    paper:new THREE.MeshStandardMaterial({color:0xe8e2d0,side:THREE.DoubleSide}),box:toon(0x9a7a50),rubble:toon(0x8a8478),pipe:toon(0x8a4a2a),skel:bone};
-  const cols={bag:[0x151515,0x1e2a1e,0x2a2a35],can:[0xb8b8b0,0xb03a2a,0x3a6ab0,0xd8b030],paper:[0xe8e2d0,0xd8d0b8,0xc8c0a8],box:[0x9a7a50,0x8a6a44,0xa88a5a]};
+    let r=rnd()*tot,k=0;while(r>KW[k]){r-=KW[k];k++;}const kn=KN[k],cl=CLUSTER[kn],n=cl?cl[0]+Math.floor(rnd()*(cl[1]-cl[0]+1)):1;
+    for(let j=0;j<n;j++){const sp=j?.25+rnd()*.9:0,an=rnd()*6.28;kinds[kn].push([x+nx*off+Math.cos(an)*sp,z+nz*off+Math.sin(an)*sp,rnd(),rnd()]);}}
+  // ---- detailed pieces: each is several shapes merged, with its own colours baked in ----
+  const piece=parts=>{const out=[];for(const [g,c] of parts){let q=g.index?g.toNonIndexed():g;q.deleteAttribute('uv');const n=q.attributes.position.count,col=new Float32Array(n*3),cc2=new THREE.Color(c);
+      for(let i=0;i<n;i++){col[i*3]=cc2.r;col[i*3+1]=cc2.g;col[i*3+2]=cc2.b;}q.setAttribute('color',new THREE.BufferAttribute(col,3));if(!q.attributes.normal)q.computeVertexNormals();out.push(q);}
+    return mergeGeometries(out);};
+  const lumpy=(g,amt,seed)=>{const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),
+      nz=Math.sin(x*9.1+seed)*Math.cos(y*7.7+seed*2)*.5+Math.sin(z*11.3+x*3+seed)*.35+Math.sin((x+y+z)*17+seed)*.15,k=1+nz*amt;P.setXYZ(i,x*k,y*k,z*k);}g.computeVertexNormals();return g;};
+  const tireG=(()=>{const parts=[[new THREE.TorusGeometry(.3,.11,14,32),0x1d1d1f]];
+      for(let i=0;i<30;i++){const an=i/30*Math.PI*2,g=new RoundedBoxGeometry(.05,.075,.2,1,.012);g.rotateZ(an+(i%2?.35:-.35)*0);g.translate(Math.cos(an)*.405,Math.sin(an)*.405,0);
+        g.rotateZ(0);const m=new THREE.Matrix4().makeRotationZ(an);g.applyMatrix4(new THREE.Matrix4().makeTranslation(0,0,0));parts.push([g,0x161617]);}
+      parts.push([new THREE.CylinderGeometry(.2,.2,.13,24).rotateX(Math.PI/2),0x8a8a86],[new THREE.CylinderGeometry(.07,.07,.16,12).rotateX(Math.PI/2),0x5a5a58]);
+      for(let i=0;i<5;i++){const an=i/5*Math.PI*2;parts.push([new THREE.CylinderGeometry(.014,.014,.17,6).rotateX(Math.PI/2).translate(Math.cos(an)*.12,Math.sin(an)*.12,0),0x3a3a38]);}
+      return piece(parts).rotateX(Math.PI/2);})();
+  const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)),seg);
+  const canG=piece([[lathe([[0,0],[.024,0],[.03,.004],[.033,.012],[.033,.112],[.028,.122],[.027,.126],[.0,.124]],16),0xffffff],
+      [new THREE.TorusGeometry(.027,.003,4,16).rotateX(Math.PI/2).translate(0,.125,0),0xd8d8d8]]).translate(0,-.063,0).rotateZ(Math.PI/2);
+  const bottleG=lathe([[0,0],[.034,0],[.037,.008],[.037,.16],[.034,.185],[.022,.212],[.014,.232],[.013,.285],[.016,.29],[.016,.298],[.011,.3],[0,.3]],14).translate(0,-.15,0).rotateZ(Math.PI/2);
+  const plank=(l,w,t)=>new RoundedBoxGeometry(l,t,w,2,Math.min(t,w)*.3);
+  const crateG=(()=>{const parts=[],W=.62,H=.46,D=.5,wd=0xa07c4c,wd2=0x8a6a40;
+      for(const sx of[-1,1])for(const sz of[-1,1])parts.push([new RoundedBoxGeometry(.05,H,.05,2,.012).translate(sx*(W/2-.025),H/2,sz*(D/2-.025)),wd2]);
+      for(let i=0;i<3;i++){const y=.07+i*.16;for(const sz of[-1,1])parts.push([plank(W,.022,.11).rotateX(Math.PI/2).translate(0,y,sz*(D/2-.011)),i%2?wd:0x9a7448]);
+        for(const sx of[-1,1])parts.push([plank(D-.04,.022,.11).rotateX(Math.PI/2).rotateY(Math.PI/2).translate(sx*(W/2-.011),y,0),i%2?0x9a7448:wd]);}
+      for(let i=0;i<4;i++)parts.push([plank(W,.12,.022).translate(0,H-.011,-D/2+.07+i*.12),i%2?wd:0xa88450]);
+      for(const sz of[-1,1])parts.push([plank(.66,.05,.02).rotateZ(.62).translate(0,H/2,sz*(D/2+.002)),wd2]);   // diagonal brace
+      return piece(parts);})();
+  const woodG=piece([[plank(1.1,.14,.035),0xffffff],[new THREE.CylinderGeometry(.005,.005,.05,5).translate(-.48,.02,.03),0x6a5a4a],[new THREE.CylinderGeometry(.005,.005,.05,5).translate(.47,.02,-.03),0x6a5a4a]]);
+  const rockG=lumpy(new THREE.IcosahedronGeometry(.28,2),.22,3.1).scale(1,.62,.9);
+  const asphG=(()=>{const parts=[];for(let v=0;v<3;v++){const sh=new THREE.Shape(),n=7;for(let i=0;i<n;i++){const an=i/n*Math.PI*2,r=.2+((i*7+v*3)%5)*.035;i?sh.lineTo(Math.cos(an)*r*1.3,Math.sin(an)*r):sh.moveTo(Math.cos(an)*r*1.3,Math.sin(an)*r);}
+      const g=new THREE.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2}).rotateX(-Math.PI/2);g.translate(v*.0,0,0);parts.push([g,v===0?0xffffff:0xffffff]);break;}
+    const top=parts[0][0];return piece([[top,0xffffff]]).scale(1,1,1);})();
+  const brickG=piece([[new RoundedBoxGeometry(.21,.068,.1,2,.012),0xffffff],[new RoundedBoxGeometry(.05,.02,.04,1,.008).translate(.06,.038,0),0xbdb6a8]]);
+  const glassG=(()=>{const parts=[];for(let i=0;i<7;i++){const g=new THREE.BufferGeometry(),a=i*1.05,r=.07+((i*37)%5)*.025,cx=Math.cos(a*1.7)*.22,cz=Math.sin(a*2.3)*.2;
+      g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0, Math.cos(a)*r,0,Math.sin(a)*r, Math.cos(a+1.9)*r*.7,0,Math.sin(a+1.9)*r*.7],3));g.rotateZ(i%3===0?.5:.05);g.rotateX(i%2?.08:-.06);g.translate(cx,.01,cz);g.computeVertexNormals();parts.push([g,0xffffff]);}
+    parts.push([new THREE.CylinderGeometry(.013,.022,.09,10,1,true).rotateZ(Math.PI/2).translate(.05,.02,.05),0xffffff]);
+    return piece(parts);})();
+  const paperG=(()=>{const g=new THREE.PlaneGeometry(.3,.22,4,3).rotateX(-Math.PI/2),P=g.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,Math.sin(P.getX(i)*20)*.012+Math.cos(P.getZ(i)*25)*.01);g.computeVertexNormals();return g;})();
+  const geos={tire:tireG,can:canG,bottle:bottleG,paper:paperG,crate:crateG,wood:woodG,rock:rockG,asphalt:asphG,brick:brickG,glass:glassG,
+    pipe:piece([[new THREE.CylinderGeometry(.05,.05,1.6,12).rotateZ(Math.PI/2),0xffffff],[new THREE.CylinderGeometry(.065,.065,.08,12).rotateZ(Math.PI/2).translate(.78,0,0),0xd0d0d0]]),skel:skeletonGeo()};
+  const VC={vertexColors:true},bone=new THREE.MeshStandardMaterial({color:0xd8cfb8,roughness:.8});
+  const mats={tire:new THREE.MeshStandardMaterial({...VC,roughness:.92}),can:new THREE.MeshStandardMaterial({...VC,metalness:.75,roughness:.35}),
+    bottle:new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.72,roughness:.08,metalness:.2}),paper:new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide,roughness:1}),
+    crate:new THREE.MeshStandardMaterial({...VC,roughness:.9}),wood:new THREE.MeshStandardMaterial({...VC,roughness:.95}),rock:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true}),
+    asphalt:new THREE.MeshStandardMaterial({...VC,roughness:1}),brick:new THREE.MeshStandardMaterial({...VC,roughness:.9}),
+    glass:new THREE.MeshStandardMaterial({...VC,transparent:true,opacity:.8,roughness:.02,metalness:.6,side:THREE.DoubleSide,emissive:0x203030}),pipe:new THREE.MeshStandardMaterial({...VC,color:0x9a5a32,metalness:.5,roughness:.6}),skel:bone};
+  const cols={can:[0xc8c8c0,0xc03a2a,0x3a6ab0,0xd8b030,0x2a8a4a,0xeeeeee],bottle:[0x3a7a3a,0x7a4a1a,0xd8e8e0,0x2a5a3a],paper:[0xe8e2d0,0xd8d0b8,0xc8c0a8,0xb8b0a0],
+    crate:[0xffffff,0xd8d0c0,0xb0a090],wood:[0x8a6a44,0x9a8a74,0x7a6a5a,0xa88a5a,0x6a5040],rock:[0x9a8e7a,0x8a8478,0xa89a82,0x7a7468],asphalt:[0x3a3a3c,0x46464a,0x404042,0x505054,0x34343a],
+    brick:[0xa8483a,0x9a3e30,0xb85a44,0x8a3a2e,0xc07050],glass:[0xd8f0f0,0x9ad0a8,0xc8a070],pipe:[0xffffff,0xa0a0a0]};
+  window.__DEB=kinds;
+  const lift={tire:.11,can:.033,bottle:.037,paper:.012,crate:0,wood:.018,rock:.08,asphalt:.012,brick:.034,glass:.004,pipe:.05,skel:.05};
   const dm=new THREE.Object3D(),cc=new THREE.Color();
   for(const k of KN){const list=kinds[k];if(!list.length)continue;const im=new THREE.InstancedMesh(geos[k],mats[k],list.length);
-    list.forEach(([x,z,r1,r2],i)=>{const y=terrH(x,z);dm.position.set(x,y+({bag:.16,tire:.12,can:.04,paper:.015,box:.2,rubble:.1,pipe:.05,skel:.05})[k],z);dm.rotation.set(k==='box'?(r2-.5)*.3:0,r1*6.28,k==='box'?(r2-.5)*.3:0);
-      dm.scale.setScalar(k==='rubble'?.6+r2*1.4:k==='box'?.7+r2*.6:1);dm.updateMatrix();im.setMatrixAt(i,dm.matrix);if(cols[k]){cc.setHex(cols[k][Math.floor(r2*cols[k].length)]);im.setColorAt(i,cc);}
-      // now and then something worth taking: on skeletons, in bags and boxes
-      if((k==='skel'&&r2<.38)||((k==='bag'||k==='box')&&r2<.1))PICKSPOTS.push([x,z,k]);});
-    im.castShadow=k!=='paper';im.receiveShadow=true;scene.add(im);}}
+    list.forEach(([x,z,r1,r2],i)=>{const y=terrH(x,z);dm.position.set(x,y+lift[k],z);dm.rotation.set(0,r1*6.28,0);dm.scale.setScalar(1);
+      if(k==='crate'){dm.rotation.set((r2-.5)*.12,r1*6.28,(r2-.5)*.12);dm.scale.setScalar(.8+r2*.5);}
+      else if(k==='rock'){dm.scale.setScalar(.35+r2*1.3);dm.position.y=y+lift.rock*(.35+r2*1.3);dm.rotation.x=r2*3;}
+      else if(k==='asphalt'){const sc=.5+r2*1.3;dm.scale.set(sc,1,sc*(.7+r1*.6));dm.rotation.x=(r1-.5)*.12;dm.rotation.z=(r2-.5)*.18;}
+      else if(k==='can'&&r2<.4){dm.scale.set(1,.6+r2,1.15);}                      // crushed
+      else if(k==='brick'){if(r2<.3)dm.scale.set(.55,1,1);dm.rotation.z=r2>.85?1.57:0;if(r2>.85)dm.position.y=y+.05;}
+      else if(k==='wood'){dm.scale.set(.45+r2*.9,1,1);dm.rotation.z=(r2-.5)*.08;}
+      else if(k==='tire'){dm.rotation.x=(r2-.5)*.25;}
+      dm.updateMatrix();im.setMatrixAt(i,dm.matrix);if(cols[k]){cc.setHex(cols[k][Math.floor(r2*cols[k].length)%cols[k].length]);im.setColorAt(i,cc);}
+      // now and then something worth taking: on skeletons and in crates
+      if((k==='skel'&&r2<.38)||(k==='crate'&&r2<.25))PICKSPOTS.push([x,z,k]);});
+    im.castShadow=!['paper','glass','can','bottle'].includes(k);im.receiveShadow=true;scene.add(im);}}
 // a skeleton lying on its back: skull, jaw, spine, ribs, pelvis, arms and legs, all in one piece
 function skeletonGeo(){const parts=[],add=(g,x,y,z,rx=0,ry=0,rz=0)=>{g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);parts.push(g.index?g.toNonIndexed():g);};
   add(new THREE.SphereGeometry(.1,10,8).scale(.9,.85,1.1),0,.07,.78);add(new THREE.BoxGeometry(.1,.03,.07),0,.02,.86);
@@ -2133,7 +2184,7 @@ const FIRES=Object.keys(MARK).filter(k=>k.startsWith('#Fire_')).map(k=>MARK[k]);
 
 // ---------- salvage piles ----------
 const PILES=[];
-for(const [x,z,k] of PICKSPOTS)dropPile(new THREE.Vector3(x,0,z),junkLoot(k),Math.random()<.4?1+Math.floor(Math.random()*3):0,false,{label:k==='skel'?'the skeleton':k==='bag'?'the trash bag':'the box'});
+for(const [x,z,k] of PICKSPOTS)dropPile(new THREE.Vector3(x,0,z),junkLoot(k),Math.random()<.4?1+Math.floor(Math.random()*3):0,false,{label:k==='skel'?'the skeleton':'the crate'});
 const questSpots={Salvage_09:'tube',Salvage_08:'amp',Salvage_12:'coil'};
 const pileMats=[toon(0x7a6a5a),toon(0x8a4b2c),toon(0x5b6b6a),toon(0x9a8a60)];
 for(const [k,p] of Object.entries(MARK)){
