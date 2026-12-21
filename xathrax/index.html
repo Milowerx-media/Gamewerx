@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v5.4</div>
+<div id="verTag" class="ver">v5.5</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -92,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.4</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.5</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -3027,7 +3027,7 @@ if(isTouch){$('touch').style.display='block';
         let m=Math.min(1,l/MR);if(m<.12)m=0;const ux=l?dx/l:0,uy=l?dy/l:0;const sc=run?1.1:m;stick.x=ux*sc;stick.y=uy*sc;
         const vis=Math.min(l,MR);setNub(ux*vis,uy*vis,run);}
       else if(t.identifier===TL.lk){const dx=t.clientX-TL.lx,dy=t.clientY-TL.ly;TL.lx=t.clientX;TL.ly=t.clientY;
-        const LS={slow:.75,med:1,fast:1.3}[SET.lspd3]||1,IV=SET.invY==='on'?-1:1;look(dx,dy*IV,.0058*LS);}}},{passive:false});
+        const LS={slow:.75,med:1,fast:1.3}[SET.lspd3]||1,IV=SET.invY==='on'?-1:1;look(dx,dy*IV,.0092*LS);}}},{passive:false});
   const tend=e=>{for(const t of e.changedTouches){if(t.identifier===TL.mv){TL.mv=null;stick.id=null;stick.x=stick.y=0;base.style.display='none';hint.style.display='';}
       if(t.identifier===TL.lk)TL.lk=null;}};
   tz.addEventListener('touchend',tend);tz.addEventListener('touchcancel',tend);
