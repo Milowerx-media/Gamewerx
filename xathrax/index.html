@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v4.7</div>
+<div id="verTag" class="ver">v4.8</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -70,7 +70,7 @@ body.touch #title #bar{order:-2;width:60%}
 <div class="row"><span>View</span><div class="opts" data-k="view"><button data-v="3">Third person</button><button data-v="1">First person</button></div></div>
 <div class="row"><span>Paco on screen</span><div class="opts" data-k="side"><button data-v="left">Left</button><button data-v="center">Center</button><button data-v="right">Right</button></div></div>
 <div class="row"><span>Look speed</span><div class="opts" data-k="lspd"><button data-v="slow">Slow</button><button data-v="med">Medium</button><button data-v="fast">Fast</button></div></div>
-<div class="row"><span>Right stick up/down</span><div class="opts" data-k="inv"><button data-v="on">Reversed</button><button data-v="off">Normal</button></div></div>
+<div class="row"><span>Right stick up/down</span><div class="opts" data-k="invY"><button data-v="off">Normal</button><button data-v="on">Reversed</button></div></div>
 <div class="row"><span>Music</span><div class="opts" data-k="music"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
 <div class="row"><span>Shadows</span><div class="opts" data-k="shadows"><button data-v="high">High</button><button data-v="low">Low</button><button data-v="off">Off</button></div></div>
 <div class="row"><span>View distance</span><div class="opts" data-k="far"><button data-v="far">Far</button><button data-v="near">Near</button></div></div>
@@ -92,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.7</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.8</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -319,7 +319,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 }
 const hemi=new THREE.HemisphereLight(0xffe2bd,0x6b4f3a,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.4);
-const SET={side:'left',shadows:'high',far:'far',lspd:'slow',inv:'on'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
+const SET={side:'left',shadows:'high',far:'far',lspd:'slow',invY:'off'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
 function saveSet(){try{localStorage.setItem('xathraxSet',JSON.stringify(SET));}catch(_){}}
 function applyShadows(){const q=SET.shadows;sun.castShadow=q!=='off';const m=q==='high'?2048:1024,e=q==='high'?65:40;
   if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -3177,7 +3177,7 @@ function frame(){
       txt=`Controller status: found "${g.id}" · layout ${g.mapping||'non-standard'} · buttons pressed now: ${pressed.join(', ')||'none'} · left stick ${(g.axes[0]||0).toFixed(1)}, ${(g.axes[1]||0).toFixed(1)}`;}
     $('padstat').textContent=txt+' · connect events '+(window.__padInfo?.events||0);}
   if(GP.blocked&&!GP.warned){GP.warned=true;$('padnote').textContent='This view blocks game controllers. Open the game in its own browser tab or as an installed app to use an Xbox controller. Keyboard and mouse work here.';if(started)log('Controllers are blocked in this view. Open the game in its own tab to use one.');}
-  const LS={slow:.55,med:.75,fast:1}[SET.lspd]||.55,IV=SET.inv==='on'?-1:1;   // look speed and reversed up/down for the sticks
+  const LS={slow:.55,med:.75,fast:1}[SET.lspd]||.55,IV=SET.invY==='on'?-1:1;   // look speed and reversed up/down for the sticks
   if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*820*LS,IV*GP.ax[3]*dt*520*LS,.0042);
   if(rstick.id!==null)look(rstick.x*dt*700*LS,IV*rstick.y*dt*420*LS,.0042);
   let ix=0,iy=0,run=false;
