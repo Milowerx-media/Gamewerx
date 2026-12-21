@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v5.3</div>
+<div id="verTag" class="ver">v5.4</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -92,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.3</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.4</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -197,7 +197,11 @@ body.cineon #hud,body.cineon #touch{display:none!important}
 <style>
 #touch{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
 #touch .tstick{position:absolute;bottom:22px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.28);pointer-events:auto}
-#stick{left:24px}#rstick{right:200px;bottom:14px;width:110px;height:110px}
+#tz{position:fixed;inset:0;z-index:4;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#mvHint{position:absolute;left:40px;bottom:40px;width:120px;height:120px;border-radius:50%;border:2px dashed rgba(255,255,255,.22);pointer-events:none}
+#mvBase{position:absolute;display:none;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);pointer-events:none}
+#mvNub{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.6)}
+#mvBase.run #mvNub{background:rgba(255,180,60,.6)}
 #touch .tnub{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.45)}
 #pad4{position:absolute;right:18px;bottom:14px;width:170px;height:170px;pointer-events:none}
 #pad4 button{position:absolute;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.5);font:800 20px/1 sans-serif;color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 1px 2px #000}
@@ -223,7 +227,7 @@ body.touch #bark{left:auto!important;right:116px;top:90px!important}
 body.touch #wclose{display:block}
 @media (max-height:440px){body.touch #watch .strap{padding:8px 12px}body.touch #watch .bezel{padding:6px}body.touch #wfoot{display:none}}
 </style>
-<div id="touch"><div id="stick" class="tstick"><div id="nub" class="tnub"></div></div><div id="rstick" class="tstick"><div id="rnub" class="tnub"></div></div>
+<div id="tz"><div id="mvHint"></div><div id="mvBase"><div id="mvNub"></div></div></div><div id="touch">
 <button id="bBomb">LT<br>BOMB</button><button id="bCrouch">L3 CROUCH</button>
 <div id="pad4"><button id="bY" class="y">Y<small>WATCH</small></button><button id="bX" class="x">X<small>USE</small></button><button id="bB" class="b">B<small>ATTACK</small></button><button id="bA" class="a">A<small>JUMP</small></button></div></div>
 
@@ -2990,7 +2994,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{
   if(!inWorld())return;
-  if(isTouch){if(e.clientX<innerWidth*.45)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);return;}
+  if(isTouch)return;
   const locked=document.pointerLockElement===canvas;
   if(!locked){try{const r=canvas.requestPointerLock();r?.catch?.(()=>{});}catch(_){}drag={id:e.pointerId,x:e.clientX,y:e.clientY};}
   if(e.button===0){MB.l=true;shoot();if(S.weapon==='crowbar'||S.weapon==='fists')knife();}if(e.button===2)bomb();
@@ -3006,11 +3010,28 @@ canvas.addEventListener('wheel',e=>{camDist=Math.max(2.5,Math.min(9,camDist+e.de
 function jump(){if(P.climb){P.climb=null;P.vy=5;return;}if(P.ground||P.coy>0){P.vy=8.2;P.ground=false;P.coy=0;sfx('jump');}}
 const stick={x:0,y:0,id:null},rstick={x:0,y:0,id:null};
 if(isTouch){$('touch').style.display='block';
-  const mkStick=(el,nb,S,R)=>{const mv=e=>{const r=el.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(R),y=(e.clientY-r.top-r.height/2)/(R);const l=Math.hypot(x,y);if(l>1.25){x*=1.25/l;y*=1.25/l;}S.x=x;S.y=y;nb.style.transform=`translate(${x*R*.8}px,${y*R*.8}px)`;};
-    el.addEventListener('pointerdown',e=>{e.preventDefault();S.id=e.pointerId;el.setPointerCapture(e.pointerId);mv(e);});
-    el.addEventListener('pointermove',e=>{if(e.pointerId===S.id)mv(e);});
-    const end=()=>{S.id=null;S.x=S.y=0;nb.style.transform='';};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);};
-  mkStick($('stick'),$('nub'),stick,52);mkStick($('rstick'),$('rnub'),rstick,44);
+  // Touch controls, rebuilt: put your left thumb down anywhere on the left side and a stick appears there (push to the edge and keep going to run);
+  // drag anywhere on the right side to look, the camera follows your thumb directly.
+  const tz=$('tz'),base=$('mvBase'),nub=$('mvNub'),hint=$('mvHint');tz.style.display='block';
+  const MR=58,TL={mv:null,lk:null,bx:0,by:0,lx:0,ly:0};
+  const setNub=(dx,dy,run)=>{nub.style.transform=`translate(${dx}px,${dy}px)`;base.classList.toggle('run',run);};
+  tz.addEventListener('touchstart',e=>{e.preventDefault();if(!inWorld())return;
+    for(const t of e.changedTouches){
+      if(TL.mv===null&&t.clientX<innerWidth*.45){TL.mv=t.identifier;TL.bx=Math.max(70,Math.min(innerWidth*.45-30,t.clientX));TL.by=Math.max(80,Math.min(innerHeight-70,t.clientY));
+        base.style.left=TL.bx+'px';base.style.top=TL.by+'px';base.style.display='block';hint.style.display='none';setNub(t.clientX-TL.bx,t.clientY-TL.by,false);stick.id=t.identifier;stick.x=stick.y=0;}
+      else if(TL.lk===null&&t.clientX>=innerWidth*.45){TL.lk=t.identifier;TL.lx=t.clientX;TL.ly=t.clientY;}}},{passive:false});
+  tz.addEventListener('touchmove',e=>{e.preventDefault();
+    for(const t of e.changedTouches){
+      if(t.identifier===TL.mv){let dx=t.clientX-TL.bx,dy=t.clientY-TL.by,l=Math.hypot(dx,dy);const run=l>MR*1.3;
+        if(l>MR*1.45){const k=(l-MR*1.45)/l;TL.bx+=dx*k;TL.by+=dy*k;base.style.left=TL.bx+'px';base.style.top=TL.by+'px';dx=t.clientX-TL.bx;dy=t.clientY-TL.by;l=Math.hypot(dx,dy);}   // the stick follows your thumb
+        let m=Math.min(1,l/MR);if(m<.12)m=0;const ux=l?dx/l:0,uy=l?dy/l:0;const sc=run?1.1:m;stick.x=ux*sc;stick.y=uy*sc;
+        const vis=Math.min(l,MR);setNub(ux*vis,uy*vis,run);}
+      else if(t.identifier===TL.lk){const dx=t.clientX-TL.lx,dy=t.clientY-TL.ly;TL.lx=t.clientX;TL.ly=t.clientY;
+        const LS={slow:.75,med:1,fast:1.3}[SET.lspd3]||1,IV=SET.invY==='on'?-1:1;look(dx,dy*IV,.0058*LS);}}},{passive:false});
+  const tend=e=>{for(const t of e.changedTouches){if(t.identifier===TL.mv){TL.mv=null;stick.id=null;stick.x=stick.y=0;base.style.display='none';hint.style.display='';}
+      if(t.identifier===TL.lk)TL.lk=null;}};
+  tz.addEventListener('touchend',tend);tz.addEventListener('touchcancel',tend);
+  addEventListener('blur',()=>{TL.mv=TL.lk=null;stick.id=null;stick.x=stick.y=0;base.style.display='none';});
   const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(inWorld())f();});
   tap('bA',jump);tap('bX',use);tap('bBomb',bomb);tap('bCrouch',toggleCrouch);
   $('bY').addEventListener('pointerdown',e=>{e.preventDefault();wOpen?closeWatch():openWatch();});
@@ -3450,11 +3471,10 @@ function frame(){
   if(GP.blocked&&!GP.warned){GP.warned=true;$('padnote').textContent='This view blocks game controllers. Open the game in its own browser tab or as an installed app to use an Xbox controller. Keyboard and mouse work here.';if(started)log('Controllers are blocked in this view. Open the game in its own tab to use one.');}
   const LS={slow:.75,med:1,fast:1.3}[SET.lspd3]||1,IV=SET.invY==='on'?-1:1;   // turn speed setting
   if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*470*LS,IV*GP.ax[3]*dt*300*LS,.0042);
-  if(rstick.id!==null)look(rstick.x*dt*420*LS,IV*rstick.y*dt*270*LS,.0042);
   let ix=0,iy=0,run=false;
   if(inWorld()){
     if(K.a||K.arrowleft)ix-=1;if(K.d||K.arrowright)ix+=1;if(K.w||K.arrowup)iy+=1;if(K.s||K.arrowdown)iy-=1;run=!!K.shift;
-    if(stick.id!==null){ix=stick.x;iy=-stick.y;run=Math.hypot(ix,iy)>1.05;}
+    if(stick.id!==null){ix=stick.x;iy=-stick.y;run=Math.hypot(ix,iy)>1.05;if(run){ix/=1.1;iy/=1.1;}}
     if(GP.ax[0]||GP.ax[1]){ix=GP.ax[0];iy=-GP.ax[1];run=run||!!GP.sprint;}
     if(MB.l||pad?.fire){shoot();spray(dt);if(S.weapon==='crowbar'||S.weapon==='fists')knife();}
   }
