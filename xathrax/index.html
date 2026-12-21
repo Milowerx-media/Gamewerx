@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v4.9</div>
+<div id="verTag" class="ver">v5.0</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -69,7 +69,7 @@ body.touch #title #bar{order:-2;width:60%}
 <div id="setp"><div class="sbox"><div class="shd">Settings<button id="setx">X</button></div>
 <div class="row"><span>View</span><div class="opts" data-k="view"><button data-v="3">Third person</button><button data-v="1">First person</button></div></div>
 <div class="row"><span>Paco on screen</span><div class="opts" data-k="side"><button data-v="left">Left</button><button data-v="center">Center</button><button data-v="right">Right</button></div></div>
-<div class="row"><span>Turn speed</span><div class="opts" data-k="lspd2"><button data-v="slow">Slow</button><button data-v="med">Medium</button><button data-v="fast">Fast</button></div></div>
+<div class="row"><span>Turn speed</span><div class="opts" data-k="lspd3"><button data-v="slow">Slow</button><button data-v="med">Medium</button><button data-v="fast">Fast</button></div></div>
 <div class="row"><span>Right stick up/down</span><div class="opts" data-k="invY"><button data-v="off">Normal</button><button data-v="on">Reversed</button></div></div>
 <div class="row"><span>Music</span><div class="opts" data-k="music"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
 <div class="row"><span>Shadows</span><div class="opts" data-k="shadows"><button data-v="high">High</button><button data-v="low">Low</button><button data-v="off">Off</button></div></div>
@@ -92,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v4.9</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.0</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -319,7 +319,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 }
 const hemi=new THREE.HemisphereLight(0xffe2bd,0x6b4f3a,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.4);
-const SET={side:'left',shadows:'high',far:'far',lspd2:'med',invY:'off'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
+const SET={side:'left',shadows:'high',far:'far',lspd3:'med',invY:'off'};try{Object.assign(SET,JSON.parse(localStorage.getItem('xathraxSet')||'{}'));}catch(_){}
 function saveSet(){try{localStorage.setItem('xathraxSet',JSON.stringify(SET));}catch(_){}}
 function applyShadows(){const q=SET.shadows;sun.castShadow=q!=='off';const m=q==='high'?2048:1024,e=q==='high'?65:40;
   if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -2730,7 +2730,7 @@ addEventListener('pointermove',e=>{
   if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y,isTouch?.006:.004);drag.x=e.clientX;drag.y=e.clientY;}
 });
 canvas.addEventListener('pointercancel',()=>drag=null);
-function look(dx,dy,s){camYaw-=dx*s;camPitch=Math.max(-.55,Math.min(.9,camPitch+dy*s));}
+function look(dx,dy,s){camYaw-=dx*s;camPitch=FP?Math.max(-1.25,Math.min(1.25,camPitch+dy*s)):Math.max(-.55,Math.min(.9,camPitch+dy*s));}
 canvas.addEventListener('wheel',e=>{camDist=Math.max(2.5,Math.min(9,camDist+e.deltaY*.005));},{passive:true});
 function jump(){if(P.climb){P.climb=null;P.vy=5;return;}if(P.ground||P.coy>0){P.vy=8.2;P.ground=false;P.coy=0;sfx('jump');}}
 const stick={x:0,y:0,id:null},rstick={x:0,y:0,id:null};
@@ -2804,8 +2804,8 @@ function pollPad(){
   GP.on=true;
   // radial dead zone with a smooth curve for aiming
   const stick=(x,y,dz)=>{const m=Math.hypot(x,y);if(m<dz)return[0,0];const k=Math.min(1,(m-dz)/(1-dz))/m;return[x*k,y*k];};
-  const L=stick(g.axes[0]||0,g.axes[1]||0,.18),Rr=stick(g.axes[2]||0,g.axes[3]||0,.14);
-  const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),1.6);GP.ax=[L[0],L[1],curve(Rr[0]),curve(Rr[1])];
+  const L=stick(g.axes[0]||0,g.axes[1]||0,.18),Rr=stick(g.axes[2]||0,g.axes[3]||0,.2);
+  const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),1.25);GP.ax=[L[0],L[1],curve(Rr[0]),curve(Rr[1])];
   const b=g.buttons.map((x,i)=>i===6||i===7?x.value>.35||x.pressed:x.pressed||x.value>.5);const pr=i=>b[i]&&!GP.prev[i];
   if(b.some(Boolean)||Math.abs(L[0])+Math.abs(L[1])+Math.abs(Rr[0])+Math.abs(Rr[1])>.05)GP.lastPad=performance.now();
   if(!started){if((pr(0)||pr(9))&&!$('start').disabled)(hasSave()?$('cont'):$('start')).click();else if(pr(2)&&!$('start').disabled)$('start').click();}
@@ -3177,9 +3177,9 @@ function frame(){
       txt=`Controller status: found "${g.id}" · layout ${g.mapping||'non-standard'} · buttons pressed now: ${pressed.join(', ')||'none'} · left stick ${(g.axes[0]||0).toFixed(1)}, ${(g.axes[1]||0).toFixed(1)}`;}
     $('padstat').textContent=txt+' · connect events '+(window.__padInfo?.events||0);}
   if(GP.blocked&&!GP.warned){GP.warned=true;$('padnote').textContent='This view blocks game controllers. Open the game in its own browser tab or as an installed app to use an Xbox controller. Keyboard and mouse work here.';if(started)log('Controllers are blocked in this view. Open the game in its own tab to use one.');}
-  const LS={slow:.6,med:.78,fast:1}[SET.lspd2]||.78,IV=SET.invY==='on'?-1:1;   // turn speed (left/right only); up/down stays as it was in v4.4
-  if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*820*LS,IV*GP.ax[3]*dt*520,.0042);
-  if(rstick.id!==null)look(rstick.x*dt*700*LS,IV*rstick.y*dt*420,.0042);
+  const LS={slow:.75,med:1,fast:1.3}[SET.lspd3]||1,IV=SET.invY==='on'?-1:1;   // turn speed setting
+  if(GP.ax[2]||GP.ax[3])look(GP.ax[2]*dt*470*LS,IV*GP.ax[3]*dt*300*LS,.0042);
+  if(rstick.id!==null)look(rstick.x*dt*420*LS,IV*rstick.y*dt*270*LS,.0042);
   let ix=0,iy=0,run=false;
   if(inWorld()){
     if(K.a||K.arrowleft)ix-=1;if(K.d||K.arrowright)ix+=1;if(K.w||K.arrowup)iy+=1;if(K.s||K.arrowdown)iy-=1;run=!!K.shift;
@@ -3225,7 +3225,7 @@ function frame(){
   }
   if(P.hitAt>0){P.hitAt-=dt;if(P.hitAt<=0)knifeHit();}P.atk=Math.max(0,P.atk-dt);P.cd2=Math.max(0,(P.cd2||0)-dt);P.thr=Math.max(0,P.thr-dt);P.inv=Math.max(0,P.inv-dt);P.cd=Math.max(0,P.cd-dt);P.shot=Math.max(0,P.shot-dt);
   // camera
-  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+.42-(P.crouch?.35:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
+  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+.67-(P.crouch?.4:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
   else{
   const sk=SET.side==='left'?1.05:SET.side==='right'?-1.05:0;P.camY=(P.camY??1.6)+(((P.crouch?1.25:1.6))-(P.camY??1.6))*Math.min(1,dt*8);const tgt=tmp.set(P.pos.x+rtx*sk,P.pos.y+P.camY,P.pos.z+rtz*sk);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
@@ -3236,7 +3236,8 @@ function frame(){
       {if(py<terrH(px,pz)+.6){const r=Math.max(.15,(k-1)/16*.92);camera.position.set(tgt.x+cx*r,tgt.y+cy*r,tgt.z+cz*r);break outer;}}}}
   {const dc=camera.position.distanceTo(tgt);if(dc<2.4){camera.position.y+=(2.4-dc)*.9;}}
   clearCameraTrees();}
-  camera.lookAt(tmp.x-Math.sin(camYaw)*10,tmp.y-Math.sin(camPitch)*9,tmp.z-Math.cos(camYaw)*10);
+  if(FP){const cp=Math.cos(camPitch);camera.lookAt(tmp.x-Math.sin(camYaw)*cp*10,tmp.y-Math.sin(camPitch)*10,tmp.z-Math.cos(camYaw)*cp*10);}
+  else{camPitch=Math.max(-.55,Math.min(.9,camPitch));camera.lookAt(tmp.x-Math.sin(camYaw)*10,tmp.y-Math.sin(camPitch)*9,tmp.z-Math.cos(camYaw)*10);}
   pup.obj.position.copy(P.pos);pup.obj.visible=!FP;
   pup.update(dt,{speed:spd,facing:P.facing,attack:P.atk,throwT:P.thr,shotT:P.shot,climb:!!P.climb||!!P.slopeClimb,air:!P.ground&&!P.climb,camPos:camera.position,pos:P.pos,crouch:!!P.crouch});
   pBlob.position.set(P.pos.x,groundAt(P.pos.x,P.pos.z,P.pos.y)+.04,P.pos.z);pBlob.visible=!P.climb&&P.pos.z<SHORE;
