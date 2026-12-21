@@ -58,7 +58,7 @@ body.touch #title #bar{order:-2;width:60%}
 #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:30px;background:#1b120d;color:var(--hair);font:800 26px/1.2 "Barlow Condensed",sans-serif}
 @media (orientation:portrait){body.touch #rotate{display:grid}}
 </style>
-<div id="verTag" class="ver">v5.0</div>
+<div id="verTag" class="ver">v5.1</div>
 <style>#verTag{position:fixed;left:8px;bottom:4px;z-index:41;font:600 11px sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none}</style>
 <button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button id="fpBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
@@ -92,7 +92,7 @@ body #obj{right:166px!important}</style>
 <div id="rotate"><div>Turn your phone sideways to play<br><span style="font-size:17px;color:var(--dim);font-weight:600">The game plays in landscape</span></div></div>
 <div id="title"><div class="card">
 <h1>Attack of the Xathrax</h1>
-<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.0</span></h2>
+<h2>Topanga Beach to the Valley · prototype · <span class="ver">v5.1</span></h2>
 <p id="blurb">Paco takes the sub to Topanga Beach with a pistol, bombs and his motherboard sword. Cross the canyon, trade for beach glass, cook at campfires and travel by day. The Xathrax dig up from below.</p>
 <div class="keys" id="keys">
 <span class="h">Action</span><span class="h">Keyboard and mouse</span><i class="h">Xbox controller</i>
@@ -1250,6 +1250,7 @@ function charViseme(t,i){const ch=(t[i]||' ').toLowerCase(),nx=(t[i+1]||'').toLo
 // NAT: natural ground speed of each clip on Paco's legs, m/s at normal playback
 const MOCAP={clips:null,NAT:{walk:.76,run:.76,pistolWalk:1.1,crouchWalk:.47}};const _mqa=new THREE.Quaternion(),_mqb=new THREE.Quaternion(),_mqv=new THREE.Vector3(),_mqe=new THREE.Euler();
 const PISTOLC={pistolIdle:1,pistolWalk:1,shoot:1},_qI=new THREE.Quaternion();
+const GRIP_Y={pistol:-.055,bone:-.055,rifle:-.05,shotgun:-.06,soaker:0},_gq=new THREE.Quaternion(),_gq2=new THREE.Quaternion(),_gqd=new THREE.Quaternion().setFromEuler(new THREE.Euler(.7,0,0)),_gv=new THREE.Vector3();
 class Paco3D{
   // Built to match Paco's turnaround: big head and hair, small skinny body, big cowboy boots and gloves.
   // Modelled about 1.7 tall, then scaled by S0 so he stands about 2.3 in the world.
@@ -1493,11 +1494,48 @@ class Paco3D{
     this.mocap(dt,{speed,attack,throwT,shotT,climb,air,crouch});
     {const hv=_mqv.set(0,.30,0).applyQuaternion(this.body.quaternion);this.head.position.set(this.body.position.x+hv.x,this.body.position.y+hv.y,this.body.position.z+hv.z);}   // head stays on the neck
     for(const w in this.weap)this.weap[w].visible=(w===S.weapon);
-    for(const k of['pistol','bone','rifle','shotgun'])if(this.weap[k])this.weap[k].rotation.x=PISTOLC[this.mname]&&this.mw>.5?-1.45:0;   // barrel forward while aiming
+    {const k=S.weapon,w=this.weap[k],gy=GRIP_Y[k];   // gun handle sits in the fist; the barrel points where Paco faces (lowered a little when not aiming)
+      if(w&&gy!==undefined){const H=w.parent;H.updateWorldMatrix(true,false);H.getWorldQuaternion(_gq);this.obj.getWorldQuaternion(_gq2);
+        w.quaternion.copy(_gq.invert().multiply(_gq2));if(!(PISTOLC[this.mname]&&this.mw>.5))w.quaternion.multiply(_gqd);
+        _gv.set(0,gy,0).multiplyScalar(w.scale.x).applyQuaternion(w.quaternion);w.position.set(0,-.085,-.02).sub(_gv);}}
     if(this.flashT>0)this.flashT-=dt;const hot=this.flashT>0;for(const m of this.mats)m.emissive.setHex(hot?0x991a10:0x000000);
   }
 }
-const pup=new Paco3D();scene.add(pup.obj);fetch('paco_anims.json').then(r=>r.json()).then(j=>{const q=new THREE.Quaternion(),e=new THREE.Euler();
+const pup=new Paco3D();scene.add(pup.obj);
+// ---------- first person: Paco's own hands and weapon in front of the camera ----------
+const VM=(()=>{scene.add(camera);const g=new THREE.Group();camera.add(g);g.visible=false;
+  const H1=pup.arms[1].H,gl=H1.children[1].children[0].material,cuffM=H1.children[0].material,skinM=toon(0xf6c9a0),
+    sleeveM=toon(0xb04a50);
+  // a right forearm and glove; the hand's fingers point forward and the palm faces left, like holding a grip
+  const arm=(side)=>{const a=new THREE.Group(),hd=makeHand(gl,1,side);hd.quaternion.setFromEuler(new THREE.Euler(Math.PI/2,0,side*Math.PI/2,'ZXY'));a.add(hd);
+    const cf=new THREE.Mesh(new THREE.CylinderGeometry(.044,.04,.06,12).rotateX(Math.PI/2),cuffM);cf.position.z=.03;a.add(cf);
+    const fa=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.34,10).rotateX(Math.PI/2),skinM);fa.position.z=.2;a.add(fa);
+    const sl=new THREE.Mesh(new THREE.CylinderGeometry(.046,.05,.12,10).rotateX(Math.PI/2),sleeveM);sl.position.z=.4;a.add(sl);
+    a.traverse(o=>{if(o.isMesh)o.castShadow=false;});return a;};
+  const R=arm(-1),L=arm(1);g.add(R,L);
+  const W={};for(const k in pup.weap){const c=pup.weap[k].clone(true);c.scale.setScalar(1);c.position.set(0,0,0);c.rotation.set(0,0,0);c.traverse(o=>{if(o.isMesh)o.castShadow=false;});W[k]=c;}
+  // guns sit with the handle in the fist and the barrel pointing straight ahead
+  const gun=new THREE.Group();g.add(gun);for(const k of['pistol','bone','rifle','shotgun','soaker']){W[k].rotation.y=Math.PI;W[k].position.y=-GRIP_Y[k];gun.add(W[k]);}
+  const sw=new THREE.Group();g.add(sw);W.crowbar.rotation.x=Math.PI;sw.add(W.crowbar);   // sword blade points up out of the fist
+  return {g,R,L,W,gun,sw,t:0};})();
+function vmUpdate(dt,spd){const v=VM;v.g.visible=FP&&started&&!CUT.on&&!S.dead;if(!v.g.visible)return;
+  v.t+=dt*(spd>.1?8+spd*2:1.5);const bob=Math.sin(v.t)*(spd>.1?.008:.003),sway=Math.cos(v.t*.5)*(spd>.1?.006:.002);v.g.position.set(sway,bob-(P.crouch?.01:0),0);
+  const w=S.weapon,isGun=GRIP_Y[w]!==undefined,isSword=w==='crowbar',isFist=!isGun&&!isSword;
+  for(const k in v.W)v.W[k].visible=k===w;v.gun.visible=isGun;v.sw.visible=isSword;v.L.visible=isFist;
+  const atk=P.atk>0?1-P.atk/(P.alen||ATK):0;
+  if(isGun){const kick=P.shot>0?P.shot/.22:0,long=w==='rifle'||w==='shotgun';
+    v.gun.position.set(.2,-.135+kick*.012,-(long?.52:.46)+kick*.05);v.gun.rotation.set(kick*.14,.1,0);
+    v.R.position.copy(v.gun.position).add(_gv.set(.035,-.03,.075));v.R.rotation.set(.15+kick*.14,.62,0);}
+  else if(isSword){// idle: blade up and leaning in; attack: a big diagonal slash down to the left
+    const sw=atk>0?Math.sin(Math.min(1,atk*1.4)*Math.PI*.5):0,back=atk>.75?(atk-.75)*4:0,a=sw*(1-back);
+    v.sw.position.set(.27-a*.3,-.25+a*.05,-.5);v.sw.rotation.set(-.45-a*.6,.1,.65+a*1.3);
+    v.R.position.copy(v.sw.position).add(_gv.set(.035,-.03,.075));v.R.rotation.set(.1,.62-a*.4,0);}
+  else{// fists up, the punching one shoots forward
+    const pr=atk>0?Math.sin(Math.min(1,atk*1.6)*Math.PI):0,right=((P.combo||0)%2)===0;
+    v.R.position.set(.17,-.19,-.38-(right?pr*.22:0));v.R.rotation.set(-.2,0,-Math.PI/2);
+    v.L.position.set(-.17,-.19,-.38-(right?0:pr*.22));v.L.rotation.set(-.2,0,Math.PI/2);}}
+
+fetch('paco_anims.json').then(r=>r.json()).then(j=>{const q=new THREE.Quaternion(),e=new THREE.Euler();
   for(const [k,c] of Object.entries(j.clips)){const mean=a=>{let sx=0;const n=a.length/4;for(let i=0;i<n;i++){q.fromArray(a,i*4);sx+=e.setFromQuaternion(q).x;}return sx/n;};
     c.hp=mean(c.head);c.bp=/^(idle|walk|run|pistolIdle|pistolWalk|talk|drink|shoot)$/.test(k)?mean(c.body):0;}
   MOCAP.clips=j.clips;}).catch(()=>{});pup.tryCustom();const pBlob=blob(.6);scene.add(pBlob);
@@ -3225,7 +3263,7 @@ function frame(){
   }
   if(P.hitAt>0){P.hitAt-=dt;if(P.hitAt<=0)knifeHit();}P.atk=Math.max(0,P.atk-dt);P.cd2=Math.max(0,(P.cd2||0)-dt);P.thr=Math.max(0,P.thr-dt);P.inv=Math.max(0,P.inv-dt);P.cd=Math.max(0,P.cd-dt);P.shot=Math.max(0,P.shot-dt);
   // camera
-  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+.67-(P.crouch?.4:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
+  if(FP){camera.position.set(P.pos.x-Math.sin(camYaw)*.12,P.pos.y+PACO_EYE+1.0-(P.crouch?.45:0),P.pos.z-Math.cos(camYaw)*.12);tmp.copy(camera.position);}
   else{
   const sk=SET.side==='left'?1.05:SET.side==='right'?-1.05:0;P.camY=(P.camY??1.6)+(((P.crouch?1.25:1.6))-(P.camY??1.6))*Math.min(1,dt*8);const tgt=tmp.set(P.pos.x+rtx*sk,P.pos.y+P.camY,P.pos.z+rtz*sk);
   camera.position.set(tgt.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,tgt.y+Math.sin(camPitch)*camDist,tgt.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
@@ -3238,6 +3276,7 @@ function frame(){
   clearCameraTrees();}
   if(FP){const cp=Math.cos(camPitch);camera.lookAt(tmp.x-Math.sin(camYaw)*cp*10,tmp.y-Math.sin(camPitch)*10,tmp.z-Math.cos(camYaw)*cp*10);}
   else{camPitch=Math.max(-.55,Math.min(.9,camPitch));camera.lookAt(tmp.x-Math.sin(camYaw)*10,tmp.y-Math.sin(camPitch)*9,tmp.z-Math.cos(camYaw)*10);}
+  vmUpdate(dt,spd);
   pup.obj.position.copy(P.pos);pup.obj.visible=!FP;
   pup.update(dt,{speed:spd,facing:P.facing,attack:P.atk,throwT:P.thr,shotT:P.shot,climb:!!P.climb||!!P.slopeClimb,air:!P.ground&&!P.climb,camPos:camera.position,pos:P.pos,crouch:!!P.crouch});
   pBlob.position.set(P.pos.x,groundAt(P.pos.x,P.pos.z,P.pos.y)+.04,P.pos.z);pBlob.visible=!P.climb&&P.pos.z<SHORE;
